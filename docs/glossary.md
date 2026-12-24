@@ -203,7 +203,7 @@ See [truth](#truth).
 ## H
 
 ### holding
-**Definition:** An amount of one security held in one account on a date, as reported by one source, for example 120 shares of a fund.
+**Definition:** An amount of one security held in one account on a date, as reported by one source, for example 120 shares of a fund. In the generated truth, an account's holdings add up to its balance.
 **Also known as:** position, `Positions`, security position, lot (a finer detail not modelled in M1).
 **Not to be confused with:** a balance, which is the value of the whole account.
 **Code name:** `holding`, `holding_id` (internal identifier).

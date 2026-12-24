@@ -161,6 +161,11 @@ def _parse_keys(text: str) -> list[tuple[str, str]]:
     return pairs
 
 
+def read_export_rows(path: Path, sheet: str = "") -> dict[int, list[str]]:
+    """The rows of one exported file or workbook sheet, keyed by their row number."""
+    return _sheet_rows(path, sheet) if sheet else _csv_rows(path)
+
+
 def verify_provenance(dataset_dir: Path) -> list[Problem]:
     """Re-read the exported files and check every provenance locator against the row's keys."""
     path = dataset_dir / "truth" / PROVENANCE_FILE
@@ -175,7 +180,7 @@ def verify_provenance(dataset_dir: Path) -> list[Problem]:
         if not target.is_file():
             problems.append(Problem("missing", f"exports/{file}", "file named in provenance"))
             continue
-        rows = _sheet_rows(target, sheet) if sheet else _csv_rows(target)
+        rows = read_export_rows(target, sheet)
         problems += _check_group(file, sheet, records, rows)
     return problems
 

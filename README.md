@@ -47,7 +47,7 @@ uv sync
 uv run onboardkit-gen generate --preset typical --size sample --seed 42
 ```
 
-This writes a small, messy, multi-source dataset (with its answer key) under `data/generated/`. The same command always produces the same files. See the [getting started guide](docs/getting-started.md) for details and troubleshooting, and the [demo walkthrough](docs/demo-walkthrough.md) for a tour of the data.
+This writes a small, messy, multi-source dataset (clients, households, accounts, balances, and holdings, with its answer key) under `data/generated/`. The same command always produces the same files. See the [getting started guide](docs/getting-started.md) for details and troubleshooting, and the [demo walkthrough](docs/demo-walkthrough.md) for a tour of the data.
 
 ## Roadmap
 

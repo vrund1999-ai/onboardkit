@@ -24,7 +24,7 @@ Everything is under `src/onboardkit/datagen/`.
 
 | Path | Purpose |
 |---|---|
-| `answer_keys/` | Writers for the internal answer key in `truth/`, plus the consistency and separation checks |
+| `answer_keys/` | Writers for the internal answer key in `truth/`, plus the consistency, separation, and holdings reconciliation checks |
 | `mess/` | The mess contract, registry and engine, and the four mess types |
 | `presets/` | The `clean`, `typical` and `nightmare` preset files |
 | `sources/` | The concept catalogue, source profiles and exporters (custodian, CRM, book of business), formatters, writers, coverage |

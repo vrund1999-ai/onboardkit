@@ -9,6 +9,7 @@ import csv
 import json
 import re
 from collections import defaultdict
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +33,7 @@ from onboardkit.datagen.answer_keys.entity_matches import (
 from onboardkit.datagen.answer_keys.provenance import (
     PROVENANCE_FILE,
     SOURCE_ID_MAP_FILE,
+    read_export_rows,
     verify_provenance,
 )
 from onboardkit.datagen.answer_keys.summary import SUMMARY_FILE
@@ -239,6 +241,92 @@ def _check_holdings(truth: Truth) -> None:
             )
 
 
+def _amount(text: str) -> Decimal:
+    """An exported amount, including the text forms the formats mess writes (``$12k``, ``~5``)."""
+    cleaned = text.strip().lstrip("~$").replace(",", "")
+    if cleaned.endswith("k"):
+        return Decimal(cleaned[:-1]) * 1000
+    return Decimal(cleaned)
+
+
+def _has_balance_mess(truth: Truth) -> bool:
+    return any(e.get("mess_type") == "balances" for e in truth.mess)
+
+
+def compares_exported_holdings(dataset_dir: Path) -> bool:
+    """Whether ``holdings_reconcile`` also adds up the exported positions of this dataset."""
+    return not _has_balance_mess(Truth(dataset_dir))
+
+
+def holdings_reconcile(truth: Truth) -> None:
+    """Every account's holdings add up to its balance, in the truth and in the custodian export.
+
+    The truth is always compared. The exported values are compared only when no balance mess was
+    applied, because that mess makes the account master disagree with the positions on purpose.
+    """
+    balances = {str(a["account_id"]): a["balance"] for a in truth.firm.get("accounts", [])}
+    totals: dict[str, Decimal] = defaultdict(Decimal)
+    account_of: dict[str, str] = {}
+    for holding in truth.firm.get("holdings", []):
+        account_id = str(holding["account_id"])
+        account_of[str(holding["holding_id"])] = account_id
+        totals[account_id] += Decimal(str(holding["value"]))
+    for account_id, balance in sorted(balances.items()):
+        if totals[account_id] != Decimal(str(balance)):
+            truth.problems.append(
+                _problem(
+                    FIRM_FILE,
+                    f"{account_id}: holdings sum to {totals[account_id]:.2f}, "
+                    f"the balance is {Decimal(str(balance)):.2f}",
+                )
+            )
+    if not _has_balance_mess(truth):
+        _reconcile_exports(truth, account_of)
+
+
+def _reconcile_exports(truth: Truth, account_of: dict[str, str]) -> None:
+    """Add up the exported positions of each account and compare them with its market value."""
+    columns = {
+        (r["file"], r["concept"]): int(r["column_position"]) - 1
+        for r in truth.tables.get(COLUMN_MAPPINGS_FILE, [])
+        if r["source"] == "custodian" and r["concept"] in ("account.balance", "holding.value")
+    }
+    exports = truth.dir.parent / "exports"
+    files: dict[str, dict[int, list[str]]] = {}
+    market_values: dict[str, Decimal] = {}
+    positions: dict[str, Decimal] = defaultdict(Decimal)
+    for row in truth.tables.get(PROVENANCE_FILE, []):
+        if row["source"] != "custodian":
+            continue
+        holding_id = row["holding_id"]
+        concept = "holding.value" if holding_id else "account.balance"
+        account_id = account_of.get(holding_id, "") if holding_id else row["account_id"]
+        file = row["file"]
+        try:
+            if file not in files:
+                files[file] = read_export_rows(exports / file)
+            value = _amount(files[file][int(row["row_number"])][columns[file, concept]])
+        except (OSError, KeyError, IndexError, ValueError, InvalidOperation):
+            truth.problems.append(
+                Problem("truth", f"exports/{file}", f"{row['row_uid']}: no readable amount")
+            )
+            continue
+        if holding_id:
+            positions[account_id] += value
+        else:
+            market_values[account_id] = value
+    for account_id, market_value in sorted(market_values.items()):
+        if positions[account_id] != market_value:
+            truth.problems.append(
+                Problem(
+                    "truth",
+                    "exports/custodian",
+                    f"{account_id}: exported positions sum to {positions[account_id]:.2f}, "
+                    f"the exported market value is {market_value:.2f}",
+                )
+            )
+
+
 def _check_summary(truth: Truth) -> None:
     summary = truth.summary
     if not summary or not truth.firm:
@@ -377,6 +465,7 @@ def check_truth(dataset_dir: Path) -> list[Problem]:
     _check_truth_ids(truth)
     _check_coverage_of_entities(truth)
     _check_holdings(truth)
+    holdings_reconcile(truth)
     _check_summary(truth)
     _check_discrepancy_events(truth)
     problems = list(truth.problems)
