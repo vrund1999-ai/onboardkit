@@ -259,6 +259,12 @@ Asset class weights by account type (equities / bonds / funds):
 
 ### Not modelled
 
-Later enhancements, deliberately left out: prices over time, cost basis and tax lots, transactions, income, realistic market behavior, holdings in the CRM or the book of business, and mess specific to holdings.
+Later enhancements, deliberately left out:
+
+- Prices over time and realistic market behavior.
+- Cost basis and tax lots.
+- Transactions and income.
+- Holdings in other sources (the CRM or the book of business).
+- New kinds of mess: security name variants, and holdings that disagree with balances.
 
 The configuration is the `holdings` section of `firm_profile.yaml`. Change both together.

@@ -70,6 +70,20 @@ These are the clean forms, as specified by the export stories (E2-S2 to E2-S4). 
 | Shape | Flat. No household concept. No email address. The mailing address is one line. |
 | Role | Source of truth for money data: balance, status, registration |
 
+#### Holdings (the positions file)
+
+Only the custodian reports holdings. `custodian_positions.csv` has one row per holding of every account the custodian exports, with these columns: `Acct #`, `Symbol`, `Security Description`, `Asset Class`, `Quantity`, `Price`, `Market Value`, `Price Date`.
+
+Quirks:
+
+- It repeats the account number on every row and carries no account name or status.
+- Cash is a holding (symbol `CASH`, price `1.0000`).
+- Its `Market Value` has the same header as the account master's, but means the value of one position.
+- With the formats mess, account numbers, price dates and market values can be written differently from row to row.
+- In the truth, an account's holdings add up to its balance. With balance mess, the account master can show a different (stale) value than the positions add up to.
+
+Later enhancements, not generated today: prices over time, cost basis and tax lots, transactions, income, realistic market behavior, holdings in other sources, and new kinds of mess (security name variants, holdings that disagree with balances).
+
 ### CRM (Cedarline CRM)
 
 | Aspect | Convention |

@@ -70,6 +70,21 @@ Arnold, Wesley & Bruce | Hannah Brecker | MC143753 | Indiv | 1849.79
 
 Notice: title rows above the header, households named once with blank cells for the rows below them, blank spacer rows, `AcctNo`, balances rounded to hundreds (or typed as text such as `$171,600`), and free-text notes like `Closed per client`.
 
+### Custodian holdings: `exports/custodian/custodian_positions.csv`
+
+What each account owns, one row per holding, delivered by the custodian as a separate file.
+
+```quote exports/custodian/custodian_positions.csv
+"MERIDIAN CUSTODY SERVICES - POSITION REPORT"
+"Acct #","Symbol","Security Description","Asset Class","Quantity","Price","Market Value","Price Date"
+"MC143753","CASH","CASH AND MONEY MARKET","CASH","1,077.8500","1.0000","1,077.85","20251231"
+"MC143753","SJKG","DRIFTWOOD NETWORKS INC","EQ","25.1339","98.0495","2,464.37","20251231"
+"MC143753","JXSI","REDWOOD SOFTWARE HOLDINGS","EQ","135.0082","95.6140","12,908.67","12/31/25"
+"Total positions: 337"
+```
+
+Notice: the account number repeats on every row, quantities and prices have four decimals, cash is a holding like any other, and the price date does not always use the same format.
+
 ## 3. Find the mess
 
 | Problem | Where to look | How to spot it |
@@ -135,6 +150,13 @@ account,ACCT-000001,crm:linked_accounts:000001,crm,crm/crm_linked_accounts.csv,,
 account,ACCT-000001,custodian:accounts:000001,custodian,custodian/custodian_accounts.csv,,4,easy,
 ```
 
+Holdings are in the same key. Each position row is matched to a holding (`HOLD-...`) and to the security it holds (`SEC-...`):
+
+```quote truth/entity_matches.csv
+holding,HOLD-000002,custodian:positions:000002,custodian,custodian/custodian_positions.csv,,5,easy,
+security,SEC-006,custodian:positions:000002,custodian,custodian/custodian_positions.csv,,5,easy,
+```
+
 The balance mismatch from section 3 is recorded as a discrepancy, naming the custodian as authoritative and the event that caused it:
 
 ```quote truth/discrepancies.csv
@@ -166,4 +188,4 @@ uv run onboardkit-gen check data/generated/typical-sample-s42-937ab0dd
 uv run onboardkit-gen generate --preset typical --size sample --seed 42 --out data/generated/again
 ```
 
-`verify` recomputes every checksum against `manifest.json`. `check` confirms the answer key is consistent with the exports and that no truth identifier leaked into them. The third command regenerates the dataset elsewhere; it gets the same dataset id and identical files.
+`verify` recomputes every checksum against `manifest.json`. `check` confirms the answer key is consistent with the exports and that no truth identifier leaked into them. It also confirms that each account's holdings add up to its balance; on datasets without balance mess, such as `clean`, it adds up the exported positions too. The third command regenerates the dataset elsewhere; it gets the same dataset id and identical files.

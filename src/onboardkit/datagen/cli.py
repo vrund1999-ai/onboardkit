@@ -17,7 +17,7 @@ import typer
 import yaml
 from pydantic import ValidationError
 
-from onboardkit.datagen.answer_keys.checks import check_truth
+from onboardkit.datagen.answer_keys.checks import check_truth, compares_exported_holdings
 from onboardkit.datagen.config import (
     DatasetConfig,
     apply_overrides,
@@ -218,6 +218,13 @@ def check(
         problems = check_truth(_dataset_dir(dataset_dir))
         if not problems:
             typer.echo("ok: truth is complete, consistent, and separate from the exports")
+            if compares_exported_holdings(_dataset_dir(dataset_dir)):
+                typer.echo("ok: holdings reconcile to balances, in the truth and in the exports")
+            else:
+                typer.echo(
+                    "ok: holdings reconcile to balances in the truth "
+                    "(exports not compared: this dataset has balance mess)"
+                )
             return
         for problem in problems:
             typer.echo(str(problem))

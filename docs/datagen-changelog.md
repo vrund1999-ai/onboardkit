@@ -56,6 +56,9 @@ because ids come from the configuration, but every manifest, `column_mappings.cs
 - The formats mess type also touches `holding.account_number` (same account number variants as the
   account master), `holding.as_of` (date variants) and `holding.value` (text-formatted amounts).
   Quantity and price are not varied yet.
+- `onboardkit-gen check` also verifies that each account's holdings add up to its balance in the
+  truth and, on datasets without balance mess, that the exported positions add up to the exported
+  market value (E9-S4). This changes no generated file.
 - `onboardkit-gen check` additionally requires every position row to have a holding match, and
   every holding that is not exported to belong to an account the custodian omitted.
 - Everything else in `exports/` is unchanged byte for byte. Every existing mess and coverage event
