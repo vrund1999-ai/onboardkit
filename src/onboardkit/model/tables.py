@@ -1,0 +1,289 @@
+"""The common data model as PostgreSQL tables.
+
+Every table belongs to a firm, and references between tables are composite keys that include
+``firm_id``, so the database itself refuses a row that points into another firm.
+
+Facts stay nullable even where ``docs/data-model.md`` calls them required: an incomplete row is
+still loaded and the gap is reported, not rejected. What is required here is what a row cannot
+exist without: its firm, and what it is attached to.
+
+A change to this file needs a new migration; a test compares the two.
+"""
+
+from __future__ import annotations
+
+from types import MappingProxyType
+
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    Column,
+    Date,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Identity,
+    Index,
+    Integer,
+    MetaData,
+    Numeric,
+    PrimaryKeyConstraint,
+    Table,
+    Text,
+    UniqueConstraint,
+)
+
+SOURCE_KINDS = ("custodian", "crm", "book_of_business")
+ALIAS_TARGETS = ("household", "client", "account", "security")
+ORIGIN_TARGETS = ("household", "client", "account", "balance", "security", "holding")
+
+MONEY = Numeric(18, 2)
+QUANTITY = Numeric(18, 6)
+
+metadata = MetaData(
+    naming_convention={
+        "pk": "pk_%(table_name)s",
+        "uq": "uq_%(table_name)s_%(column_0_N_name)s",
+        "ix": "ix_%(table_name)s_%(column_0_N_name)s",
+        "fk": "fk_%(table_name)s_%(column_0_N_name)s_%(referred_table_name)s",
+        "ck": "ck_%(table_name)s_%(constraint_name)s",
+    }
+)
+
+
+def _id() -> Column[int]:
+    return Column("id", BigInteger, Identity(always=False), primary_key=True)
+
+
+def _firm_id() -> Column[int]:
+    return Column("firm_id", BigInteger, ForeignKey("firm.id", ondelete="RESTRICT"), nullable=False)
+
+
+def _reference(column: str, table: str) -> ForeignKeyConstraint:
+    """A reference that can only be satisfied by a row of the same firm."""
+    return ForeignKeyConstraint(
+        ["firm_id", column], [f"{table}.firm_id", f"{table}.id"], ondelete="RESTRICT"
+    )
+
+
+def _referable() -> UniqueConstraint:
+    """The key that firm-scoped references point at; it also indexes ``firm_id``."""
+    return UniqueConstraint("firm_id", "id")
+
+
+def _exactly_one(targets: tuple[str, ...]) -> CheckConstraint:
+    columns = ", ".join(f"{target}_id" for target in targets)
+    return CheckConstraint(f"num_nonnulls({columns}) = 1", name="one_target")
+
+
+firm = Table(
+    "firm",
+    metadata,
+    _id(),
+    Column("name", Text, nullable=False),
+    UniqueConstraint("name"),
+)
+
+source_system = Table(
+    "source_system",
+    metadata,
+    _id(),
+    _firm_id(),
+    Column("kind", Text, nullable=False),
+    Column("name", Text, nullable=False),
+    _referable(),
+    UniqueConstraint("firm_id", "name"),
+    CheckConstraint(f"kind IN {SOURCE_KINDS!r}", name="kind"),
+)
+
+household = Table(
+    "household",
+    metadata,
+    _id(),
+    _firm_id(),
+    Column("name", Text),
+    Column("advisor", Text),
+    _referable(),
+)
+
+client = Table(
+    "client",
+    metadata,
+    _id(),
+    _firm_id(),
+    Column("household_id", BigInteger),
+    Column("first_name", Text),
+    Column("last_name", Text),
+    Column("suffix", Text),
+    Column("date_of_birth", Date),
+    Column("email", Text),
+    Column("phone", Text),
+    Column("address_street", Text),
+    Column("address_city", Text),
+    Column("address_state", Text),
+    Column("address_postal_code", Text),
+    Column("tax_id_last4", Text),
+    Column("household_role", Text),
+    Column("client_since", Date),
+    _referable(),
+    _reference("household_id", "household"),
+)
+
+account = Table(
+    "account",
+    metadata,
+    _id(),
+    _firm_id(),
+    Column("account_number", Text),
+    Column("type", Text),
+    Column("registration_title", Text),
+    Column("status", Text),
+    Column("open_date", Date),
+    _referable(),
+    UniqueConstraint("firm_id", "account_number"),
+)
+
+account_owner = Table(
+    "account_owner",
+    metadata,
+    _firm_id(),
+    Column("account_id", BigInteger, nullable=False),
+    Column("client_id", BigInteger, nullable=False),
+    PrimaryKeyConstraint("account_id", "client_id"),
+    _reference("account_id", "account"),
+    _reference("client_id", "client"),
+    Index(None, "firm_id"),
+)
+
+balance = Table(
+    "balance",
+    metadata,
+    _id(),
+    _firm_id(),
+    Column("account_id", BigInteger, nullable=False),
+    Column("source_system_id", BigInteger, nullable=False),
+    Column("amount", MONEY),
+    Column("as_of_date", Date),
+    _referable(),
+    _reference("account_id", "account"),
+    _reference("source_system_id", "source_system"),
+)
+
+security = Table(
+    "security",
+    metadata,
+    _id(),
+    _firm_id(),
+    Column("identifier", Text),
+    Column("description", Text),
+    Column("asset_class", Text),
+    _referable(),
+)
+
+holding = Table(
+    "holding",
+    metadata,
+    _id(),
+    _firm_id(),
+    Column("account_id", BigInteger, nullable=False),
+    Column("security_id", BigInteger, nullable=False),
+    Column("source_system_id", BigInteger, nullable=False),
+    Column("quantity", QUANTITY),
+    Column("value", MONEY),
+    Column("as_of_date", Date),
+    _referable(),
+    _reference("account_id", "account"),
+    _reference("security_id", "security"),
+    _reference("source_system_id", "source_system"),
+)
+
+source_record = Table(
+    "source_record",
+    metadata,
+    _id(),
+    _firm_id(),
+    Column("source_system_id", BigInteger, nullable=False),
+    Column("file", Text, nullable=False),
+    Column("sheet", Text),
+    Column("row_number", Integer, nullable=False),
+    Column("raw_text", Text),
+    Column("note", Text),
+    _referable(),
+    _reference("source_system_id", "source_system"),
+)
+
+# Each source's own key for an entity (a custodian account number, a CRM contact id).
+alias = Table(
+    "alias",
+    metadata,
+    _id(),
+    _firm_id(),
+    Column("source_system_id", BigInteger, nullable=False),
+    Column("source_key", Text, nullable=False),
+    *(Column(f"{target}_id", BigInteger) for target in ALIAS_TARGETS),
+    _referable(),
+    _reference("source_system_id", "source_system"),
+    *(_reference(f"{target}_id", target) for target in ALIAS_TARGETS),
+    _exactly_one(ALIAS_TARGETS),
+)
+
+# Where a stored value came from, with the text it was before standardizing (used by E13).
+value_origin = Table(
+    "value_origin",
+    metadata,
+    _id(),
+    _firm_id(),
+    Column("source_record_id", BigInteger, nullable=False),
+    Column("fact", Text, nullable=False),
+    Column("original_value", Text),
+    *(Column(f"{target}_id", BigInteger) for target in ORIGIN_TARGETS),
+    _referable(),
+    _reference("source_record_id", "source_record"),
+    *(_reference(f"{target}_id", target) for target in ORIGIN_TARGETS),
+    _exactly_one(ORIGIN_TARGETS),
+)
+
+
+def _columns(entity: str, *facts: str) -> dict[tuple[str, str], tuple[str, str]]:
+    return {(entity, fact): (entity, fact) for fact in facts}
+
+
+# Where each fact of ``entities.py`` is stored, as (table, column).
+FACT_COLUMNS: MappingProxyType[tuple[str, str], tuple[str, str]] = MappingProxyType(
+    {
+        **_columns("firm", "name"),
+        **_columns("household", "name", "advisor"),
+        ("household", "alias"): ("alias", "household_id"),
+        **_columns(
+            "client",
+            "first_name",
+            "last_name",
+            "suffix",
+            "date_of_birth",
+            "email",
+            "phone",
+            "address_street",
+            "address_city",
+            "address_state",
+            "address_postal_code",
+            "tax_id_last4",
+            "household_role",
+            "client_since",
+        ),
+        ("client", "alias"): ("alias", "client_id"),
+        **_columns(
+            "account", "account_number", "type", "registration_title", "status", "open_date"
+        ),
+        ("account", "owners"): ("account_owner", "client_id"),
+        **_columns("balance", "amount", "as_of_date"),
+        ("balance", "source"): ("balance", "source_system_id"),
+        **_columns("security", "identifier", "description", "asset_class"),
+        ("holding", "account"): ("holding", "account_id"),
+        ("holding", "security"): ("holding", "security_id"),
+        **_columns("holding", "quantity", "value", "as_of_date"),
+        ("holding", "source"): ("holding", "source_system_id"),
+        ("source_record", "source"): ("source_record", "source_system_id"),
+        **_columns("source_record", "file", "sheet", "note"),
+        ("source_record", "row"): ("source_record", "row_number"),
+        ("source_record", "original_text"): ("source_record", "raw_text"),
+    }
+)

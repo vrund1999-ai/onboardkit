@@ -51,6 +51,13 @@ To use another server, set `ONBOARDKIT_DATABASE_URL`, for example `postgresql+ps
 
 `docker compose down` stops the database and keeps its data; `docker compose down -v` also deletes the data.
 
+Create the tables, or bring them up to date after pulling changes:
+
+```bash
+uv run onboardkit db upgrade
+uv run onboardkit db current
+```
+
 ## Check the install
 
 Run the four checks. Each should finish without errors:
