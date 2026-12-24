@@ -33,6 +33,7 @@ from sqlalchemy import (
 )
 
 SOURCE_KINDS = ("custodian", "crm", "book_of_business")
+FILE_OUTCOMES = ("pending", "loaded", "unrecognized", "unreadable")
 ALIAS_TARGETS = ("household", "client", "account", "security")
 ORIGIN_TARGETS = ("household", "client", "account", "balance", "security", "holding")
 
@@ -209,6 +210,36 @@ source_record = Table(
     Column("note", Text),
     _referable(),
     _reference("source_system_id", "source_system"),
+)
+
+submission = Table(
+    "submission",
+    metadata,
+    _id(),
+    _firm_id(),
+    Column("fingerprint", Text, nullable=False),
+    _referable(),
+    UniqueConstraint("firm_id", "fingerprint"),
+)
+
+submission_file = Table(
+    "submission_file",
+    metadata,
+    _id(),
+    _firm_id(),
+    Column("submission_id", BigInteger, nullable=False),
+    Column("path", Text, nullable=False),
+    Column("sha256", Text, nullable=False),
+    Column("size_bytes", BigInteger, nullable=False),
+    Column("source_system_id", BigInteger),
+    Column("layout", Text),
+    Column("outcome", Text, nullable=False),
+    Column("detail", Text),
+    _referable(),
+    UniqueConstraint("submission_id", "path"),
+    _reference("submission_id", "submission"),
+    _reference("source_system_id", "source_system"),
+    CheckConstraint(f"outcome IN {FILE_OUTCOMES!r}", name="outcome"),
 )
 
 # Each source's own key for an entity (a custodian account number, a CRM contact id).

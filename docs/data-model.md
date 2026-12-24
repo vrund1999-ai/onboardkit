@@ -122,6 +122,10 @@ These tables show where the columns of the three simulated sources, including th
 | `Quantity`, `Market Value` | Holding: quantity, value |
 | `Price`, `Price Date` | Holding: as-of date (price is a note) |
 
+## Submissions
+
+Intake records what arrived before anything is interpreted. A **submission** belongs to one firm; each of its files has a source (recognized from its header cells, or stated by the person) and an outcome.
+
 ## Where concepts land
 
 Every concept in the [concept catalogue](source-systems.md) has exactly one row here. The table is generated from `src/onboardkit/model/concept_map.yaml`.

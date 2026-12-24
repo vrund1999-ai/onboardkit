@@ -1,0 +1,18 @@
+# The file layouts intake recognizes. A file matches a layout when one of the first rows of one of
+# its sheets holds all of the layout's header cells. File names play no part.
+layouts:
+- name: custodian_accounts
+  source: custodian
+  headers: ["Acct #", "Account Title", "Market Value"]
+- name: custodian_positions
+  source: custodian
+  headers: ["Acct #", "Symbol", "Quantity"]
+- name: crm_contacts
+  source: crm
+  headers: ["contact_id", "first_name", "last_name"]
+- name: crm_linked_accounts
+  source: crm
+  headers: ["contact_id", "account_number"]
+- name: book_of_business
+  source: book_of_business
+  headers: ["Household", "AcctNo", "Balance"]

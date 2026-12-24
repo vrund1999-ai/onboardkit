@@ -8,7 +8,14 @@ from onboardkit.model.entities import ENTITIES
 from onboardkit.model.tables import FACT_COLUMNS, metadata
 
 # Tables that hold relationships or bookkeeping rather than one entity of entities.py.
-SUPPORTING = {"source_system", "account_owner", "alias", "value_origin"}
+SUPPORTING = {
+    "source_system",
+    "account_owner",
+    "alias",
+    "value_origin",
+    "submission",
+    "submission_file",
+}
 # Columns that tie rows together and are not facts of their own.
 STRUCTURAL = {"id", "firm_id", "household_id", "account_id"}
 
