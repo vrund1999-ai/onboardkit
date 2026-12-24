@@ -38,7 +38,7 @@ The book writes the household on the first row of a block only; a blank spacer r
 
 ## Acceptance criteria
 
-- [ ] Every data row of the demo book of business has a household, and it matches the household of that row in the answer key's generation.
+- [ ] Every data row of the demo book of business gets the name written at the top of its own block. A block whose name is missing from the workbook itself (the `households` mess does this on purpose) stays empty, with a reason, and these are exactly the blocks the answer key lists. (Corrected during implementation: the first wording expected a name on every row.)
 - [ ] The stored cells are unchanged, and each filled value says which row it came from.
 - [ ] A name is never carried across a blank row.
 - [ ] CSV sources are unaffected.
