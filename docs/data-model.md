@@ -69,7 +69,7 @@ A missing required fact is not hidden. The row is still loaded, and the gap is r
 
 ## Where source columns land
 
-These tables show where the columns of the three simulated sources, and the planned positions file, go. `-` means the column is kept only as a note on the source record.
+These tables show where the columns of the three simulated sources, including the positions file, go. `-` means the column is kept only as a note on the source record.
 
 ### Custodian account master (`custodian_accounts.csv`)
 
@@ -113,7 +113,7 @@ These tables show where the columns of the three simulated sources, and the plan
 | `Notes` | - (note) |
 | `Last Review` | - (note) |
 
-### Custodian positions (planned, epic E9)
+### Custodian positions (`custodian_positions.csv`)
 
 | Column | Lands in |
 |---|---|
@@ -121,6 +121,50 @@ These tables show where the columns of the three simulated sources, and the plan
 | `Symbol`, `Security Description`, `Asset Class` | Security: identifier, description, asset class |
 | `Quantity`, `Market Value` | Holding: quantity, value |
 | `Price`, `Price Date` | Holding: as-of date (price is a note) |
+
+## Where concepts land
+
+Every concept in the [concept catalogue](source-systems.md) has exactly one row here. The table is generated from `src/onboardkit/model/concept_map.yaml`.
+
+<!-- concept-map:start -->
+| Concept | Entity | Fact |
+|---|---|---|
+| `household.name` | Household | name |
+| `household.source_id` | Household | alias |
+| `household.advisor` | Household | advisor |
+| `person.source_id` | Client | alias |
+| `person.first_name` | Client | first name |
+| `person.last_name` | Client | last name |
+| `person.suffix` | Client | suffix |
+| `person.date_of_birth` | Client | date of birth |
+| `person.tax_id_last4` | Client | tax id last4 |
+| `person.email` | Client | email |
+| `person.phone` | Client | phone |
+| `person.address_line1` | Client | address street |
+| `person.address_city` | Client | address city |
+| `person.address_state` | Client | address state |
+| `person.address_postal` | Client | address postal code |
+| `person.household_role` | Client | household role |
+| `person.client_since` | Client | client since |
+| `account.number` | Account | account number |
+| `account.type` | Account | type |
+| `account.registration` | Account | registration title |
+| `account.status` | Account | status |
+| `account.open_date` | Account | open date |
+| `account.balance` | Balance | amount |
+| `account.balance_as_of` | Balance | as of date |
+| `account.owner_names` | Account | owners |
+| `meta.notes` | Source record | note |
+| `meta.review_date` | Not carried over | An internal review date of one source, not a fact of the model; it stays in the original row on the source record. |
+| `holding.account_number` | Holding | account |
+| `holding.security_symbol` | Security | identifier |
+| `holding.security_name` | Security | description |
+| `holding.asset_class` | Security | asset class |
+| `holding.quantity` | Holding | quantity |
+| `holding.price` | Not carried over | The model keeps quantity and value, not prices; the price stays in the original row on the source record. |
+| `holding.value` | Holding | value |
+| `holding.as_of` | Holding | as of date |
+<!-- concept-map:end -->
 
 ## Later enhancements
 

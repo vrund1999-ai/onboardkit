@@ -20,7 +20,7 @@ config -> truth firm -> per-source rows -> coverage -> mess -> exports
 
 ## Module map
 
-Everything is under `src/onboardkit/datagen/`.
+Everything in the generator is under `src/onboardkit/datagen/`. The product code grows beside it: `src/onboardkit/model/` holds the [common data model](data-model.md)'s entities and the mapping from each catalogue concept to them.
 
 | Path | Purpose |
 |---|---|
