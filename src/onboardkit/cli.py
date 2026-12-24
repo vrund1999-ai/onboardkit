@@ -14,6 +14,7 @@ from onboardkit.db import migrate
 from onboardkit.db.engine import make_engine
 from onboardkit.db.settings import DATABASE_URL_VARIABLE, database_url, safe_url
 from onboardkit.ingest.files import SubmissionError
+from onboardkit.ingest.read import FALLBACK_ENCODING
 from onboardkit.ingest.submit import Submission, list_submissions, show_submission, submit
 from onboardkit.model.tables import ROW_ROLES
 
@@ -92,6 +93,8 @@ def _print(submission: Submission) -> None:
     for f in submission.files:
         line = f"  {f.path:{width}}  {f.source or '-':16}  {f.outcome:12}  {f.rows:>6} rows"
         typer.echo(f"{line}  {f.detail}".rstrip())
+        if f.encoding == FALLBACK_ENCODING:
+            typer.echo("      read as Windows-1252 (not valid UTF-8): check accented characters")
         if f.roles:
             counted = ", ".join(f"{role} {f.roles[role]}" for role in ROW_ROLES if role in f.roles)
             typer.echo(f"      {counted}")

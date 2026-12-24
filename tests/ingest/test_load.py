@@ -99,10 +99,10 @@ def test_every_row_and_cell_is_stored_as_written(database: Connection, exports: 
 @pytest.mark.db
 def test_a_bad_file_is_reported_and_the_others_load(database: Connection, exports: Path) -> None:
     # Good rows first, so the failure happens well after recognition has looked at the file.
-    (exports / "bad.csv").write_bytes(b"a,b\n" * 5000 + b"Jos\xe9,1\n")
+    (exports / "bad.csv").write_bytes(b"a,b\n" * 5000 + b"\x81\x8d,1\n")
     (exports / "bad.xlsx").write_bytes(b"PK\x03\x04 truncated")
     results = load_all(database, exports)
-    assert results["bad.csv"] == Loaded("unreadable", 0, "not UTF-8 text")
+    assert results["bad.csv"] == Loaded("unreadable", 0, "not UTF-8, UTF-16 or Windows-1252 text")
     assert results["bad.xlsx"].outcome == "unreadable"
     assert stored(database, "bad.csv") == []
     good = [r for path, r in results.items() if not path.startswith("bad")]

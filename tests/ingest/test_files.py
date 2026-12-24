@@ -55,7 +55,7 @@ def test_file_names_play_no_part(exports: Path) -> None:
 def test_unknown_and_unreadable_files_are_listed_with_a_reason(exports: Path) -> None:
     (exports / "other.csv").write_text("a,b\n1,2\n", encoding="utf-8")
     (exports / "notes.txt").write_text("hello", encoding="utf-8")
-    (exports / "latin.csv").write_bytes(b"name\nJos\xe9\n")
+    (exports / "latin.csv").write_bytes(b"name\n\x81\x8d\n")
     (exports / "broken.xlsx").write_bytes(b"not a workbook")
     both = "contact_id,first_name,last_name,account_number\n"
     (exports / "both.csv").write_text(both, encoding="utf-8")
@@ -67,7 +67,7 @@ def test_unknown_and_unreadable_files_are_listed_with_a_reason(exports: Path) ->
         "unreadable",
         "not a CSV or Excel (.xlsx) file",
     )
-    assert files["latin.csv"].detail == "not UTF-8 text"
+    assert files["latin.csv"].detail == "not UTF-8, UTF-16 or Windows-1252 text"
     assert files["broken.xlsx"].detail == "not a readable Excel workbook"
     assert {
         p: (str(f.source), str(f.layout)) for p, f in files.items() if not f.problem
