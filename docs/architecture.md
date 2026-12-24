@@ -20,7 +20,7 @@ config -> truth firm -> per-source rows -> coverage -> mess -> exports
 
 ## Module map
 
-Everything in the generator is under `src/onboardkit/datagen/`. The product code grows beside it: `src/onboardkit/model/` holds the [common data model](data-model.md)'s entities and the mapping from each catalogue concept to them.
+Everything in the generator is under `src/onboardkit/datagen/`. The product code grows beside it: `src/onboardkit/model/` holds the [common data model](data-model.md)'s entities and the mapping from each catalogue concept to them; `src/onboardkit/db/` holds the PostgreSQL connection settings and engine.
 
 | Path | Purpose |
 |---|---|

@@ -34,7 +34,22 @@ cd onboardkit
 uv sync
 ```
 
-This creates a `.venv` folder with Python 3.12 and every dependency at the locked versions. Nothing else needs setting up and no environment variables are used.
+This creates a `.venv` folder with Python 3.12 and every dependency at the locked versions. The generator needs nothing else and no environment variables. The database (below) is only needed for database work and its tests.
+
+## Start the database (optional)
+
+Needed only for the database tests and the product pipeline being built in M1. Install [Docker](https://docs.docker.com/get-docker/) with Compose, then from the repository root:
+
+```bash
+docker compose up -d db
+docker compose ps
+```
+
+This starts PostgreSQL 16 on `localhost:5432` with the database, user and password all `onboardkit`. These are local-only values. `ps` shows the service as `healthy` after a few seconds.
+
+To use another server, set `ONBOARDKIT_DATABASE_URL`, for example `postgresql+psycopg://user:password@host:5432/dbname`. The user must be allowed to create databases, because the tests create a throwaway one and drop it afterwards.
+
+`docker compose down` stops the database and keeps its data; `docker compose down -v` also deletes the data.
 
 ## Check the install
 
@@ -56,7 +71,7 @@ Success: no issues found in 42 source files
 637 passed in 300s
 ```
 
-The full test run takes a few minutes. For a quicker loop, skip the slow tests with `uv run pytest -m "not slow"`. See [testing](testing.md).
+Without a running database the `db` tests are skipped and say why. The full test run takes a few minutes. For a quicker loop, skip the slow tests with `uv run pytest -m "not slow"`. See [testing](testing.md).
 
 ## Generate your first dataset
 
@@ -116,6 +131,8 @@ The `exports/` folder is what an onboarding tool would receive. `truth/` is only
 | PowerShell refuses to run the installer | The installer command above passes `-ExecutionPolicy ByPass` for that one command; run it exactly as shown. |
 | Path too long errors on Windows | Clone into a short folder such as `C:\src`, or enable long paths (`git config --global core.longpaths true`, and the Windows "Enable Win32 long paths" setting). |
 | `error: ... use --overwrite to replace it` (exit code 3) | The dataset already exists. Add `--overwrite` to replace it, or pick another `--out` folder. |
+| Database tests are skipped | Start the database with `docker compose up -d db`, then rerun. |
+| `docker compose up` says port 5432 is already in use | Another PostgreSQL is running on this machine. Stop it, or point `ONBOARDKIT_DATABASE_URL` at it if it is version 16. |
 | A test about checksums fails | Usually different dependency versions. Run `uv sync --locked` and try again. |
 
 ## Next steps
