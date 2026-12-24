@@ -2,7 +2,7 @@
 
 Implementation-ready stories for the epics in [M1: Ingestion and a single clean data model](../../epics/m1-ingestion-epics.md). Each story is its own file and carries the technical detail needed to build it.
 
-Stories are written per epic when work on it is about to start, so this index grows over time. Written so far: E8 and E9. E10 to E16 are not written yet; their scope is in the epics document.
+Stories are written per epic when work on it is about to start, so this index grows over time. Written so far: E8, E9 and E10. E11 to E16 are not written yet; their scope is in the epics document.
 
 ## Story index
 
@@ -18,6 +18,10 @@ Stories are written per epic when work on it is about to start, so this index gr
 | [E9-S2](E9-holdings-in-test-data/E9-S2-custodian-holdings-export.md) | Custodian holdings export | M | E9-S1 |
 | [E9-S3](E9-holdings-in-test-data/E9-S3-holdings-answer-keys-and-mess.md) | Holdings in the answer keys and mess | M | E9-S2 |
 | [E9-S4](E9-holdings-in-test-data/E9-S4-holdings-reconciliation-and-release.md) | Holdings reconciliation check and release | S | E9-S3 |
+| **E10: File intake** | | | |
+| [E10-S1](E10-file-intake/E10-S1-submissions-and-source-recognition.md) | Submissions and source recognition | M | E8-S4 |
+| [E10-S2](E10-file-intake/E10-S2-load-rows-as-is.md) | Load file content as-is | M | E10-S1 |
+| [E10-S3](E10-file-intake/E10-S3-ingest-command-and-results.md) | The ingest command and submission results | M | E10-S2 |
 
 Sizes are relative: S is roughly half a day, M one to two days, L three days or more.
 
@@ -26,6 +30,7 @@ Sizes are relative: S is roughly half a day, M one to two days, L three days or 
 1. **Start together:** E8-S1 (model definition), E8-S3 (database), E9-S1 (holdings in the truth).
 2. E8-S2 (mapping), E9-S2 (holdings export).
 3. E8-S4 (schema), E9-S3, then E9-S4.
+4. E10-S1, E10-S2, then E10-S3.
 
 ## Technical conventions (apply to every M1 story)
 
