@@ -11,6 +11,7 @@ from sqlalchemy import Connection, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as postgresql_insert
 
 from onboardkit.ingest.classify import Role, classify
+from onboardkit.ingest.fill import Filled, fill_down
 from onboardkit.ingest.read import Row, UnreadableFileError, read_rows
 from onboardkit.ingest.recognize import layout_named
 from onboardkit.model import tables as t
@@ -43,8 +44,18 @@ def raw_text(cells: list[str]) -> str:
     return json.dumps(cells, ensure_ascii=False)
 
 
+def _reason(role: Role, filled: Filled) -> str | None:
+    if filled.missing:
+        return f"no {', '.join(filled.missing)} here or above in its block"
+    return role.reason
+
+
 def _store(
-    connection: Connection, keys: dict[str, int], file: str, rows: list[Row], roles: list[Role]
+    connection: Connection,
+    keys: dict[str, int],
+    file: str,
+    rows: list[Row],
+    marks: list[tuple[Role, Filled]],
 ) -> None:
     values = [
         {
@@ -53,10 +64,11 @@ def _store(
             "sheet": row.sheet,
             "row_number": row.number,
             "raw_text": raw_text(row.cells),
-            "role": role.role if role else None,
-            "role_reason": role.reason if role else None,
+            "role": mark[0].role if mark else None,
+            "role_reason": _reason(*mark) if mark else None,
+            "filled": (mark[1].values or None) if mark else None,
         }
-        for row, role in zip_longest(rows, roles)
+        for row, mark in zip_longest(rows, marks)
     ]
     for start in range(0, len(values), BATCH):
         connection.execute(insert(t.source_record), values[start : start + BATCH])
@@ -89,8 +101,12 @@ def load_file(
             "submission_file_id": submission_file_id,
         }
         with connection.begin_nested():
-            roles = classify(layout_named(layout), rows) if layout else []
-            _store(connection, keys, file, rows, roles)
+            marks: list[tuple[Role, Filled]] = []
+            if layout:
+                known = layout_named(layout)
+                roles = classify(known, rows)
+                marks = list(zip(roles, fill_down(known, rows, roles), strict=True))
+            _store(connection, keys, file, rows, marks)
         result = Loaded("loaded", len(rows), "")
     connection.execute(
         update(t.submission_file)

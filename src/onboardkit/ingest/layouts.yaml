@@ -18,6 +18,7 @@ layouts:
 - name: book_of_business
   source: book_of_business
   headers: ["Household", "AcctNo", "Balance"]
+  fill_down: ["Household"]
   ignored_sheets:
     Summary: summary sheet of totals
     Archive: archive sheet of closed accounts

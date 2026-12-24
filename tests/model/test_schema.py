@@ -19,7 +19,7 @@ SUPPORTING = {
 # Columns that tie rows together and are not facts of their own.
 STRUCTURAL = {"id", "firm_id", "household_id", "account_id", "submission_file_id"}
 # What intake records about a stored row, as opposed to what the row says.
-STRUCTURAL |= {"role", "role_reason"}
+STRUCTURAL |= {"role", "role_reason", "filled"}
 
 
 def every_fact() -> set[tuple[str, str]]:

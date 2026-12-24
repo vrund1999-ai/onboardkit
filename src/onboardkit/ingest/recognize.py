@@ -22,6 +22,7 @@ class Layout(BaseModel):
     name: str
     source: str
     headers: frozenset[str] = Field(min_length=1)
+    fill_down: tuple[str, ...] = ()  # columns written once at the top of a block
     trailer: str | None = None  # the text a trailer line starts with
     ignored_sheets: dict[str, str] = Field(default_factory=dict)  # sheet name to reason
 
