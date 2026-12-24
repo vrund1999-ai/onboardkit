@@ -72,9 +72,10 @@ Mess types are small classes in `src/onboardkit/datagen/mess/`; `names.py` and `
 2. Add a `ColumnSpec` to the source's profile (`sources/custodian.py`, `crm.py` or `book_of_business.py`) with the header and a formatter from `sources/formatters.py`.
 3. Add the value to the source's projection from the truth firm, in the same file.
 4. The answer keys pick the column up from the profile and rows automatically; run `onboardkit-gen check` on a generated dataset to confirm.
-5. Add a glossary entry if the column introduces a new term, and update [docs/source-systems.md](docs/source-systems.md).
-6. Add or update tests under `tests/datagen/sources/`.
-7. Bump the generator version and refresh the checksums (section 6).
+5. For a new concept, say where it lands in the common data model: add it to `src/onboardkit/model/concept_map.yaml` (an entity and fact from `model/entities.py`, or `carried: false` with a reason), then run `python scripts/model_mapping.py`. A test fails until you do.
+6. Add a glossary entry if the column introduces a new term, and update [docs/source-systems.md](docs/source-systems.md).
+7. Add or update tests under `tests/datagen/sources/`.
+8. Bump the generator version and refresh the checksums (section 6).
 
 ## 9. Documentation
 
