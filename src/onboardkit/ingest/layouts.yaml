@@ -4,9 +4,11 @@ layouts:
 - name: custodian_accounts
   source: custodian
   headers: ["Acct #", "Account Title", "Market Value"]
+  trailer: "Total records:"
 - name: custodian_positions
   source: custodian
   headers: ["Acct #", "Symbol", "Quantity"]
+  trailer: "Total positions:"
 - name: crm_contacts
   source: crm
   headers: ["contact_id", "first_name", "last_name"]
@@ -16,3 +18,6 @@ layouts:
 - name: book_of_business
   source: book_of_business
   headers: ["Household", "AcctNo", "Balance"]
+  ignored_sheets:
+    Summary: summary sheet of totals
+    Archive: archive sheet of closed accounts

@@ -8,7 +8,7 @@ import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
-from sqlalchemy import Connection, Table, insert, inspect, select
+from sqlalchemy import CheckConstraint, Connection, Table, insert, inspect, select
 from sqlalchemy.exc import IntegrityError
 from typer.testing import CliRunner
 
@@ -89,6 +89,19 @@ def test_upgrade_creates_every_table_and_twice_changes_nothing(empty_url: str) -
     migrate.upgrade(empty_url)
     assert migrate.current_revision(empty_url) == HEAD
     assert differences(empty_url) == []
+
+
+@pytest.mark.db
+def test_the_migrations_create_every_check_constraint(empty_url: str) -> None:
+    migrate.upgrade(empty_url)
+    engine = make_engine(empty_url)
+    try:
+        inspector = inspect(engine)
+        for name, table in t.metadata.tables.items():
+            declared = {str(c.name) for c in table.constraints if isinstance(c, CheckConstraint)}
+            assert {str(c["name"]) for c in inspector.get_check_constraints(name)} == declared, name
+    finally:
+        engine.dispose()
 
 
 @pytest.mark.db

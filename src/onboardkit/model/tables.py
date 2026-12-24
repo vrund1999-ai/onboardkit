@@ -34,6 +34,7 @@ from sqlalchemy import (
 
 SOURCE_KINDS = ("custodian", "crm", "book_of_business")
 FILE_OUTCOMES = ("pending", "loaded", "unrecognized", "unreadable")
+ROW_ROLES = ("preamble", "header", "data", "blank", "trailer", "ignored")
 ALIAS_TARGETS = ("household", "client", "account", "security")
 ORIGIN_TARGETS = ("household", "client", "account", "balance", "security", "holding")
 
@@ -209,6 +210,10 @@ source_record = Table(
     Column("raw_text", Text),
     Column("note", Text),
     Column("submission_file_id", BigInteger, nullable=False),
+    # What the row is (E11); empty when the file has no recognized layout.
+    Column("role", Text),
+    Column("role_reason", Text),
+    CheckConstraint(f"role IN {ROW_ROLES!r}", name="role"),
     _referable(),
     _reference("source_system_id", "source_system"),
     _reference("submission_file_id", "submission_file"),
