@@ -20,14 +20,14 @@ Stories: [M0 story progress](stories/m0.md). Epic definitions: [M0 epics](../epi
 
 ## M1: Ingestion and a single clean data model
 
-Stories: [M1 story progress](stories/m1.md). Epic definitions: [M1 epics](../epics/m1-ingestion-epics.md). Stories are written per epic when work on it is about to start; E11 to E16 show `0 / 0` until then.
+Stories: [M1 story progress](stories/m1.md). Epic definitions: [M1 epics](../epics/m1-ingestion-epics.md). Stories are written per epic when work on it is about to start; E12 to E16 show `0 / 0` until then.
 
 | Epic | Title | Stories done | Status | Notes |
 |---|---|---|---|---|
 | [E8](../epics/m1-ingestion-epics.md#e8-common-data-model) | Common data model | 4 / 4 | Done | All E8 stories done |
 | [E9](../epics/m1-ingestion-epics.md#e9-holdings-in-the-test-data) | Holdings in the test data | 4 / 4 | Done | All E9 stories done |
 | [E10](../epics/m1-ingestion-epics.md#e10-file-intake) | File intake | 3 / 3 | Done | All E10 stories done |
-| [E11](../epics/m1-ingestion-epics.md#e11-real-world-file-handling) | Real-world file handling | 0 / 0 | Not started | Stories not written yet |
+| [E11](../epics/m1-ingestion-epics.md#e11-real-world-file-handling) | Real-world file handling | 0 / 3 | Not started |  |
 | [E12](../epics/m1-ingestion-epics.md#e12-standardized-values) | Standardized values | 0 / 0 | Not started | Stories not written yet |
 | [E13](../epics/m1-ingestion-epics.md#e13-lineage) | Lineage | 0 / 0 | Not started | Stories not written yet |
 | [E14](../epics/m1-ingestion-epics.md#e14-separate-firms) | Separate firms | 0 / 0 | Not started | Stories not written yet |
