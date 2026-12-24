@@ -9,9 +9,10 @@ How tests are organised, what runs where, and which tests keep the documentation
 | Unit | One function or class | `tests/datagen/<package>/` | Milliseconds |
 | Integration | Stages wired together, `sample` size | `tests/datagen/test_pipeline.py` and similar | Seconds |
 | Guard | Documentation, determinism, and repository rules stay true | `tests/guards/`, `tests/datagen/test_determinism.py`, `tests/datagen/test_standard_datasets.py`, `tests/datagen/test_mess_catalogue.py` | Seconds |
+| Database | Code that talks to PostgreSQL | `tests/db/`, marked `@pytest.mark.db` | Seconds, needs a server |
 | Slow | `default` size datasets and cross-process runs | marked `@pytest.mark.slow` | Seconds to tens of seconds |
 
-CI runs everything. While iterating, skip the slow tests:
+CI runs everything on Linux. Windows CI runs everything except the database tests. While iterating, skip the slow tests:
 
 ```bash
 python -m uv run pytest -m "not slow"
@@ -28,6 +29,13 @@ python -m uv run pytest --cov
 | Marker | Meaning |
 |---|---|
 | `slow` | Takes noticeably long (default-size datasets, separate processes). Declared in `pyproject.toml`; unknown markers are errors (`--strict-markers`). |
+| `db` | Needs a PostgreSQL server (`docker compose up -d db`). |
+
+## Database tests
+
+The fixtures in `tests/db/conftest.py` create a database named `onboardkit_test_<random>` once per session and drop it at the end. `db_connection` runs each test in a transaction that is rolled back. They refuse any database whose name does not start with `onboardkit_test_`, so a developer's own data is never touched.
+
+With no reachable server the `db` tests are **skipped** on a developer's machine and **fail** when `CI=true`, so a missing database cannot hide.
 
 ## Shared fixtures (`tests/conftest.py`)
 
@@ -59,6 +67,8 @@ Keep guards simple: they read fenced blocks, headings, and links only. A guard t
 ## Coverage
 
 `pytest --cov` reports coverage for `src/onboardkit` and fails the run below **85 percent** (`fail_under` in `pyproject.toml`). Raise the number deliberately when coverage allows; never lower it silently. The guard in `tests/guards/test_versions_and_fixtures.py` checks that this page names the same number.
+
+The threshold is enforced on the Linux CI job, which runs the database tests. The Windows job cannot run them (no service containers there), so it reports coverage without failing on it.
 
 ## Conventions
 

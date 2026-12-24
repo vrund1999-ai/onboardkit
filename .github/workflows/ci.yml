@@ -71,6 +71,21 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
+    services:
+      # Windows runners cannot run service containers; an empty image skips the service there.
+      postgres:
+        image: ${{ matrix.os == 'ubuntu-latest' && 'postgres:16' || '' }}
+        env:
+          POSTGRES_USER: onboardkit
+          POSTGRES_PASSWORD: onboardkit
+          POSTGRES_DB: onboardkit
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U onboardkit -d onboardkit"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -78,7 +93,13 @@ jobs:
           enable-cache: true
           cache-dependency-glob: uv.lock
       - run: uv sync --locked
-      - run: uv run pytest --cov --cov-report=xml --cov-report=term
+      - name: Tests (with the database)
+        if: matrix.os == 'ubuntu-latest'
+        run: uv run pytest --cov --cov-report=xml --cov-report=term
+      # Without a database the coverage threshold cannot be met here; ubuntu enforces it.
+      - name: Tests (without the database)
+        if: matrix.os != 'ubuntu-latest'
+        run: uv run pytest -m "not db" --cov --cov-report=term --cov-fail-under=0
       - name: Coverage summary
         if: matrix.os == 'ubuntu-latest'
         shell: bash
