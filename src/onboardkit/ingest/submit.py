@@ -26,6 +26,7 @@ class FileResult:
     rows: int
     detail: str
     roles: Mapping[str, int]  # rows per role; empty when the rows were not classified
+    encoding: str | None  # how a text file was decoded
 
 
 @dataclass(frozen=True)
@@ -134,7 +135,9 @@ def _read(connection: Connection, firm_id: int, firm: str, submission_id: int) -
         .scalar_subquery()
     )
     query = (
-        select(files.c.path, systems.c.kind, files.c.outcome, rows, files.c.detail)
+        select(
+            files.c.path, systems.c.kind, files.c.outcome, rows, files.c.detail, files.c.encoding
+        )
         .select_from(files.outerjoin(systems, systems.c.id == files.c.source_system_id))
         .where(files.c.firm_id == firm_id, files.c.submission_id == submission_id)
     )
@@ -152,8 +155,8 @@ def _read(connection: Connection, firm_id: int, firm: str, submission_id: int) -
     for path, role, count in connection.execute(role_counts):
         roles[path][role] = int(count)
     results = [
-        FileResult(path, kind, outcome, int(count), detail or "", roles.get(path, {}))
-        for path, kind, outcome, count, detail in connection.execute(query)
+        FileResult(path, kind, outcome, int(count), detail or "", roles.get(path, {}), encoding)
+        for path, kind, outcome, count, detail, encoding in connection.execute(query)
     ]
     return Submission(submission_id, firm, tuple(sorted(results, key=lambda r: r.path)))
 

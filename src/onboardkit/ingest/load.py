@@ -12,7 +12,7 @@ from sqlalchemy.dialects.postgresql import insert as postgresql_insert
 
 from onboardkit.ingest.classify import Role, classify
 from onboardkit.ingest.fill import Filled, fill_down
-from onboardkit.ingest.read import Row, UnreadableFileError, read_rows
+from onboardkit.ingest.read import Row, UnreadableFileError, read_file
 from onboardkit.ingest.recognize import layout_named
 from onboardkit.model import tables as t
 
@@ -23,6 +23,7 @@ class Loaded(NamedTuple):
     outcome: str  # "loaded" or "unreadable"
     rows: int
     detail: str
+    encoding: str | None = None
 
 
 def source_system_id(connection: Connection, firm_id: int, kind: str) -> int:
@@ -91,7 +92,7 @@ def load_file(
     ``layout``, each row is also marked with what it is.
     """
     try:
-        rows = read_rows(path)
+        rows, encoding = read_file(path)
     except UnreadableFileError as error:
         result = Loaded("unreadable", 0, str(error))
     else:
@@ -107,13 +108,13 @@ def load_file(
                 roles = classify(known, rows)
                 marks = list(zip(roles, fill_down(known, rows, roles), strict=True))
             _store(connection, keys, file, rows, marks)
-        result = Loaded("loaded", len(rows), "")
+        result = Loaded("loaded", len(rows), "", encoding)
     connection.execute(
         update(t.submission_file)
         .where(
             t.submission_file.c.firm_id == firm_id,
             t.submission_file.c.id == submission_file_id,
         )
-        .values(outcome=result.outcome, detail=result.detail or None)
+        .values(outcome=result.outcome, detail=result.detail or None, encoding=result.encoding)
     )
     return result

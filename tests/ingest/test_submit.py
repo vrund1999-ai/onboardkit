@@ -69,11 +69,11 @@ def test_a_submission_accounts_for_every_file_and_repeats_safely(url: str, expor
 
 @pytest.mark.db
 def test_a_bad_file_is_reported_and_the_rest_loads(url: str, exports: Path) -> None:
-    (exports / "latin.csv").write_bytes(b"name\nJos\xe9\n")
+    (exports / "latin.csv").write_bytes(b"name\n\x81\x8d\n")
     (exports / "other.csv").write_text("a,b\n", encoding="utf-8")
     code, output = run("ingest", str(exports), "--firm", "First")
     assert code == 3, output
-    assert "not UTF-8 text" in output and "no known header" in output
+    assert "Windows-1252 text" in output and "no known header" in output
     assert "7 files, 5 loaded" in output
     assert run("ingest", str(exports), "--firm", "First")[0] == 3
     code, stated = run("ingest", str(exports), "--firm", "First", "--source", "other.csv=crm")
@@ -128,3 +128,13 @@ def test_a_file_with_no_recognized_layout_is_loaded_unclassified(url: str, expor
     (exports / "other.csv").write_text("a,b\n1,2\n", encoding="utf-8")
     code, output = run("ingest", str(exports), "--firm", "First", "--source", "other.csv=crm")
     assert code == 0 and "rows not classified: no recognized layout" in output
+
+
+@pytest.mark.db
+def test_a_windows_1252_file_loads_and_says_so(url: str, tmp_path: Path) -> None:
+    folder = tmp_path / "in"
+    folder.mkdir()
+    (folder / "c.csv").write_bytes("contact_id,first_name,last_name\n1,Zoë,N\n".encode("cp1252"))
+    code, output = run("ingest", str(folder), "--firm", "First")
+    assert code == 0 and "read as Windows-1252" in output, output
+    assert "read as Windows-1252" in run("submissions", "show", "1", "--firm", "First")[1]

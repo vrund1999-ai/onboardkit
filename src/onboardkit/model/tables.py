@@ -244,6 +244,7 @@ submission_file = Table(
     Column("size_bytes", BigInteger, nullable=False),
     Column("source_system_id", BigInteger),
     Column("layout", Text),
+    Column("encoding", Text),  # how a text file was decoded
     Column("outcome", Text, nullable=False),
     Column("detail", Text),
     _referable(),

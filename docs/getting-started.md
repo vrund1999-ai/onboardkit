@@ -140,7 +140,7 @@ uv run onboardkit submissions list --firm "Lantern Ridge Wealth Partners"
 uv run onboardkit submissions show 1 --firm "Lantern Ridge Wealth Partners"
 ```
 
-Each file is listed with its source, outcome and row count. Rows are stored exactly as written; nothing is cleaned yet. Running the same command again changes nothing. If a file is not recognized, state its source with `--source PATH=KIND` (`custodian`, `crm` or `book_of_business`). The command exits `3` when the submission was stored but a file was not loaded.
+Each file is listed with its source, outcome and row count. Rows are stored exactly as written and marked as data, header, blank and so on; nothing is cleaned yet. CSV files may be UTF-8, UTF-16 with a byte order mark, or Windows-1252, and the output says when the last was assumed. Running the same command again changes nothing. If a file is not recognized, state its source with `--source PATH=KIND` (`custodian`, `crm` or `book_of_business`). The command exits `3` when the submission was stored but a file was not loaded.
 
 Submit only the `exports/` folder: a folder holding `truth/` is refused.
 
