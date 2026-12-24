@@ -20,7 +20,7 @@ config -> truth firm -> per-source rows -> coverage -> mess -> exports
 
 ## Module map
 
-Everything in the generator is under `src/onboardkit/datagen/`. The product code grows beside it: `src/onboardkit/model/` holds the [common data model](data-model.md)'s entities and the mapping from each catalogue concept to them; `src/onboardkit/db/` holds the PostgreSQL connection settings and engine.
+Everything in the generator is under `src/onboardkit/datagen/`. The product code grows beside it: `src/onboardkit/model/` holds the [common data model](data-model.md)'s entities and the mapping from each catalogue concept to them; `src/onboardkit/db/` holds the PostgreSQL connection settings, engine and migrations. They are listed in the [product module map](#product-module-map).
 
 | Path | Purpose |
 |---|---|
@@ -35,6 +35,16 @@ Everything in the generator is under `src/onboardkit/datagen/`. The product code
 | `pipeline.py` | Runs the stages in order and publishes the dataset atomically |
 | `rng.py` | Named, stable random streams |
 | `standard.py` | The two standard datasets, `sample` and `demo`, and their checksums |
+
+## Product module map
+
+Under `src/onboardkit/`, beside the generator.
+
+| Path | What it holds |
+|---|---|
+| `db/` | Connection settings, the engine, the migration runner and the Alembic migrations |
+| `model/` | The common data model: entities, the concept map and the table definitions |
+| `cli.py` | The `onboardkit` command line (`db upgrade`, `db current`) |
 
 ## Core types
 

@@ -13,14 +13,14 @@ PACKAGE = Path(datagen.__file__).parent
 MODULE_ROW = re.compile(r"^\| `([^`|]+)` \|", re.M)
 
 
-def module_map(text: str) -> set[str]:
-    section = text.split("## Module map", 1)[1].split("\n## ", 1)[0]
+def module_map(text: str, heading: str = "## Module map") -> set[str]:
+    section = text.split(heading, 1)[1].split("\n## ", 1)[0]
     return set(MODULE_ROW.findall(section))
 
 
-def real_entries() -> set[str]:
-    folders = {f"{p.name}/" for p in PACKAGE.iterdir() if p.is_dir() and p.name != "__pycache__"}
-    modules = {p.name for p in PACKAGE.glob("*.py") if p.name not in {"__init__.py", "__main__.py"}}
+def real_entries(package: Path = PACKAGE) -> set[str]:
+    folders = {f"{p.name}/" for p in package.iterdir() if p.is_dir() and p.name != "__pycache__"}
+    modules = {p.name for p in package.glob("*.py") if p.name not in {"__init__.py", "__main__.py"}}
     return folders | modules
 
 
@@ -29,6 +29,11 @@ def test_the_module_map_lists_exactly_the_real_packages_and_modules() -> None:
     real = real_entries()
     assert documented - real == set(), "documented but not in the repository"
     assert real - documented == set(), "in the repository but missing from the module map"
+
+
+def test_the_product_module_map_lists_exactly_the_packages_beside_the_generator() -> None:
+    documented = module_map(ARCHITECTURE.read_text(encoding="utf-8"), "## Product module map")
+    assert documented == real_entries(PACKAGE.parent) - {"datagen/"}
 
 
 def test_the_architecture_document_has_the_pipeline_diagram() -> None:

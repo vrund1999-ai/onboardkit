@@ -16,6 +16,7 @@ dependencies = [
 ]
 
 [project.scripts]
+onboardkit = "onboardkit.cli:app"
 onboardkit-gen = "onboardkit.datagen.cli:app"
 
 [dependency-groups]

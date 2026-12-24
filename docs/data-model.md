@@ -1,6 +1,6 @@
 # Common data model
 
-The single, clean structure every source is converted into. This page describes it in business terms: what each thing is, which facts it holds, and how things relate. How it is stored is a separate matter. Terms are defined in the [glossary](glossary.md).
+The single, clean structure every source is converted into. This page describes it in business terms: what each thing is, which facts it holds, and how things relate. How it is stored is a separate matter: the tables are in [`model/tables.py`](../src/onboardkit/model/tables.py), created by the migrations in [`db/migrations/`](../src/onboardkit/db/migrations/versions/0001_initial_model.py). Terms are defined in the [glossary](glossary.md).
 
 All data is synthetic. The examples come from the fictional firm in [fictional-firm.md](fictional-firm.md).
 
