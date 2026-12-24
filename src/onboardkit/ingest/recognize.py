@@ -22,6 +22,8 @@ class Layout(BaseModel):
     name: str
     source: str
     headers: frozenset[str] = Field(min_length=1)
+    trailer: str | None = None  # the text a trailer line starts with
+    ignored_sheets: dict[str, str] = Field(default_factory=dict)  # sheet name to reason
 
 
 class Recognition(NamedTuple):
@@ -38,6 +40,10 @@ def load_layouts(path: Path = LAYOUTS_PATH) -> tuple[Layout, ...]:
     if unknown:
         raise ValueError(f"unknown source kinds in {path.name}: {unknown}")
     return layouts
+
+
+def layout_named(name: str) -> Layout:
+    return next(layout for layout in load_layouts() if layout.name == name)
 
 
 def recognize(path: Path) -> Recognition:

@@ -5,6 +5,7 @@ The command line calls these; a later API can call the same code. Every read nam
 
 from __future__ import annotations
 
+from collections import defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -24,6 +25,7 @@ class FileResult:
     outcome: str
     rows: int
     detail: str
+    roles: Mapping[str, int]  # rows per role; empty when the rows were not classified
 
 
 @dataclass(frozen=True)
@@ -80,6 +82,7 @@ def _store_file(
             firm_id=firm_id,
             source_id=source_id,
             submission_file_id=file_id,
+            layout=found.layout,
         )
 
 
@@ -135,8 +138,21 @@ def _read(connection: Connection, firm_id: int, firm: str, submission_id: int) -
         .select_from(files.outerjoin(systems, systems.c.id == files.c.source_system_id))
         .where(files.c.firm_id == firm_id, files.c.submission_id == submission_id)
     )
+    role_counts = (
+        select(files.c.path, records.c.role, func.count())
+        .select_from(records.join(files, files.c.id == records.c.submission_file_id))
+        .where(
+            records.c.firm_id == firm_id,
+            files.c.submission_id == submission_id,
+            records.c.role.is_not(None),
+        )
+        .group_by(files.c.path, records.c.role)
+    )
+    roles: dict[str, dict[str, int]] = defaultdict(dict)
+    for path, role, count in connection.execute(role_counts):
+        roles[path][role] = int(count)
     results = [
-        FileResult(path, kind, outcome, int(count), detail or "")
+        FileResult(path, kind, outcome, int(count), detail or "", roles.get(path, {}))
         for path, kind, outcome, count, detail in connection.execute(query)
     ]
     return Submission(submission_id, firm, tuple(sorted(results, key=lambda r: r.path)))

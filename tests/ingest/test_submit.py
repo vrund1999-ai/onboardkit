@@ -59,6 +59,8 @@ def test_a_submission_accounts_for_every_file_and_repeats_safely(url: str, expor
     for path in exports.rglob("*.*"):
         assert path.relative_to(exports).as_posix() in output
     assert "5 files, 5 loaded" in output
+    assert "preamble 2, header 1, data 43, trailer 1" in output  # the account master
+    assert "ignored" in output
     before = counts(url)
     code, again = run("ingest", str(exports), "--firm", " First ")
     assert code == 0 and "already exists for First; nothing was changed" in again
@@ -119,3 +121,10 @@ def test_an_old_database_says_how_to_update_it(
 
 def test_a_missing_firm_option_is_a_usage_error() -> None:
     assert run("ingest", ".")[0] == 2
+
+
+@pytest.mark.db
+def test_a_file_with_no_recognized_layout_is_loaded_unclassified(url: str, exports: Path) -> None:
+    (exports / "other.csv").write_text("a,b\n1,2\n", encoding="utf-8")
+    code, output = run("ingest", str(exports), "--firm", "First", "--source", "other.csv=crm")
+    assert code == 0 and "rows not classified: no recognized layout" in output

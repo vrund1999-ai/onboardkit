@@ -15,6 +15,7 @@ from onboardkit.db.engine import make_engine
 from onboardkit.db.settings import DATABASE_URL_VARIABLE, database_url, safe_url
 from onboardkit.ingest.files import SubmissionError
 from onboardkit.ingest.submit import Submission, list_submissions, show_submission, submit
+from onboardkit.model.tables import ROW_ROLES
 
 EXIT_ERROR = 1
 EXIT_INCOMPLETE = 3  # stored, but some file was not loaded (2 is Typer's usage error)
@@ -91,6 +92,11 @@ def _print(submission: Submission) -> None:
     for f in submission.files:
         line = f"  {f.path:{width}}  {f.source or '-':16}  {f.outcome:12}  {f.rows:>6} rows"
         typer.echo(f"{line}  {f.detail}".rstrip())
+        if f.roles:
+            counted = ", ".join(f"{role} {f.roles[role]}" for role in ROW_ROLES if role in f.roles)
+            typer.echo(f"      {counted}")
+        elif f.outcome == "loaded":
+            typer.echo("      rows not classified: no recognized layout")
     loaded = sum(f.outcome == "loaded" for f in submission.files)
     rows = sum(f.rows for f in submission.files)
     typer.echo(f"{len(submission.files)} files, {loaded} loaded, {rows} rows")
