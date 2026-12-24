@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.runtime.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from sqlalchemy import Connection, Table, insert, inspect, select
 from sqlalchemy.exc import IntegrityError
 from typer.testing import CliRunner
@@ -14,9 +15,10 @@ from typer.testing import CliRunner
 from onboardkit.cli import app
 from onboardkit.db import migrate
 from onboardkit.db.engine import make_engine
+from onboardkit.db.migrate import alembic_config
 from onboardkit.model import tables as t
 
-HEAD = "0001_initial_model"
+HEAD = str(ScriptDirectory.from_config(alembic_config()).get_current_head())
 runner = CliRunner()
 
 
