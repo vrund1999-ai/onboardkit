@@ -208,8 +208,11 @@ source_record = Table(
     Column("row_number", Integer, nullable=False),
     Column("raw_text", Text),
     Column("note", Text),
+    Column("submission_file_id", BigInteger, nullable=False),
     _referable(),
     _reference("source_system_id", "source_system"),
+    _reference("submission_file_id", "submission_file"),
+    Index(None, "firm_id", "submission_file_id"),
 )
 
 submission = Table(

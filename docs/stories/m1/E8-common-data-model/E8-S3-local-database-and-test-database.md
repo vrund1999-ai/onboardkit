@@ -45,7 +45,7 @@ The M1 decision is PostgreSQL from the start. That brings three needs: start it 
 
 - `compose.yaml`
 - `src/onboardkit/db/__init__.py`, `settings.py`, `engine.py`
-- `tests/db/conftest.py`, `tests/db/test_connection.py`
+- `tests/db/conftest.py`, `tests/db/test_connection.py` (implementation note: E10-S2 moved the fixtures to `tests/conftest.py` so every test folder can use them)
 - `pyproject.toml` (dependencies `sqlalchemy`, `psycopg[binary]`, `alembic`; the marker)
 - `.github/workflows/ci.yml`
 - `docs/getting-started.md`, `docs/testing.md`; `.gitleaks.toml` only if the local default credentials are flagged.

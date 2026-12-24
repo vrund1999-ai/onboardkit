@@ -35,7 +35,7 @@ Status of every capability in the [roadmap](../../ROADMAP.md), rolled up into mi
 
 | Capability | Delivered by | Status | Notes |
 |---|---|---|---|
-| Accept CSV and Excel files from multiple sources | [E10](../epics/m1-ingestion-epics.md#e10-file-intake) | In progress | E10-S1 done |
+| Accept CSV and Excel files from multiple sources | [E10](../epics/m1-ingestion-epics.md#e10-file-intake) | In progress | E10-S1 and E10-S2 done |
 | Handle real-world file quirks | [E11](../epics/m1-ingestion-epics.md#e11-real-world-file-handling) | Not started |  |
 | Define the common model for clients, households, accounts, holdings, and balances | [E8](../epics/m1-ingestion-epics.md#e8-common-data-model), [E9](../epics/m1-ingestion-epics.md#e9-holdings-in-the-test-data) | Done | E8 and E9 done |
 | Standardize formats | [E12](../epics/m1-ingestion-epics.md#e12-standardized-values) | Not started |  |

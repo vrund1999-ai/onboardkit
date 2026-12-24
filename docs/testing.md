@@ -33,7 +33,7 @@ python -m uv run pytest --cov
 
 ## Database tests
 
-The fixtures in `tests/db/conftest.py` create a database named `onboardkit_test_<random>` once per session and drop it at the end. `db_connection` runs each test in a transaction that is rolled back. They refuse any database whose name does not start with `onboardkit_test_`, so a developer's own data is never touched.
+The fixtures in `tests/conftest.py` create a database named `onboardkit_test_<random>` once per session and drop it at the end. `db_connection` runs each test in a transaction that is rolled back, and `database` does the same with the schema in place. They refuse any database whose name does not start with `onboardkit_test_`, so a developer's own data is never touched.
 
 With no reachable server the `db` tests are **skipped** on a developer's machine and **fail** when `CI=true`, so a missing database cannot hide.
 
