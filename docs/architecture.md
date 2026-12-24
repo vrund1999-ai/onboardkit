@@ -43,9 +43,9 @@ Under `src/onboardkit/`, beside the generator.
 | Path | What it holds |
 |---|---|
 | `db/` | Connection settings, the engine, the migration runner and the Alembic migrations |
-| `ingest/` | File intake: finding, recognizing and reading a submission's files |
+| `ingest/` | File intake: finding, recognizing, reading and loading a submission's files |
 | `model/` | The common data model: entities, the concept map and the table definitions |
-| `cli.py` | The `onboardkit` command line (`db upgrade`, `db current`) |
+| `cli.py` | The `onboardkit` command line (`db`, `ingest`, `submissions`) |
 
 ## Core types
 

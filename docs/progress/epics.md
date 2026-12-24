@@ -26,7 +26,7 @@ Stories: [M1 story progress](stories/m1.md). Epic definitions: [M1 epics](../epi
 |---|---|---|---|---|
 | [E8](../epics/m1-ingestion-epics.md#e8-common-data-model) | Common data model | 4 / 4 | Done | All E8 stories done |
 | [E9](../epics/m1-ingestion-epics.md#e9-holdings-in-the-test-data) | Holdings in the test data | 4 / 4 | Done | All E9 stories done |
-| [E10](../epics/m1-ingestion-epics.md#e10-file-intake) | File intake | 2 / 3 | In progress | E10-S1 and E10-S2 done |
+| [E10](../epics/m1-ingestion-epics.md#e10-file-intake) | File intake | 3 / 3 | Done | All E10 stories done |
 | [E11](../epics/m1-ingestion-epics.md#e11-real-world-file-handling) | Real-world file handling | 0 / 0 | Not started | Stories not written yet |
 | [E12](../epics/m1-ingestion-epics.md#e12-standardized-values) | Standardized values | 0 / 0 | Not started | Stories not written yet |
 | [E13](../epics/m1-ingestion-epics.md#e13-lineage) | Lineage | 0 / 0 | Not started | Stories not written yet |

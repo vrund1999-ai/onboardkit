@@ -130,6 +130,20 @@ uv run onboardkit-gen presets
 
 The `exports/` folder is what an onboarding tool would receive. `truth/` is only for checking answers and is never an input.
 
+## Submit the exports
+
+With the database running and up to date, load a dataset's `exports/` folder for a firm:
+
+```bash
+uv run onboardkit ingest data/generated/typical-sample-s42-937ab0dd/exports --firm "Lantern Ridge Wealth Partners"
+uv run onboardkit submissions list --firm "Lantern Ridge Wealth Partners"
+uv run onboardkit submissions show 1 --firm "Lantern Ridge Wealth Partners"
+```
+
+Each file is listed with its source, outcome and row count. Rows are stored exactly as written; nothing is cleaned yet. Running the same command again changes nothing. If a file is not recognized, state its source with `--source PATH=KIND` (`custodian`, `crm` or `book_of_business`). The command exits `3` when the submission was stored but a file was not loaded.
+
+Submit only the `exports/` folder: a folder holding `truth/` is refused.
+
 ## Troubleshooting
 
 | Problem | Fix |
