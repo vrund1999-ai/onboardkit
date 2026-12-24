@@ -31,7 +31,7 @@ This is the single entry point of the epic. The logic stays in `onboardkit.inges
 - The output lists each file with its source, outcome, and row count, then totals.
 - Submitting the same firm, files, and overrides again reports the existing submission and writes nothing. Changed content is a new submission; earlier ones are kept.
 - A submission is written in one database transaction, with a savepoint per file.
-- Exit codes: `0` when every file loaded, `1` for usage or database errors, `2` when the submission was stored but some file was unrecognized or unreadable.
+- Exit codes: `0` when every file loaded, `1` for database and submission errors, `2` for a wrong command line (the usual Typer code), `3` when the submission was stored but some file was unrecognized or unreadable. (Changed during implementation: `2` was first given to partial loads, which would have been indistinguishable from a usage error.)
 
 ## Files to create or change
 
@@ -41,7 +41,7 @@ This is the single entry point of the epic. The logic stays in `onboardkit.inges
 ## Acceptance criteria
 
 - [ ] The demo dataset's `exports/` folder is submitted in one command and every file is accounted for.
-- [ ] A file that cannot be read is reported clearly, the rest still loads, and the exit code is `2`.
+- [ ] A file that cannot be read is reported clearly, the rest still loads, and the exit code is `3`.
 - [ ] Running the same command twice adds no rows and says the submission already exists.
 - [ ] Two firms can submit the same folder, and each sees only its own submission.
 - [ ] The getting started guide shows the command.

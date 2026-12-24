@@ -2,7 +2,7 @@
 
 Toolkit for onboarding an advisor firm's messy CSV/Excel exports into one clean, reconciled data model, with AI-assisted column mapping, a human review step, and client-ready Excel output.
 
-> **Status:** the foundation (milestone M0) is built: a reproducible synthetic data generator with ground truth, and an automated quality gate. The onboarding pipeline itself (ingestion, mapping, review, reconciliation, reports) is planned. Progress is tracked in [docs/progress/](docs/progress/README.md). All data is synthetic.
+> **Status:** the foundation (milestone M0) is built: a reproducible synthetic data generator with ground truth, and an automated quality gate. Milestone M1 is under way: the common data model and file intake (loading exports into PostgreSQL as written) work; standardization, mapping, review, reconciliation and reports are planned. Progress is tracked in [docs/progress/](docs/progress/README.md). All data is synthetic.
 
 ## The problem
 

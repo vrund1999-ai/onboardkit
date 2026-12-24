@@ -3,16 +3,29 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from pathlib import Path
+from typing import Annotated
 
 import typer
+from sqlalchemy import Engine
 from sqlalchemy.exc import ArgumentError, OperationalError
 
 from onboardkit.db import migrate
+from onboardkit.db.engine import make_engine
 from onboardkit.db.settings import DATABASE_URL_VARIABLE, database_url, safe_url
+from onboardkit.ingest.files import SubmissionError
+from onboardkit.ingest.submit import Submission, list_submissions, show_submission, submit
+
+EXIT_ERROR = 1
+EXIT_INCOMPLETE = 3  # stored, but some file was not loaded (2 is Typer's usage error)
 
 app = typer.Typer(no_args_is_help=True, help="Onboard an advisor firm's exports.")
 db_app = typer.Typer(no_args_is_help=True, help="Manage the database schema.")
 app.add_typer(db_app, name="db")
+submissions_app = typer.Typer(no_args_is_help=True, help="Look at what a firm submitted.")
+app.add_typer(submissions_app, name="submissions")
+
+Firm = Annotated[str, typer.Option("--firm", help="The firm the files belong to.")]
 
 
 def _with_database(action: Callable[[str], None]) -> None:
@@ -50,3 +63,97 @@ def current() -> None:
         typer.echo(migrate.current_revision(url) or "no migrations applied")
 
     _with_database(run)
+
+
+def _with_schema(action: Callable[[Engine], None]) -> None:
+    """Run ``action`` against a database that is known to be up to date."""
+
+    def run(url: str) -> None:
+        if migrate.current_revision(url) != migrate.head_revision():
+            typer.echo(
+                "error: the database is not up to date; run `onboardkit db upgrade`", err=True
+            )
+            raise typer.Exit(EXIT_ERROR)
+        engine = make_engine(url)
+        try:
+            action(engine)
+        except SubmissionError as error:
+            typer.echo(f"error: {error}", err=True)
+            raise typer.Exit(EXIT_ERROR) from None
+        finally:
+            engine.dispose()
+
+    _with_database(run)
+
+
+def _print(submission: Submission) -> None:
+    width = max((len(f.path) for f in submission.files), default=0)
+    for f in submission.files:
+        line = f"  {f.path:{width}}  {f.source or '-':16}  {f.outcome:12}  {f.rows:>6} rows"
+        typer.echo(f"{line}  {f.detail}".rstrip())
+    loaded = sum(f.outcome == "loaded" for f in submission.files)
+    rows = sum(f.rows for f in submission.files)
+    typer.echo(f"{len(submission.files)} files, {loaded} loaded, {rows} rows")
+
+
+def _sources(stated: list[str]) -> dict[str, str]:
+    sources = {}
+    for item in stated:
+        path, separator, kind = item.rpartition("=")
+        if not separator or not path:
+            raise SubmissionError(f"--source takes PATH=KIND, not {item!r}")
+        sources[path.replace("\\", "/")] = kind
+    return sources
+
+
+@app.command()
+def ingest(
+    folder: Annotated[Path, typer.Argument(help="A folder of a firm's exports.")],
+    firm: Firm,
+    source: Annotated[
+        list[str] | None,
+        typer.Option(help="State a file's source: PATH=custodian|crm|book_of_business."),
+    ] = None,
+) -> None:
+    """Submit a folder of exports and load every file as it is."""
+
+    def run(engine: Engine) -> None:
+        submission, new = submit(engine, folder, firm, _sources(source or []))
+        if new:
+            typer.echo(f"submission {submission.id} for {submission.firm}")
+        else:
+            typer.echo(
+                f"submission {submission.id} already exists for {submission.firm}; "
+                "nothing was changed"
+            )
+        _print(submission)
+        if not submission.complete:
+            raise typer.Exit(EXIT_INCOMPLETE)
+
+    _with_schema(run)
+
+
+@submissions_app.command("list")
+def list_command(firm: Firm) -> None:
+    """List a firm's submissions."""
+
+    def run(engine: Engine) -> None:
+        for submission in list_submissions(engine, firm):
+            loaded = sum(f.outcome == "loaded" for f in submission.files)
+            typer.echo(
+                f"submission {submission.id}: {len(submission.files)} files, {loaded} loaded"
+            )
+
+    _with_schema(run)
+
+
+@submissions_app.command("show")
+def show_command(submission_id: int, firm: Firm) -> None:
+    """Show each file of one submission."""
+
+    def run(engine: Engine) -> None:
+        submission = show_submission(engine, firm, submission_id)
+        typer.echo(f"submission {submission.id} for {submission.firm}")
+        _print(submission)
+
+    _with_schema(run)

@@ -1,0 +1,160 @@
+"""Submit a firm's folder of exports, and look at what was submitted.
+
+The command line calls these; a later API can call the same code. Every read names the firm.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+
+from sqlalchemy import Connection, Engine, func, insert, select
+from sqlalchemy.dialects.postgresql import insert as postgresql_insert
+
+from onboardkit.ingest.files import SubmissionError, SubmittedFile, fingerprint, scan
+from onboardkit.ingest.load import load_file, source_system_id
+from onboardkit.model import tables as t
+
+
+@dataclass(frozen=True)
+class FileResult:
+    path: str
+    source: str | None
+    outcome: str
+    rows: int
+    detail: str
+
+
+@dataclass(frozen=True)
+class Submission:
+    id: int
+    firm: str
+    files: tuple[FileResult, ...]
+
+    @property
+    def complete(self) -> bool:
+        """Whether every file of the submission was loaded."""
+        return all(f.outcome == "loaded" for f in self.files)
+
+
+def _firm_name(name: str) -> str:
+    if not name.strip():
+        raise SubmissionError("the firm name is empty")
+    return name.strip()
+
+
+def _firm_id(connection: Connection, name: str) -> int:
+    found = connection.execute(select(t.firm.c.id).where(t.firm.c.name == name)).scalar()
+    if found is None:
+        raise SubmissionError(f"there is no firm named {name!r}")
+    return int(found)
+
+
+def _store_file(
+    connection: Connection, folder: Path, found: SubmittedFile, firm_id: int, submission_id: int
+) -> None:
+    source_id = source_system_id(connection, firm_id, found.source) if found.source else None
+    file_id = int(
+        connection.execute(
+            insert(t.submission_file)
+            .values(
+                firm_id=firm_id,
+                submission_id=submission_id,
+                path=found.path,
+                sha256=found.sha256,
+                size_bytes=found.size_bytes,
+                source_system_id=source_id,
+                layout=found.layout,
+                outcome=found.problem or "pending",
+                detail=found.detail or None,
+            )
+            .returning(t.submission_file.c.id)
+        ).scalar_one()
+    )
+    if found.problem is None and source_id is not None:
+        load_file(
+            connection,
+            folder / found.path,
+            file=found.path,
+            firm_id=firm_id,
+            source_id=source_id,
+            submission_file_id=file_id,
+        )
+
+
+def submit(
+    engine: Engine, folder: Path, firm: str, sources: Mapping[str, str] | None = None
+) -> tuple[Submission, bool]:
+    """Submit ``folder`` for ``firm`` in one transaction.
+
+    Returns the submission and whether it is new: the same files with the same contents and
+    sources, submitted again for the same firm, change nothing.
+    """
+    name = _firm_name(firm)
+    files = scan(folder, sources)
+    print_of_files = fingerprint(files)
+    with engine.begin() as connection:
+        connection.execute(postgresql_insert(t.firm).values(name=name).on_conflict_do_nothing())
+        firm_id = _firm_id(connection, name)
+        created = connection.execute(
+            postgresql_insert(t.submission)
+            .values(firm_id=firm_id, fingerprint=print_of_files)
+            .on_conflict_do_nothing()
+            .returning(t.submission.c.id)
+        ).scalar()
+        if created is None:
+            existing = connection.execute(
+                select(t.submission.c.id).where(
+                    t.submission.c.firm_id == firm_id,
+                    t.submission.c.fingerprint == print_of_files,
+                )
+            ).scalar_one()
+            return _read(connection, firm_id, name, int(existing)), False
+        for found in files:
+            _store_file(connection, folder, found, firm_id, int(created))
+        return _read(connection, firm_id, name, int(created)), True
+
+
+def _read(connection: Connection, firm_id: int, firm: str, submission_id: int) -> Submission:
+    found = connection.execute(
+        select(t.submission.c.id).where(
+            t.submission.c.firm_id == firm_id, t.submission.c.id == submission_id
+        )
+    ).scalar()
+    if found is None:
+        raise SubmissionError(f"firm {firm!r} has no submission {submission_id}")
+    files, systems, records = t.submission_file, t.source_system, t.source_record
+    rows = (
+        select(func.count())
+        .where(records.c.firm_id == firm_id, records.c.submission_file_id == files.c.id)
+        .scalar_subquery()
+    )
+    query = (
+        select(files.c.path, systems.c.kind, files.c.outcome, rows, files.c.detail)
+        .select_from(files.outerjoin(systems, systems.c.id == files.c.source_system_id))
+        .where(files.c.firm_id == firm_id, files.c.submission_id == submission_id)
+    )
+    results = [
+        FileResult(path, kind, outcome, int(count), detail or "")
+        for path, kind, outcome, count, detail in connection.execute(query)
+    ]
+    return Submission(submission_id, firm, tuple(sorted(results, key=lambda r: r.path)))
+
+
+def show_submission(engine: Engine, firm: str, submission_id: int) -> Submission:
+    name = _firm_name(firm)
+    with engine.connect() as connection:
+        return _read(connection, _firm_id(connection, name), name, submission_id)
+
+
+def list_submissions(engine: Engine, firm: str) -> list[Submission]:
+    name = _firm_name(firm)
+    with engine.connect() as connection:
+        firm_id = _firm_id(connection, name)
+        ids = connection.execute(
+            select(t.submission.c.id)
+            .where(t.submission.c.firm_id == firm_id)
+            .order_by(t.submission.c.id)
+        ).scalars()
+        return [_read(connection, firm_id, name, int(i)) for i in ids.all()]
