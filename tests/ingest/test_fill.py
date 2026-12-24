@@ -1,6 +1,7 @@
 """Household names written once are carried down their block, and never past it."""
 
 import csv
+import json
 from collections import defaultdict
 from pathlib import Path
 
@@ -31,9 +32,10 @@ def households(dataset: Path) -> dict[tuple[str, int], str]:
     names = {}
     for row, role, filled in zip(rows, roles, fill_down(LAYOUT, rows, roles), strict=True):
         if role.role == "data":
-            assert not filled.missing, row
             entry = filled.values.get("Household")
-            names[str(row.sheet), row.number] = str(entry["value"]) if entry else row.cells[0]
+            written = str(entry["value"]) if entry else row.cells[0]
+            assert bool(filled.missing) == (not written), row
+            names[str(row.sheet), row.number] = written
     return names
 
 
@@ -46,9 +48,25 @@ def check_against_the_answer_key(dataset: Path) -> None:
                 blocks[r["sheet"], r["household_id"]].append(int(r["row_number"]))
     written = {(sheet, n) for (sheet, _), numbers in blocks.items() for n in numbers}
     assert set(names) == written
-    for (sheet, _), numbers in blocks.items():
+    nameless = set()
+    for (sheet, household), numbers in blocks.items():
         first = names[sheet, min(numbers)]
-        assert first and {names[sheet, n] for n in numbers} == {first}
+        assert {names[sheet, n] for n in numbers} == {first}
+        if not first:
+            nameless.add(household)
+    assert nameless == names_removed_by_the_mess(dataset)
+
+
+def names_removed_by_the_mess(dataset: Path) -> set[str]:
+    """Households whose name the answer key says was blanked on an advisor sheet."""
+    lines = (dataset / "truth" / "mess_events.jsonl").read_text(encoding="utf-8").splitlines()
+    return {
+        event["refs"]["household_id"]
+        for event in map(json.loads, lines)
+        if event["mess_type"] == "households"
+        and event["source"] == "book_of_business"
+        and event["table"] == "accounts"
+    }
 
 
 @pytest.mark.parametrize("preset", ["clean", "typical", "nightmare"])
