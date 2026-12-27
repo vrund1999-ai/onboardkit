@@ -2,14 +2,14 @@
 
 Status of every capability in the [roadmap](../../ROADMAP.md), rolled up into milestones. A capability's status is derived from the epics that deliver it. See [how tracking works](README.md).
 
-**Last updated:** 2026-12-24
+**Last updated:** 2026-12-27
 
 ## Milestones
 
 | Milestone | Title | Capabilities done | Status | Breakdown |
 |---|---|---|---|---|
 | M0 | Foundation and realistic test data | 6 / 6 | Done | Epics and stories defined |
-| M1 | Ingestion and a single clean data model | 3 / 7 | In progress | Epics defined (E8 to E16); stories written for E8 to E11 |
+| M1 | Ingestion and a single clean data model | 3 / 7 | In progress | Epics defined (E8 to E16); stories written for E8 to E12 |
 | M2 | AI-assisted mapping and entity matching | 0 / 8 | Not started | Not broken down yet |
 | M3 | Human review and audit trail | 0 / 9 | Not started | Not broken down yet |
 | M4 | Reconciliation and exceptions | 0 / 8 | Not started | Not broken down yet |
