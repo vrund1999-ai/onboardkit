@@ -2,7 +2,7 @@
 
 Implementation-ready stories for the epics in [M1: Ingestion and a single clean data model](../../epics/m1-ingestion-epics.md). Each story is its own file and carries the technical detail needed to build it.
 
-Stories are written per epic when work on it is about to start, so this index grows over time. Written so far: E8 to E11. E12 to E16 are not written yet; their scope is in the epics document.
+Stories are written per epic when work on it is about to start, so this index grows over time. Written so far: E8 to E12. E13 to E16 are not written yet; their scope is in the epics document.
 
 ## Story index
 
@@ -26,6 +26,12 @@ Stories are written per epic when work on it is about to start, so this index gr
 | [E11-S1](E11-file-handling/E11-S1-row-roles.md) | Row roles | M | E10-S3 |
 | [E11-S2](E11-file-handling/E11-S2-households-named-once.md) | Households named once | M | E11-S1 |
 | [E11-S3](E11-file-handling/E11-S3-encodings-and-lookalike-values.md) | Encodings and look-alike values | M | E11-S1 |
+| **E12: Standardized values** | | | |
+| [E12-S1](E12-standardized-values/E12-S1-dates-and-amounts.md) | Dates and amounts | M | E11 |
+| [E12-S2](E12-standardized-values/E12-S2-identifiers-and-categories.md) | Identifiers and categories | M | E11 |
+| [E12-S3](E12-standardized-values/E12-S3-names-phones-and-addresses.md) | Names, phones, and addresses | M | E11 |
+| [E12-S4](E12-standardized-values/E12-S4-standardize-submissions.md) | Standardize a submission and record the changes | L | E12-S1, E12-S2, E12-S3 |
+| [E12-S5](E12-standardized-values/E12-S5-build-the-model.md) | Build the model from standardized rows | L | E12-S4 |
 
 Sizes are relative: S is roughly half a day, M one to two days, L three days or more.
 
@@ -36,6 +42,7 @@ Sizes are relative: S is roughly half a day, M one to two days, L three days or 
 3. E8-S4 (schema), E9-S3, then E9-S4.
 4. E10-S1, E10-S2, then E10-S3.
 5. E11-S1, then E11-S2 and E11-S3.
+6. E12-S1, E12-S2 and E12-S3 (together), then E12-S4 and E12-S5.
 
 ## Technical conventions (apply to every M1 story)
 
@@ -68,7 +75,8 @@ src/onboardkit/
   datagen/             the generator (M0), unchanged in structure
   db/                  connection settings, engine, migration runner
   model/               the common data model: entity definitions and table layout
-  ingest/              file intake and standardization (E10 onward)
+  ingest/              file intake (E10, E11)
+  standardize/         clean values and building the model (E12)
   cli.py               the product command line; calls into the packages above only
 tests/                 mirrors the package layout
 docs/data-model.md     the model in business terms (E8-S1)
