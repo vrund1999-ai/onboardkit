@@ -222,6 +222,8 @@ source_record = Table(
     Column("filled", JSONB(none_as_null=True)),
     # Clean values of a data row (E12): header to {"value", "changed", "flags"}.
     Column("standardized", JSONB(none_as_null=True)),
+    # Why the last build could not use all of the row (E13-S3).
+    Column("unused_reason", Text),
     CheckConstraint(f"role IN {ROW_ROLES!r}", name="role"),
     _referable(),
     _reference("source_system_id", "source_system"),

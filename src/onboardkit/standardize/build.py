@@ -15,7 +15,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any, NamedTuple
 
-from sqlalchemy import Connection, Table, delete, insert, select
+from sqlalchemy import Connection, Table, bindparam, delete, insert, select, update
 
 from onboardkit.ingest.records import DataRow, data_rows
 from onboardkit.model import tables as t
@@ -60,6 +60,7 @@ class Unused:
     sheet: str | None
     row_number: int
     reason: str
+    record_id: int
 
 
 @dataclass(frozen=True)
@@ -347,6 +348,23 @@ def _write(connection: Connection, firm_id: int, built: _Builder) -> dict[str, i
     }
 
 
+def _record_unused(connection: Connection, firm_id: int, unused: list[Unused]) -> None:
+    """Keep each reason on its row; reasons of an earlier build no longer hold."""
+    records = t.source_record.c
+    connection.execute(
+        update(t.source_record)
+        .where(records.firm_id == firm_id, records.unused_reason.is_not(None))
+        .values(unused_reason=None)
+    )
+    if unused:
+        connection.execute(
+            update(t.source_record)
+            .where(records.id == bindparam("record"))
+            .values(unused_reason=bindparam("reason")),
+            [{"record": u.record_id, "reason": u.reason} for u in unused],
+        )
+
+
 def build_model(connection: Connection, firm_id: int, files: list[SubmittedFileRows]) -> Model:
     """Replace the firm's model entities with what ``files`` say."""
     built = _Builder()
@@ -363,7 +381,10 @@ def build_model(connection: Connection, firm_id: int, files: list[SubmittedFileR
         for row in data_rows(connection, firm_id, file.file_id):
             cells = _cells(row, results[row.record_id], by_row[row.sheet], file.source_system_id)
             if reason := built.add(file, cells):
-                built.unused.append(Unused(file.path, row.sheet, row.row_number, reason))
+                built.unused.append(
+                    Unused(file.path, row.sheet, row.row_number, reason, row.record_id)
+                )
     for table in MODEL_TABLES:
         connection.execute(delete(table).where(table.c.firm_id == firm_id))
+    _record_unused(connection, firm_id, built.unused)
     return Model(_write(connection, firm_id, built), tuple(built.unused))

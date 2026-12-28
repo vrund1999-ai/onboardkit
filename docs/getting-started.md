@@ -160,6 +160,14 @@ uv run onboardkit trace value account MC618-968 --firm "Lantern Ridge Wealth Par
 
 `--fact type` shows one fact only. Where another source also states a fact, its cell is listed as not used.
 
+To go the other way, from a row of a submitted file to what became of it:
+
+```bash
+uv run onboardkit trace row custodian/custodian_accounts.csv 4 --firm "Lantern Ridge Wealth Partners"
+```
+
+Add `--sheet` for a workbook with several sheets, and `--submission` for an earlier submission.
+
 ## Troubleshooting
 
 | Problem | Fix |
