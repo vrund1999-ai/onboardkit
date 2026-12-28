@@ -122,6 +122,20 @@ These tables show where the columns of the three simulated sources, including th
 | `Quantity`, `Market Value` | Holding: quantity, value |
 | `Price`, `Price Date` | Holding: as-of date (price is a note) |
 
+## How the model is filled
+
+`onboardkit standardize` fills the model from the clean values of one submission. Only exact keys connect rows; nothing is matched by name (that is M2).
+
+| Entity | Created from | Key |
+|---|---|---|
+| Household, client | CRM contacts | household id, contact id |
+| Account | Custodian files, CRM linked accounts, book of business | account number |
+| Ownership | CRM linked accounts | contact id and account number |
+| Balance | Custodian and book of business, one each | account and source |
+| Security, holding | Custodian positions | symbol; account and security |
+
+When sources disagree about an account's type, status or open date, the custodian wins, then the CRM, then the book. Balances are never merged. Household names in the book and owner names at the custodian create nothing yet; they stay on their source records. Building replaces the firm's model with that of the submission being built. Rows that create nothing, or lose part of what they say, are counted and listed with `--show-flags`.
+
 ## Submissions
 
 Intake records what arrived before anything is interpreted. A **submission** belongs to one firm; each of its files has a source (recognized from its header cells, or stated by the person) and an outcome.
