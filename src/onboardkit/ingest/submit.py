@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from sqlalchemy import Connection, Engine, func, insert, select
@@ -34,6 +34,7 @@ class Submission:
     id: int
     firm: str
     files: tuple[FileResult, ...]
+    new_firm: bool = False  # this submit created the firm
 
     @property
     def complete(self) -> bool:
@@ -48,7 +49,10 @@ def _firm_name(name: str) -> str:
 
 
 def _firm_id(connection: Connection, name: str) -> int:
-    found = connection.execute(select(t.firm.c.id).where(t.firm.c.name == name)).scalar()
+    """The firm of that name, however it is cased or spaced."""
+    found = connection.execute(
+        select(t.firm.c.id).where(t.same_name(t.firm.c.name) == t.same_name(name))
+    ).scalar()
     if found is None:
         raise SubmissionError(f"there is no firm named {name!r}")
     return int(found)
@@ -118,7 +122,12 @@ def submit(
     files = scan(folder, sources)
     print_of_files = fingerprint(files)
     with engine.begin() as connection:
-        connection.execute(postgresql_insert(t.firm).values(name=name).on_conflict_do_nothing())
+        new_firm = connection.execute(
+            postgresql_insert(t.firm)
+            .values(name=name)
+            .on_conflict_do_nothing()
+            .returning(t.firm.c.id)
+        ).scalar()
         firm_id = _firm_id(connection, name)
         created = connection.execute(
             postgresql_insert(t.submission)
@@ -133,13 +142,16 @@ def submit(
                     t.submission.c.fingerprint == print_of_files,
                 )
             ).scalar_one()
-            return _read(connection, firm_id, name, int(existing)), False
+            return _read(connection, firm_id, int(existing)), False
         for found in files:
             _store_file(connection, folder, found, firm_id, int(created))
-        return _read(connection, firm_id, name, int(created)), True
+        submission = _read(connection, firm_id, int(created))
+        return replace(submission, new_firm=new_firm is not None), True
 
 
-def _read(connection: Connection, firm_id: int, firm: str, submission_id: int) -> Submission:
+def _read(connection: Connection, firm_id: int, submission_id: int) -> Submission:
+    # The firm's name as it was first written, not as it was typed now.
+    firm = connection.execute(select(t.firm.c.name).where(t.firm.c.id == firm_id)).scalar_one()
     firm_and_submission(connection, firm, submission_id)
     files, systems, records = t.submission_file, t.source_system, t.source_record
     rows = (
@@ -177,7 +189,7 @@ def _read(connection: Connection, firm_id: int, firm: str, submission_id: int) -
 def show_submission(engine: Engine, firm: str, submission_id: int) -> Submission:
     name = _firm_name(firm)
     with engine.connect() as connection:
-        return _read(connection, _firm_id(connection, name), name, submission_id)
+        return _read(connection, _firm_id(connection, name), submission_id)
 
 
 def list_submissions(engine: Engine, firm: str) -> list[Submission]:
@@ -189,4 +201,17 @@ def list_submissions(engine: Engine, firm: str) -> list[Submission]:
             .where(t.submission.c.firm_id == firm_id)
             .order_by(t.submission.c.id)
         ).scalars()
-        return [_read(connection, firm_id, name, int(i)) for i in ids.all()]
+        return [_read(connection, firm_id, int(i)) for i in ids.all()]
+
+
+def list_firms(engine: Engine) -> list[tuple[str, int]]:
+    """Every firm's name and number of submissions, by name."""
+    firm, submission = t.firm.c, t.submission.c
+    query = (
+        select(firm.name, func.count(submission.id))
+        .select_from(t.firm.outerjoin(t.submission, submission.firm_id == firm.id))
+        .group_by(firm.id)
+        .order_by(t.same_name(firm.name))
+    )
+    with engine.connect() as connection:
+        return [(name, int(count)) for name, count in connection.execute(query)]

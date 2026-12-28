@@ -15,6 +15,10 @@ from onboardkit.db.settings import database_url
 MIGRATIONS = Path(__file__).with_name("migrations")
 
 
+class MigrationStoppedError(Exception):
+    """A migration that cannot go on; the message says what to do."""
+
+
 def alembic_config(url: str | None = None) -> Config:
     """The Alembic configuration, built in code so no ``alembic.ini`` is needed."""
     config = Config()

@@ -144,6 +144,12 @@ Each file is listed with its source, outcome and row count. Rows are stored exac
 
 Submit only the `exports/` folder: a folder holding `truth/` is refused.
 
+A firm's name is matched ignoring case and repeated spaces, in every command, and keeps the spelling it was first given. `ingest` says when it creates a firm. To see them all:
+
+```bash
+uv run onboardkit firms list
+```
+
 Then turn the values into one form (dates, amounts, account numbers, names and so on):
 
 ```bash

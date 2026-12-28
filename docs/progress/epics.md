@@ -30,7 +30,7 @@ Stories: [M1 story progress](stories/m1.md). Epic definitions: [M1 epics](../epi
 | [E11](../epics/m1-ingestion-epics.md#e11-real-world-file-handling) | Real-world file handling | 3 / 3 | Done | All E11 stories done |
 | [E12](../epics/m1-ingestion-epics.md#e12-standardized-values) | Standardized values | 5 / 5 | Done | All E12 stories done |
 | [E13](../epics/m1-ingestion-epics.md#e13-lineage) | Lineage | 3 / 3 | Done | Stories written |
-| [E14](../epics/m1-ingestion-epics.md#e14-separate-firms) | Separate firms | 1 / 3 | In progress | E14-S1 done |
+| [E14](../epics/m1-ingestion-epics.md#e14-separate-firms) | Separate firms | 2 / 3 | In progress | E14-S1 and S2 done |
 | [E15](../epics/m1-ingestion-epics.md#e15-intake-quality-report) | Intake quality report | 0 / 0 | Not started | Stories not written yet |
 | [E16](../epics/m1-ingestion-epics.md#e16-measured-against-the-answer-key) | Measured against the answer key | 0 / 0 | Not started | Stories not written yet |
 
