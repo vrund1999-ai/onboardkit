@@ -17,7 +17,13 @@ from onboardkit.db.engine import make_engine
 from onboardkit.db.settings import DATABASE_URL_VARIABLE, database_url, safe_url
 from onboardkit.ingest.files import SubmissionError
 from onboardkit.ingest.read import FALLBACK_ENCODING
-from onboardkit.ingest.submit import Submission, list_submissions, show_submission, submit
+from onboardkit.ingest.submit import (
+    Submission,
+    list_firms,
+    list_submissions,
+    show_submission,
+    submit,
+)
 from onboardkit.lineage.rows import RowTrace, trace_row
 from onboardkit.lineage.values import KINDS, Trace, trace_value
 from onboardkit.model.tables import ROW_ROLES
@@ -33,6 +39,8 @@ db_app = typer.Typer(no_args_is_help=True, help="Manage the database schema.")
 app.add_typer(db_app, name="db")
 submissions_app = typer.Typer(no_args_is_help=True, help="Look at what a firm submitted.")
 app.add_typer(submissions_app, name="submissions")
+firms_app = typer.Typer(no_args_is_help=True, help="Look at the firms in the database.")
+app.add_typer(firms_app, name="firms")
 trace_app = typer.Typer(no_args_is_help=True, help="Ask where the model's values came from.")
 app.add_typer(trace_app, name="trace")
 
@@ -49,6 +57,9 @@ def _with_database(action: Callable[[str], None]) -> None:
         raise typer.Exit(1) from None
     try:
         action(url)
+    except migrate.MigrationStoppedError as error:
+        typer.echo(f"error: {error}", err=True)
+        raise typer.Exit(EXIT_ERROR) from None
     except OperationalError as error:
         reason = str(error.orig).splitlines()[0]
         typer.echo(f"error: cannot use the database {shown}: {reason}", err=True)
@@ -137,6 +148,8 @@ def ingest(
 
     def run(engine: Engine) -> None:
         submission, new = submit(engine, folder, firm, _sources(source or []))
+        if submission.new_firm:
+            typer.echo(f"new firm: {submission.firm}")
         if new:
             typer.echo(f"submission {submission.id} for {submission.firm}")
         else:
@@ -200,6 +213,18 @@ def standardize_command(
         _print_report(outcome, show_flags)
         if any(r.skipped for r in outcome.files):
             raise typer.Exit(EXIT_INCOMPLETE)
+
+    _with_schema(run)
+
+
+@firms_app.command("list")
+def firms_command() -> None:
+    """List every firm and how many submissions it has."""
+
+    def run(engine: Engine) -> None:
+        for name, submissions in list_firms(engine):
+            noun = "submission" if submissions == 1 else "submissions"
+            typer.echo(f"{name}: {submissions} {noun}")
 
     _with_schema(run)
 

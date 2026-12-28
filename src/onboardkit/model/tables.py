@@ -13,12 +13,14 @@ A change to this file needs a new migration; a test compares the two.
 from __future__ import annotations
 
 from types import MappingProxyType
+from typing import Any
 
 from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
     Column,
+    ColumnElement,
     Date,
     ForeignKey,
     ForeignKeyConstraint,
@@ -31,6 +33,8 @@ from sqlalchemy import (
     Table,
     Text,
     UniqueConstraint,
+    func,
+    literal_column,
     true,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -87,6 +91,18 @@ firm = Table(
     Column("name", Text, nullable=False),
     UniqueConstraint("name"),
 )
+
+
+def same_name(name: Any) -> ColumnElement[str]:
+    """A firm name as it is compared: ignoring case and repeated or surrounding spaces."""
+    # Literals, not parameters, so that a query matches the expression the index holds.
+    spaces: ColumnElement[str] = literal_column(r"'\s+'")
+    space: ColumnElement[str] = literal_column("' '")
+    every: ColumnElement[str] = literal_column("'g'")
+    return func.lower(func.btrim(func.regexp_replace(name, spaces, space, every)))
+
+
+Index("uq_firm_name_ignoring_case_and_spaces", same_name(firm.c.name), unique=True)
 
 source_system = Table(
     "source_system",

@@ -47,7 +47,7 @@ Under `src/onboardkit/`, beside the generator.
 | `lineage/` | Answering where the model's values came from |
 | `model/` | The common data model: entities, the concept map and the table definitions |
 | `standardize/` | Converters from source text to clean values, and applying them to a submission; see [standardization](standardization.md) |
-| `cli.py` | The `onboardkit` command line (`db`, `ingest`, `submissions`, `standardize`, `trace`) |
+| `cli.py` | The `onboardkit` command line (`db`, `ingest`, `submissions`, `standardize`, `trace`, `firms`) |
 
 ## Core types
 
