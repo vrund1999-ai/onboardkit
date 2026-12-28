@@ -45,6 +45,7 @@ Under `src/onboardkit/`, beside the generator.
 | `db/` | Connection settings, the engine, the migration runner and the Alembic migrations |
 | `ingest/` | File intake: finding, recognizing, reading and loading a submission's files |
 | `model/` | The common data model: entities, the concept map and the table definitions |
+| `standardize/` | Pure converters from source text to clean values; see [standardization](standardization.md) |
 | `cli.py` | The `onboardkit` command line (`db`, `ingest`, `submissions`) |
 
 ## Core types

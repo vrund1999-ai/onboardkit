@@ -1,0 +1,23 @@
+# What each source writes (compared ignoring case) and the one word the model uses for it.
+account_type:
+  individual: [IND, Individual Brokerage, Indiv]
+  joint: [JNT, Joint Brokerage, Joint]
+  traditional_ira: [TIRA, Traditional IRA]
+  roth_ira: [ROTH, Roth IRA]
+  rollover_ira: [RIRA, Rollover IRA]
+  education_529: ["529", 529 Education]
+  # The book of business does not say which kind.
+  ira: [IRA]
+account_status:
+  open: [open]
+  closed: [closed]
+  restricted: [restricted]
+household_role:
+  primary: [primary]
+  spouse: [spouse]
+  dependent: [dependent]
+asset_class:
+  equity: [EQ]
+  fixed_income: [FI]
+  fund: [FUND]
+  cash: [CASH]

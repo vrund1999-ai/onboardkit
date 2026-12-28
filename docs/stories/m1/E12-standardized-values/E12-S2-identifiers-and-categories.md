@@ -23,7 +23,7 @@ Account numbers appear as `MC238781`, `MC-238781`, `MC 238781`, `MC238-781`, `mc
 
 `onboardkit.standardize.identifiers` and `.categories`; code lists in `categories.yaml`.
 
-Account number: remove spaces and hyphens, upper-case. The custodian's format is the reference: when a submission has custodian numbers that all share one prefix and digit count, a shorter number with that prefix is zero-padded and flagged `padded`. Without that evidence nothing is padded.
+Account number: remove spaces and hyphens, upper-case. The custodian's format is the reference: when a submission's custodian numbers all share one prefix, the longest digit count among them is the width, and a shorter number with that prefix is zero-padded and flagged `padded`. Without that evidence nothing is padded. (Corrected during implementation: the first wording required one digit count, which never holds when the custodian's own numbers have lost zeros.)
 
 Keys (`contact_id`, `household_id`): trim and upper-case.
 
