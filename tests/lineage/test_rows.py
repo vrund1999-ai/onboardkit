@@ -75,6 +75,8 @@ def test_the_command_and_earlier_submissions(url: str, tmp_path: Path) -> None:
     assert run("standardize", "1", "--firm", "First")[0] == 0
     code, output = run("trace", "row", CONTACTS, "2", "--firm", "First")
     assert code == 0 and "became:" in output and "first_name" in output, output
+    code, output = run("trace", "row", "custodian/custodian_accounts.csv", "4", "--firm", "First")
+    assert code == 0 and "Owner 1: first " in output and "None" not in output, output
     code, output = run("trace", "row", CONTACTS, "1", "--firm", "First")
     assert code == 0 and "role: header" in output and "became:" not in output
     code, output = run("trace", "row", CONTACTS, "9999", "--firm", "First")

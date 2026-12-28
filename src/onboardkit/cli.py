@@ -261,6 +261,13 @@ def value_command(
     _with_schema(run)
 
 
+def _shown(value: object) -> str:
+    """A clean value for reading: the parts of a name or address, or that there is none."""
+    if isinstance(value, dict):
+        return ", ".join(f"{part} {text}" for part, text in value.items() if text) or "(no value)"
+    return "(no value)" if value is None else str(value)
+
+
 def _print_row(row: RowTrace) -> None:
     sheet = f" [{row.sheet}]" if row.sheet else ""
     typer.echo(f"{row.file}{sheet} row {row.row_number} (submission {row.submission_id})")
@@ -274,7 +281,7 @@ def _print_row(row: RowTrace) -> None:
         typer.echo("clean values:")
         for clean in row.values:
             flags = f"  ({', '.join(clean.flags)})" if clean.flags else ""
-            typer.echo(f"  {clean.column}: {clean.value}{flags}")
+            typer.echo(f"  {clean.column}: {_shown(clean.value)}{flags}")
     if row.became:
         typer.echo("became:")
         for became in row.became:
