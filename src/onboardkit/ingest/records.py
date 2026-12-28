@@ -15,7 +15,7 @@ class DataRow(NamedTuple):
     sheet: str | None
     row_number: int
     values: dict[str, str]  # column header to the text, filled values included
-    filled: frozenset[str]  # the headers whose value was filled in from a row above
+    filled: dict[str, int]  # each header filled in from above, to the row that states it
 
 
 def data_rows(connection: Connection, firm_id: int, submission_file_id: int) -> list[DataRow]:
@@ -45,5 +45,6 @@ def data_rows(connection: Connection, firm_id: int, submission_file_id: int) -> 
             values = {name: cell for name, cell in zip(names, cells, strict=False) if name}
             applied = filled or {}
             values.update({name: str(entry["value"]) for name, entry in applied.items()})
-            found.append(DataRow(record_id, sheet, number, values, frozenset(applied)))
+            from_rows = {name: int(entry["from_row"]) for name, entry in applied.items()}
+            found.append(DataRow(record_id, sheet, number, values, from_rows))
     return found
