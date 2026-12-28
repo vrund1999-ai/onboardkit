@@ -2,7 +2,7 @@
 
 Implementation-ready stories for the epics in [M1: Ingestion and a single clean data model](../../epics/m1-ingestion-epics.md). Each story is its own file and carries the technical detail needed to build it.
 
-Stories are written per epic when work on it is about to start, so this index grows over time. Written so far: E8 to E12. E13 to E16 are not written yet; their scope is in the epics document.
+Stories are written per epic when work on it is about to start, so this index grows over time. Written so far: E8 to E14. E15 and E16 are not written yet; their scope is in the epics document.
 
 ## Story index
 
@@ -32,6 +32,14 @@ Stories are written per epic when work on it is about to start, so this index gr
 | [E12-S3](E12-standardized-values/E12-S3-names-phones-and-addresses.md) | Names, phones, and addresses | M | E11 |
 | [E12-S4](E12-standardized-values/E12-S4-standardize-submissions.md) | Standardize a submission and record the changes | L | E12-S1, E12-S2, E12-S3 |
 | [E12-S5](E12-standardized-values/E12-S5-build-the-model.md) | Build the model from standardized rows | L | E12-S4 |
+| **E13: Lineage** | | | |
+| [E13-S1](E13-lineage/E13-S1-origins-name-the-cell.md) | Every origin names its cell | M | E12 |
+| [E13-S2](E13-lineage/E13-S2-where-did-this-come-from.md) | Ask where a value came from | M | E13-S1 |
+| [E13-S3](E13-lineage/E13-S3-what-became-of-this-row.md) | Ask what became of a row | M | E13-S1 |
+| **E14: Separate firms** | | | |
+| [E14-S1](E14-separate-firms/E14-S1-one-rebuild-at-a-time.md) | One rebuild of a firm at a time | S | E12 |
+| [E14-S2](E14-separate-firms/E14-S2-firm-names.md) | One name, one firm | S | E10 |
+| [E14-S3](E14-separate-firms/E14-S3-prove-separation.md) | Prove two firms stay apart | S | E14-S1, E14-S2 |
 
 Sizes are relative: S is roughly half a day, M one to two days, L three days or more.
 
@@ -43,6 +51,7 @@ Sizes are relative: S is roughly half a day, M one to two days, L three days or 
 4. E10-S1, E10-S2, then E10-S3.
 5. E11-S1, then E11-S2 and E11-S3.
 6. E12-S1, E12-S2 and E12-S3 (together), then E12-S4 and E12-S5.
+7. E14-S1 (a defect fix), then E13-S1, E13-S2 and E13-S3, then E14-S2 and E14-S3.
 
 ## Technical conventions (apply to every M1 story)
 
@@ -77,6 +86,7 @@ src/onboardkit/
   model/               the common data model: entity definitions and table layout
   ingest/              file intake (E10, E11)
   standardize/         clean values and building the model (E12)
+  lineage/             tracing values and rows (E13)
   cli.py               the product command line; calls into the packages above only
 tests/                 mirrors the package layout
 docs/data-model.md     the model in business terms (E8-S1)
