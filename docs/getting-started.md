@@ -150,7 +150,7 @@ Then turn the values into one form (dates, amounts, account numbers, names and s
 uv run onboardkit standardize 1 --firm "Lantern Ridge Wealth Partners"
 ```
 
-It reports, per file, how many values were read, changed and flagged; `--show-flags` lists the flagged ones. The originals are kept. The rules are in [standardization.md](standardization.md).
+It reports, per file, how many values were read, changed and flagged; `--show-flags` lists the flagged ones. It then fills the households, clients, accounts, balances and holdings of the [common model](data-model.md), and prints how many of each. The originals are kept. The rules are in [standardization.md](standardization.md).
 
 ## Troubleshooting
 

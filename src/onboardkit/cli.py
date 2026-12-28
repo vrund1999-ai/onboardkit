@@ -19,7 +19,7 @@ from onboardkit.ingest.files import SubmissionError
 from onboardkit.ingest.read import FALLBACK_ENCODING
 from onboardkit.ingest.submit import Submission, list_submissions, show_submission, submit
 from onboardkit.model.tables import ROW_ROLES
-from onboardkit.standardize.apply import FileReport, standardize
+from onboardkit.standardize.apply import Outcome, standardize
 
 EXIT_ERROR = 1
 EXIT_INCOMPLETE = 3  # stored, but some file was not loaded (2 is Typer's usage error)
@@ -145,7 +145,8 @@ def ingest(
     _with_schema(run)
 
 
-def _print_report(reports: list[FileReport], show_flags: bool) -> None:
+def _print_report(outcome: Outcome, show_flags: bool) -> None:
+    reports = outcome.files
     width = max((len(r.path) for r in reports), default=0)
     for r in reports:
         if r.skipped:
@@ -165,6 +166,14 @@ def _print_report(reports: list[FileReport], show_flags: bool) -> None:
                     f"      {r.path}{sheet} row {f.row_number}, {f.column}: "
                     f"{f.original!r} ({', '.join(f.flags)})"
                 )
+    model = outcome.model
+    typer.echo("model: " + ", ".join(f"{n} {name}" for name, n in model.counts.items()))
+    for reason, n in sorted(Counter(u.reason for u in model.unused).items()):
+        typer.echo(f"      {n} rows not fully used: {reason}")
+    if show_flags:
+        for u in model.unused:
+            sheet = f" [{u.sheet}]" if u.sheet else ""
+            typer.echo(f"      {u.path}{sheet} row {u.row_number}: {u.reason}")
 
 
 @app.command(name="standardize")
@@ -177,13 +186,13 @@ def standardize_command(
     ] = None,
     show_flags: Annotated[bool, typer.Option(help="List every flagged value.")] = False,
 ) -> None:
-    """Turn a submission's values into one form, recording changes and doubts."""
+    """Clean a submission's values and rebuild the firm's model from them."""
 
     def run(engine: Engine) -> None:
-        reports = standardize(engine, firm, submission_id, as_of.date() if as_of else None)
+        outcome = standardize(engine, firm, submission_id, as_of.date() if as_of else None)
         typer.echo(f"submission {submission_id} standardized")
-        _print_report(reports, show_flags)
-        if any(r.skipped for r in reports):
+        _print_report(outcome, show_flags)
+        if any(r.skipped for r in outcome.files):
             raise typer.Exit(EXIT_INCOMPLETE)
 
     _with_schema(run)

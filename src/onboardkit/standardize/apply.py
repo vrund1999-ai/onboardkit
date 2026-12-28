@@ -24,6 +24,7 @@ from onboardkit.ingest.records import DataRow, data_rows
 from onboardkit.ingest.submit import firm_and_submission
 from onboardkit.model import tables as t
 from onboardkit.standardize.amounts import parse_money, parse_quantity
+from onboardkit.standardize.build import Model, SubmittedFileRows, build_model
 from onboardkit.standardize.categories import category
 from onboardkit.standardize.contact import address_line, phone, postal_code, state
 from onboardkit.standardize.dates import parse_date
@@ -133,23 +134,32 @@ class FileReport:
     flagged: tuple[Flagged, ...] = ()
 
 
-def _report_date(connection: Connection, firm_id: int, file_id: int) -> date | None:
+@dataclass(frozen=True)
+class Outcome:
+    files: list[FileReport]
+    model: Model
+
+
+def _report_date(
+    connection: Connection, firm_id: int, file_id: int
+) -> tuple[date, int, str] | None:
+    """The file's report date, the source record stating it, and the text it was written as."""
     records = t.source_record.c
     preamble = connection.execute(
-        select(records.raw_text)
+        select(records.id, records.raw_text)
         .where(
             records.firm_id == firm_id,
             records.submission_file_id == file_id,
             records.role == "preamble",
         )
         .order_by(records.id)
-    ).scalars()
-    for text in preamble:
+    )
+    for record_id, text in preamble:
         for cell in json.loads(text):
             if found := _REPORT_DATE.fullmatch(str(cell).strip()):
                 written = re.sub(r"^(\d{1,2})-([A-Za-z]{3})-(\d{4})$", r"\1 \2 \3", found[1])
                 if value := parse_date(written, date.max).value:
-                    return value
+                    return value, record_id, found[1]
     return None
 
 
@@ -189,8 +199,8 @@ def _standardize_file(
 
 def standardize(
     engine: Engine, firm: str, submission_id: int, as_of: date | None = None
-) -> list[FileReport]:
-    """Standardize one submission in one transaction.
+) -> Outcome:
+    """Standardize one submission and build the model from it, in one transaction.
 
     A file's own report date settles its two-digit years; a file without one uses ``as_of``,
     or else the latest report date in the submission.
@@ -199,12 +209,12 @@ def standardize(
         firm_id = firm_and_submission(connection, firm, submission_id)
         files = t.submission_file.c
         found = connection.execute(
-            select(files.id, files.path, files.layout, files.outcome)
+            select(files.id, files.path, files.layout, files.outcome, files.source_system_id)
             .where(files.firm_id == firm_id, files.submission_id == submission_id)
             .order_by(files.path)
         ).all()
         dates = {f.id: _report_date(connection, firm_id, f.id) for f in found}
-        fallback = as_of or max((d for d in dates.values() if d), default=None)
+        fallback = as_of or max((d[0] for d in dates.values() if d), default=None)
         columns = column_map()
         rows = {
             f.id: data_rows(connection, firm_id, f.id)
@@ -223,7 +233,8 @@ def standardize(
                 reason = "no recognized layout" if f.outcome == "loaded" else f.outcome
                 reports.append(FileReport(f.path, reason))
                 continue
-            reference = dates[f.id] or fallback
+            stated = dates[f.id]
+            reference = stated[0] if stated else fallback
             if reference is None:
                 raise SubmissionError(
                     "no file of this submission has a report date; give --as-of YYYY-MM-DD"
@@ -231,4 +242,9 @@ def standardize(
             context = Context(reference, shape)
             report = _standardize_file(connection, rows[f.id], columns[f.layout], context, f.path)
             reports.append(report)
-        return reports
+        built = [
+            SubmittedFileRows(f.id, f.path, f.layout, f.source_system_id, dates[f.id])
+            for f in found
+            if f.id in rows
+        ]
+        return Outcome(reports, build_model(connection, firm_id, built))
