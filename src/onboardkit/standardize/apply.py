@@ -1,0 +1,234 @@
+"""Standardize every data row of one submission and record what changed (E12-S4).
+
+The original text stays in ``source_record.raw_text``; the clean values go in
+``source_record.standardized``. Running again computes the same result.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal, InvalidOperation
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, NamedTuple
+
+import yaml
+from sqlalchemy import Connection, Engine, bindparam, select, update
+
+from onboardkit.ingest.files import SubmissionError
+from onboardkit.ingest.records import DataRow, data_rows
+from onboardkit.ingest.submit import firm_and_submission
+from onboardkit.model import tables as t
+from onboardkit.standardize.amounts import parse_money, parse_quantity
+from onboardkit.standardize.categories import category
+from onboardkit.standardize.contact import address_line, phone, postal_code, state
+from onboardkit.standardize.dates import parse_date
+from onboardkit.standardize.identifiers import (
+    AccountShape,
+    account_number,
+    account_shape,
+    source_key,
+)
+from onboardkit.standardize.names import clean_name, full_name, name_suffix
+from onboardkit.standardize.result import Result
+
+_COLUMNS = Path(__file__).with_name("columns.yaml")
+_REPORT_DATE = re.compile(r"(?:Report date|Updated):\s*(.+)")
+
+
+class Context(NamedTuple):
+    reference: date
+    shape: AccountShape | None
+
+
+def _text(text: str, _: Context) -> Result[str]:
+    value = text.strip()
+    return Result(value or None)
+
+
+CONVERTERS: dict[str, Callable[[str, Context], Result[Any]]] = {
+    "text": _text,
+    "date": lambda text, c: parse_date(text, c.reference),
+    "money": lambda text, _: parse_money(text),
+    "quantity": lambda text, _: parse_quantity(text),
+    "account_number": lambda text, c: account_number(text, c.shape),
+    "key": lambda text, _: source_key(text),
+    "name": lambda text, _: clean_name(text),
+    "suffix": lambda text, _: name_suffix(text),
+    "owner": lambda text, _: full_name(text),
+    "phone": lambda text, _: phone(text),
+    "state": lambda text, _: state(text),
+    "postal_code": lambda text, _: postal_code(text),
+    "address": lambda text, _: address_line(text),
+    **{
+        kind: (lambda text, _, kind=kind: category(kind, text))
+        for kind in ("account_type", "account_status", "household_role", "asset_class")
+    },
+}
+
+
+@lru_cache(maxsize=1)
+def column_map() -> dict[str, dict[str, str]]:
+    """Layout name to column header to converter name."""
+    loaded: dict[str, dict[str, str]] = yaml.safe_load(_COLUMNS.read_text(encoding="utf-8"))
+    return loaded
+
+
+def _stored(value: Any) -> Any:
+    """The value as JSON."""
+    if isinstance(value, date):
+        return value.isoformat()
+    if isinstance(value, Decimal):
+        return f"{value:f}"
+    if isinstance(value, tuple):  # a name or an address
+        return value._asdict()  # type: ignore[attr-defined]
+    return value
+
+
+def _changed(value: Any, original: str) -> bool:
+    """Whether the clean value says something in a different way from the original."""
+    if value is None:
+        return False
+    if isinstance(value, Decimal):
+        try:
+            return Decimal(original) != value
+        except InvalidOperation:
+            return True
+    if isinstance(value, date):
+        return value.isoformat() != original
+    if isinstance(value, tuple):
+        return ", ".join(str(part) for part in value if part) != original
+    return bool(value != original)
+
+
+def convert(converter: str, original: str, context: Context) -> dict[str, Any]:
+    result = CONVERTERS[converter](original, context)
+    return {
+        "value": _stored(result.value),
+        "changed": _changed(result.value, original),
+        "flags": list(result.flags),
+    }
+
+
+@dataclass(frozen=True)
+class Flagged:
+    sheet: str | None
+    row_number: int
+    column: str
+    original: str
+    flags: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class FileReport:
+    path: str
+    skipped: str | None  # why nothing was standardized
+    rows: int = 0
+    values: int = 0  # values with text
+    changed: int = 0
+    flagged: tuple[Flagged, ...] = ()
+
+
+def _report_date(connection: Connection, firm_id: int, file_id: int) -> date | None:
+    records = t.source_record.c
+    preamble = connection.execute(
+        select(records.raw_text)
+        .where(
+            records.firm_id == firm_id,
+            records.submission_file_id == file_id,
+            records.role == "preamble",
+        )
+        .order_by(records.id)
+    ).scalars()
+    for text in preamble:
+        for cell in json.loads(text):
+            if found := _REPORT_DATE.fullmatch(str(cell).strip()):
+                written = re.sub(r"^(\d{1,2})-([A-Za-z]{3})-(\d{4})$", r"\1 \2 \3", found[1])
+                if value := parse_date(written, date.max).value:
+                    return value
+    return None
+
+
+def _standardize_file(
+    connection: Connection,
+    rows: list[DataRow],
+    columns: dict[str, str],
+    context: Context,
+    path: str,
+) -> FileReport:
+    values = changed = 0
+    flagged = []
+    updates = []
+    for row in rows:
+        results = {}
+        for column, converter in columns.items():
+            if column not in row.values:
+                continue
+            original = row.values[column]
+            result = convert(converter, original, context)
+            results[column] = result
+            values += bool(original.strip())
+            changed += result["changed"]
+            if result["flags"]:
+                flags = tuple(result["flags"])
+                flagged.append(Flagged(row.sheet, row.row_number, column, original, flags))
+        updates.append({"record": row.record_id, "results": results})
+    if updates:
+        connection.execute(
+            update(t.source_record)
+            .where(t.source_record.c.id == bindparam("record"))
+            .values(standardized=bindparam("results")),
+            updates,
+        )
+    return FileReport(path, None, len(rows), values, changed, tuple(flagged))
+
+
+def standardize(
+    engine: Engine, firm: str, submission_id: int, as_of: date | None = None
+) -> list[FileReport]:
+    """Standardize one submission in one transaction.
+
+    A file's own report date settles its two-digit years; a file without one uses ``as_of``,
+    or else the latest report date in the submission.
+    """
+    with engine.begin() as connection:
+        firm_id = firm_and_submission(connection, firm, submission_id)
+        files = t.submission_file.c
+        found = connection.execute(
+            select(files.id, files.path, files.layout, files.outcome)
+            .where(files.firm_id == firm_id, files.submission_id == submission_id)
+            .order_by(files.path)
+        ).all()
+        dates = {f.id: _report_date(connection, firm_id, f.id) for f in found}
+        fallback = as_of or max((d for d in dates.values() if d), default=None)
+        columns = column_map()
+        rows = {
+            f.id: data_rows(connection, firm_id, f.id)
+            for f in found
+            if f.outcome == "loaded" and f.layout in columns
+        }
+        shape = account_shape(
+            row.values.get("Acct #", "")
+            for f in found
+            if f.id in rows and str(f.layout).startswith("custodian")
+            for row in rows[f.id]
+        )
+        reports = []
+        for f in found:
+            if f.id not in rows:
+                reason = "no recognized layout" if f.outcome == "loaded" else f.outcome
+                reports.append(FileReport(f.path, reason))
+                continue
+            reference = dates[f.id] or fallback
+            if reference is None:
+                raise SubmissionError(
+                    "no file of this submission has a report date; give --as-of YYYY-MM-DD"
+                )
+            context = Context(reference, shape)
+            report = _standardize_file(connection, rows[f.id], columns[f.layout], context, f.path)
+            reports.append(report)
+        return reports

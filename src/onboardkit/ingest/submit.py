@@ -54,6 +54,20 @@ def _firm_id(connection: Connection, name: str) -> int:
     return int(found)
 
 
+def firm_and_submission(connection: Connection, firm: str, submission_id: int) -> int:
+    """The firm's id, after checking that the submission is one of that firm's."""
+    name = _firm_name(firm)
+    firm_id = _firm_id(connection, name)
+    found = connection.execute(
+        select(t.submission.c.id).where(
+            t.submission.c.firm_id == firm_id, t.submission.c.id == submission_id
+        )
+    ).scalar()
+    if found is None:
+        raise SubmissionError(f"firm {name!r} has no submission {submission_id}")
+    return firm_id
+
+
 def _store_file(
     connection: Connection, folder: Path, found: SubmittedFile, firm_id: int, submission_id: int
 ) -> None:
@@ -121,13 +135,7 @@ def submit(
 
 
 def _read(connection: Connection, firm_id: int, firm: str, submission_id: int) -> Submission:
-    found = connection.execute(
-        select(t.submission.c.id).where(
-            t.submission.c.firm_id == firm_id, t.submission.c.id == submission_id
-        )
-    ).scalar()
-    if found is None:
-        raise SubmissionError(f"firm {firm!r} has no submission {submission_id}")
+    firm_and_submission(connection, firm, submission_id)
     files, systems, records = t.submission_file, t.source_system, t.source_record
     rows = (
         select(func.count())

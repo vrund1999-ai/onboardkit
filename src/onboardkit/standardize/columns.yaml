@@ -1,0 +1,51 @@
+# Which converter each column of each layout uses (the layouts are in ingest/layouts.yaml).
+custodian_accounts:
+  "Acct #": account_number
+  "Account Title": text
+  "Acct Type": account_type
+  "Status": account_status
+  "Open Date": date
+  "Market Value": money
+  "Value As Of": date
+  "Owner 1": owner
+  "Owner 2": owner
+  "Mail Addr": address
+  "TIN Last4": text
+custodian_positions:
+  "Acct #": account_number
+  "Symbol": key
+  "Security Description": text
+  "Asset Class": asset_class
+  "Quantity": quantity
+  "Price": quantity
+  "Market Value": money
+  "Price Date": date
+crm_contacts:
+  contact_id: key
+  first_name: name
+  last_name: name
+  suffix: suffix
+  date_of_birth: date
+  email: text
+  phone: phone
+  street: text
+  city: name
+  state: state
+  zip: postal_code
+  household_id: key
+  household_name: name
+  household_role: household_role
+  advisor: name
+  client_since: date
+crm_linked_accounts:
+  contact_id: key
+  account_number: account_number
+  account_type: account_type
+book_of_business:
+  "Household": name
+  "Advisor": name
+  "AcctNo": account_number
+  "Type": account_type
+  "Balance": money
+  "Notes": text
+  "Last Review": date

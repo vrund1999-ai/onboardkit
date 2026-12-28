@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 from typing import Annotated
 
@@ -17,6 +19,7 @@ from onboardkit.ingest.files import SubmissionError
 from onboardkit.ingest.read import FALLBACK_ENCODING
 from onboardkit.ingest.submit import Submission, list_submissions, show_submission, submit
 from onboardkit.model.tables import ROW_ROLES
+from onboardkit.standardize.apply import FileReport, standardize
 
 EXIT_ERROR = 1
 EXIT_INCOMPLETE = 3  # stored, but some file was not loaded (2 is Typer's usage error)
@@ -137,6 +140,50 @@ def ingest(
             )
         _print(submission)
         if not submission.complete:
+            raise typer.Exit(EXIT_INCOMPLETE)
+
+    _with_schema(run)
+
+
+def _print_report(reports: list[FileReport], show_flags: bool) -> None:
+    width = max((len(r.path) for r in reports), default=0)
+    for r in reports:
+        if r.skipped:
+            typer.echo(f"  {r.path:{width}}  not standardized: {r.skipped}")
+            continue
+        typer.echo(
+            f"  {r.path:{width}}  {r.rows:>6} rows  {r.values:>7} values  "
+            f"{r.changed:>6} changed  {len(r.flagged):>5} flagged"
+        )
+        counts = Counter(flag for value in r.flagged for flag in value.flags)
+        if counts:
+            typer.echo("      " + ", ".join(f"{flag} {n}" for flag, n in sorted(counts.items())))
+        if show_flags:
+            for f in r.flagged:
+                sheet = f" [{f.sheet}]" if f.sheet else ""
+                typer.echo(
+                    f"      {r.path}{sheet} row {f.row_number}, {f.column}: "
+                    f"{f.original!r} ({', '.join(f.flags)})"
+                )
+
+
+@app.command(name="standardize")
+def standardize_command(
+    submission_id: int,
+    firm: Firm,
+    as_of: Annotated[
+        datetime | None,
+        typer.Option(formats=["%Y-%m-%d"], help="Report date for files that state none."),
+    ] = None,
+    show_flags: Annotated[bool, typer.Option(help="List every flagged value.")] = False,
+) -> None:
+    """Turn a submission's values into one form, recording changes and doubts."""
+
+    def run(engine: Engine) -> None:
+        reports = standardize(engine, firm, submission_id, as_of.date() if as_of else None)
+        typer.echo(f"submission {submission_id} standardized")
+        _print_report(reports, show_flags)
+        if any(r.skipped for r in reports):
             raise typer.Exit(EXIT_INCOMPLETE)
 
     _with_schema(run)
