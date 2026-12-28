@@ -20,11 +20,11 @@ The origins exist but only SQL can read them.
 
 ## Technical design
 
-The key is what a source calls the thing: an account number, contact id, household id or symbol, looked up through `alias`, in any of its written forms. For an account the output includes its balances and holdings. Each line shows the fact, the clean value, the original text, and file, sheet, row and column. A fact taken from one source although another also states it says so. An unknown key exits `1`. The logic is a function in a package; the command only prints.
+The key is what a source calls the thing: an account number, contact id, household id or symbol, looked up through `alias`, in any of its written forms. For an account the output includes its balances and holdings. Each line shows the fact, the clean value, the original text, and file, sheet, row and column. A fact taken from one source although another also states it says so. For that the build keeps the other source's cell too, as an origin marked not chosen (`value_origin.chosen`, migration). An unknown key exits `1`. The logic is a function in a package; the command only prints.
 
 ## Files to create or change
 
-`src/onboardkit/lineage/`, `cli.py`, tests, `docs/getting-started.md`, `docs/architecture.md`.
+`src/onboardkit/lineage/`, `cli.py`, `model/tables.py`, a migration, `standardize/build.py`, tests, `docs/getting-started.md`, `docs/architecture.md`.
 
 ## Acceptance criteria
 

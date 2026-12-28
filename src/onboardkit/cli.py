@@ -18,6 +18,7 @@ from onboardkit.db.settings import DATABASE_URL_VARIABLE, database_url, safe_url
 from onboardkit.ingest.files import SubmissionError
 from onboardkit.ingest.read import FALLBACK_ENCODING
 from onboardkit.ingest.submit import Submission, list_submissions, show_submission, submit
+from onboardkit.lineage.values import KINDS, Trace, trace_value
 from onboardkit.model.tables import ROW_ROLES
 from onboardkit.standardize.apply import Outcome, standardize
 
@@ -29,6 +30,8 @@ db_app = typer.Typer(no_args_is_help=True, help="Manage the database schema.")
 app.add_typer(db_app, name="db")
 submissions_app = typer.Typer(no_args_is_help=True, help="Look at what a firm submitted.")
 app.add_typer(submissions_app, name="submissions")
+trace_app = typer.Typer(no_args_is_help=True, help="Ask where the model's values came from.")
+app.add_typer(trace_app, name="trace")
 
 Firm = Annotated[str, typer.Option("--firm", help="The firm the files belong to.")]
 
@@ -220,5 +223,38 @@ def show_command(submission_id: int, firm: Firm) -> None:
         submission = show_submission(engine, firm, submission_id)
         typer.echo(f"submission {submission.id} for {submission.firm}")
         _print(submission)
+
+    _with_schema(run)
+
+
+def _print_trace(trace: Trace) -> None:
+    subject = ""
+    for o in trace.origins:
+        if o.subject != subject:
+            subject = o.subject
+            typer.echo(subject)
+        sheet = f" [{o.sheet}]" if o.sheet else ""
+        column = f"column {o.column}" if o.column else "report date line"
+        where = f"{o.original!r}  {o.file}{sheet} row {o.row_number}, {column}"
+        if o.chosen:
+            typer.echo(f"  {o.fact}: {o.value}  <- {where}")
+        else:
+            typer.echo(f"      also in {o.source}, not used: {where}")
+
+
+@trace_app.command("value")
+def value_command(
+    kind: Annotated[str, typer.Argument(help=" | ".join(KINDS))],
+    key: Annotated[
+        str,
+        typer.Argument(help="An account number, contact id, household id or symbol."),
+    ],
+    firm: Firm,
+    fact: Annotated[str | None, typer.Option(help="Show only this fact, such as type.")] = None,
+) -> None:
+    """Show the cell behind every value of one account, client, household or security."""
+
+    def run(engine: Engine) -> None:
+        _print_trace(trace_value(engine, firm, kind, key, fact))
 
     _with_schema(run)

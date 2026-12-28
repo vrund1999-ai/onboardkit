@@ -152,6 +152,14 @@ uv run onboardkit standardize 1 --firm "Lantern Ridge Wealth Partners"
 
 It reports, per file, how many values were read, changed and flagged; `--show-flags` lists the flagged ones. It then fills the households, clients, accounts, balances and holdings of the [common model](data-model.md), and prints how many of each. The originals are kept. The rules are in [standardization.md](standardization.md).
 
+To see the cell behind each value of an account, client, household or security, name it the way any source does (an account number, contact id, household id or symbol):
+
+```bash
+uv run onboardkit trace value account MC618-968 --firm "Lantern Ridge Wealth Partners"
+```
+
+`--fact type` shows one fact only. Where another source also states a fact, its cell is listed as not used.
+
 ## Troubleshooting
 
 | Problem | Fix |

@@ -16,6 +16,7 @@ from types import MappingProxyType
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     CheckConstraint,
     Column,
     Date,
@@ -30,6 +31,7 @@ from sqlalchemy import (
     Table,
     Text,
     UniqueConstraint,
+    true,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 
@@ -285,6 +287,8 @@ value_origin = Table(
     Column("original_value", Text),
     # The header of the cell in that row; empty for the report date line above the header.
     Column("column_name", Text),
+    # False for a cell that also states the fact when another source's cell was taken.
+    Column("chosen", Boolean, nullable=False, server_default=true()),
     *(Column(f"{target}_id", BigInteger) for target in ORIGIN_TARGETS),
     _referable(),
     _reference("source_record_id", "source_record"),
