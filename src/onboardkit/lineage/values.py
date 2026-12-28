@@ -89,13 +89,13 @@ def _find(connection: Connection, firm_id: int, kind: str, key: str) -> list[int
     return list(connection.execute(query.where(func.upper(alias.source_key).in_(upper))).scalars())
 
 
-def _rows(connection: Connection, table: Table, firm_id: int) -> dict[int, Any]:
+def rows_by_id(connection: Connection, table: Table, firm_id: int) -> dict[int, Any]:
     return {
         row.id: row for row in connection.execute(select(table).where(table.c.firm_id == firm_id))
     }
 
 
-def _client_name(client: Any) -> str:
+def client_name(client: Any) -> str:
     return " ".join(part for part in (client.first_name, client.last_name, client.suffix) if part)
 
 
@@ -103,18 +103,20 @@ def _subjects(
     connection: Connection, firm_id: int, kind: str, entity_id: int
 ) -> list[tuple[str, str, Any]]:
     """(subject, the value_origin target, the stored row): the entity, then what hangs on it."""
-    entity = _rows(connection, KINDS[kind], firm_id)[entity_id]
+    entity = rows_by_id(connection, KINDS[kind], firm_id)[entity_id]
     subjects = [(kind, kind, entity)]
     if kind != "account":
         return subjects
-    systems = _rows(connection, t.source_system, firm_id)
-    securities = _rows(connection, t.security, firm_id)
-    for row in _rows(connection, t.balance, firm_id).values():
+    systems = rows_by_id(connection, t.source_system, firm_id)
+    securities = rows_by_id(connection, t.security, firm_id)
+    for row in rows_by_id(connection, t.balance, firm_id).values():
         if row.account_id == entity_id:
             source = systems[row.source_system_id].kind
             subjects.append((f"balance ({source})", "balance", row))
     holdings = [
-        row for row in _rows(connection, t.holding, firm_id).values() if row.account_id == entity_id
+        row
+        for row in rows_by_id(connection, t.holding, firm_id).values()
+        if row.account_id == entity_id
     ]
     for row in sorted(holdings, key=lambda h: securities[h.security_id].identifier or ""):
         symbol = securities[row.security_id].identifier
@@ -125,10 +127,10 @@ def _subjects(
 
 def _origins(connection: Connection, firm_id: int, kind: str, entity_id: int) -> list[Origin]:
     o, records, systems = t.value_origin.c, t.source_record.c, t.source_system.c
-    households = _rows(connection, t.household, firm_id)
-    accounts = _rows(connection, t.account, firm_id)
-    securities = _rows(connection, t.security, firm_id)
-    clients = _rows(connection, t.client, firm_id)
+    households = rows_by_id(connection, t.household, firm_id)
+    accounts = rows_by_id(connection, t.account, firm_id)
+    securities = rows_by_id(connection, t.security, firm_id)
+    clients = rows_by_id(connection, t.client, firm_id)
     contacts = {
         row.source_key: clients[row.client_id]
         for row in connection.execute(
@@ -160,7 +162,7 @@ def _origins(connection: Connection, firm_id: int, kind: str, entity_id: int) ->
         )
         for row in connection.execute(query):
             if row.fact == "owners":
-                value = _client_name(contacts[row.original_value.strip()])
+                value = client_name(contacts[row.original_value.strip()])
             elif row.fact == "household":
                 value = households[entity.household_id].name or ""
             elif row.fact == "account":

@@ -18,9 +18,12 @@ from onboardkit.db.settings import DATABASE_URL_VARIABLE, database_url, safe_url
 from onboardkit.ingest.files import SubmissionError
 from onboardkit.ingest.read import FALLBACK_ENCODING
 from onboardkit.ingest.submit import Submission, list_submissions, show_submission, submit
+from onboardkit.lineage.rows import RowTrace, trace_row
 from onboardkit.lineage.values import KINDS, Trace, trace_value
 from onboardkit.model.tables import ROW_ROLES
 from onboardkit.standardize.apply import Outcome, standardize
+from onboardkit.standardize.contact import Address
+from onboardkit.standardize.names import Name
 
 EXIT_ERROR = 1
 EXIT_INCOMPLETE = 3  # stored, but some file was not loaded (2 is Typer's usage error)
@@ -256,5 +259,58 @@ def value_command(
 
     def run(engine: Engine) -> None:
         _print_trace(trace_value(engine, firm, kind, key, fact))
+
+    _with_schema(run)
+
+
+def _shown(value: object) -> str:
+    """A clean value for reading: the parts of a name or address, or that there is none."""
+    if isinstance(value, dict):
+        # JSON storage does not keep the order of the parts.
+        order = (*Name._fields, *Address._fields)
+        parts = sorted(value.items(), key=lambda part: order.index(part[0]))
+        return ", ".join(f"{part} {text}" for part, text in parts if text) or "(no value)"
+    return "(no value)" if value is None else str(value)
+
+
+def _print_row(row: RowTrace) -> None:
+    sheet = f" [{row.sheet}]" if row.sheet else ""
+    typer.echo(f"{row.file}{sheet} row {row.row_number} (submission {row.submission_id})")
+    role = row.role or "not classified: the file has no recognized layout"
+    typer.echo(f"role: {role}" + (f" ({row.role_reason})" if row.role_reason else ""))
+    typer.echo("cells:")
+    for number, cell in enumerate(row.cells, 1):
+        filled = f"  (takes the value of row {cell.filled_from})" if cell.filled_from else ""
+        typer.echo(f"  {cell.column or number}: {cell.text!r}{filled}")
+    if row.values:
+        typer.echo("clean values:")
+        for clean in row.values:
+            flags = f"  ({', '.join(clean.flags)})" if clean.flags else ""
+            typer.echo(f"  {clean.column}: {_shown(clean.value)}{flags}")
+    if row.became:
+        typer.echo("became:")
+        for became in row.became:
+            parts = [", ".join(became.facts)] if became.facts else []
+            if became.not_used:
+                parts.append(f"also states, not used: {', '.join(became.not_used)}")
+            typer.echo(f"  {became.entity}: {'; '.join(parts)}")
+    if row.reason:
+        typer.echo(f"not fully used: {row.reason}")
+
+
+@trace_app.command("row")
+def row_command(
+    file: Annotated[str, typer.Argument(help="The file's path as submitted.")],
+    row_number: Annotated[int, typer.Argument(metavar="ROW")],
+    firm: Firm,
+    sheet: Annotated[str | None, typer.Option(help="The sheet of a workbook.")] = None,
+    submission: Annotated[
+        int | None, typer.Option(help="Default: the latest one holding the file.")
+    ] = None,
+) -> None:
+    """Show one source row: its cells, its clean values and the facts it became."""
+
+    def run(engine: Engine) -> None:
+        _print_row(trace_row(engine, firm, file, row_number, sheet, submission))
 
     _with_schema(run)
