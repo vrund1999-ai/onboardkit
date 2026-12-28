@@ -41,3 +41,9 @@ Extra spaces and a stray trailing full stop are removed. Case is changed only wh
 | State, including territories | Two-letter code | `unreadable` |
 | Postal code | `12345` or `12345-6789` | `unreadable` |
 | One-line address | Street, city, state and postal code from `street, city, ST 12345` | `unsplit`, and the line stays whole |
+
+## Standardizing a submission
+
+`onboardkit standardize <submission> --firm NAME` converts every data row of the recognized files. Which converter a column uses is listed in [`columns.yaml`](../src/onboardkit/standardize/columns.yaml); other columns get no result. The original row is never changed. Each result records the clean value, whether it differs from the original, and its flags; running again gives the same result.
+
+A file's own report date settles its two-digit years. A file without one uses `--as-of`, or else the latest report date in the submission. `--show-flags` lists every flagged value. The exit code is `3` when some file could not be standardized; flags alone do not change it.

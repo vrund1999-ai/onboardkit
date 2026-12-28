@@ -216,6 +216,8 @@ source_record = Table(
     Column("role_reason", Text),
     # Values carried down from a row above (E11): header to {"value", "from_row"}.
     Column("filled", JSONB(none_as_null=True)),
+    # Clean values of a data row (E12): header to {"value", "changed", "flags"}.
+    Column("standardized", JSONB(none_as_null=True)),
     CheckConstraint(f"role IN {ROW_ROLES!r}", name="role"),
     _referable(),
     _reference("source_system_id", "source_system"),

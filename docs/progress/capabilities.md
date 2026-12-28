@@ -38,7 +38,7 @@ Status of every capability in the [roadmap](../../ROADMAP.md), rolled up into mi
 | Accept CSV and Excel files from multiple sources | [E10](../epics/m1-ingestion-epics.md#e10-file-intake) | Done | E10 done |
 | Handle real-world file quirks | [E11](../epics/m1-ingestion-epics.md#e11-real-world-file-handling) | Done | E11 done |
 | Define the common model for clients, households, accounts, holdings, and balances | [E8](../epics/m1-ingestion-epics.md#e8-common-data-model), [E9](../epics/m1-ingestion-epics.md#e9-holdings-in-the-test-data) | Done | E8 and E9 done |
-| Standardize formats | [E12](../epics/m1-ingestion-epics.md#e12-standardized-values) | In progress | E12-S1 to E12-S3 done |
+| Standardize formats | [E12](../epics/m1-ingestion-epics.md#e12-standardized-values) | In progress | E12-S1 to E12-S4 done |
 | Preserve lineage | [E13](../epics/m1-ingestion-epics.md#e13-lineage) | Not started |  |
 | Keep each firm's data separate | [E14](../epics/m1-ingestion-epics.md#e14-separate-firms) | Not started |  |
 | Report on data quality at intake | [E15](../epics/m1-ingestion-epics.md#e15-intake-quality-report) | Not started |  |

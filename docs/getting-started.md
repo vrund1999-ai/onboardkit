@@ -144,6 +144,14 @@ Each file is listed with its source, outcome and row count. Rows are stored exac
 
 Submit only the `exports/` folder: a folder holding `truth/` is refused.
 
+Then turn the values into one form (dates, amounts, account numbers, names and so on):
+
+```bash
+uv run onboardkit standardize 1 --firm "Lantern Ridge Wealth Partners"
+```
+
+It reports, per file, how many values were read, changed and flagged; `--show-flags` lists the flagged ones. The originals are kept. The rules are in [standardization.md](standardization.md).
+
 ## Troubleshooting
 
 | Problem | Fix |
