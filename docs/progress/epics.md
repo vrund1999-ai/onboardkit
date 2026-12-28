@@ -2,7 +2,7 @@
 
 Status of every epic. An epic's status and story counts are derived from its stories; update them whenever a story changes. See [how tracking works](README.md).
 
-**Last updated:** 2026-12-27
+**Last updated:** 2026-12-28
 
 ## M0: Foundation and realistic test data
 
@@ -30,7 +30,7 @@ Stories: [M1 story progress](stories/m1.md). Epic definitions: [M1 epics](../epi
 | [E11](../epics/m1-ingestion-epics.md#e11-real-world-file-handling) | Real-world file handling | 3 / 3 | Done | All E11 stories done |
 | [E12](../epics/m1-ingestion-epics.md#e12-standardized-values) | Standardized values | 5 / 5 | Done | All E12 stories done |
 | [E13](../epics/m1-ingestion-epics.md#e13-lineage) | Lineage | 0 / 3 | Not started | Stories written |
-| [E14](../epics/m1-ingestion-epics.md#e14-separate-firms) | Separate firms | 0 / 3 | Not started | Stories written |
+| [E14](../epics/m1-ingestion-epics.md#e14-separate-firms) | Separate firms | 1 / 3 | In progress | E14-S1 done |
 | [E15](../epics/m1-ingestion-epics.md#e15-intake-quality-report) | Intake quality report | 0 / 0 | Not started | Stories not written yet |
 | [E16](../epics/m1-ingestion-epics.md#e16-measured-against-the-answer-key) | Measured against the answer key | 0 / 0 | Not started | Stories not written yet |
 

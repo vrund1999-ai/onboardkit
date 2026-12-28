@@ -2,7 +2,7 @@
 
 Status of every capability in the [roadmap](../../ROADMAP.md), rolled up into milestones. A capability's status is derived from the epics that deliver it. See [how tracking works](README.md).
 
-**Last updated:** 2026-12-27
+**Last updated:** 2026-12-28
 
 ## Milestones
 
@@ -40,7 +40,7 @@ Status of every capability in the [roadmap](../../ROADMAP.md), rolled up into mi
 | Define the common model for clients, households, accounts, holdings, and balances | [E8](../epics/m1-ingestion-epics.md#e8-common-data-model), [E9](../epics/m1-ingestion-epics.md#e9-holdings-in-the-test-data) | Done | E8 and E9 done |
 | Standardize formats | [E12](../epics/m1-ingestion-epics.md#e12-standardized-values) | Done | E12 done |
 | Preserve lineage | [E13](../epics/m1-ingestion-epics.md#e13-lineage) | Not started |  |
-| Keep each firm's data separate | [E14](../epics/m1-ingestion-epics.md#e14-separate-firms) | Not started |  |
+| Keep each firm's data separate | [E14](../epics/m1-ingestion-epics.md#e14-separate-firms) | In progress | E14-S1 done |
 | Report on data quality at intake | [E15](../epics/m1-ingestion-epics.md#e15-intake-quality-report) | Not started |  |
 
 ## M2: AI-assisted mapping and entity matching
