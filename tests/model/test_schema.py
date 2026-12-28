@@ -48,7 +48,9 @@ def test_every_mapped_concept_has_somewhere_to_be_stored() -> None:
 
 @pytest.mark.parametrize("name", sorted(set(metadata.tables) - {"firm"}))
 def test_every_table_but_firm_requires_a_firm(name: str) -> None:
-    assert not metadata.tables[name].columns["firm_id"].nullable
+    column = metadata.tables[name].columns["firm_id"]
+    assert not column.nullable
+    assert "firm.id" in {key.target_fullname for key in column.foreign_keys}
 
 
 @pytest.mark.parametrize("name", sorted(metadata.tables))
@@ -56,7 +58,17 @@ def test_references_stay_inside_one_firm_and_never_cascade(name: str) -> None:
     for constraint in metadata.tables[name].foreign_key_constraints:
         assert constraint.ondelete == "RESTRICT", constraint.name
         if constraint.referred_table.name != "firm":
-            assert next(c.name for c in constraint.columns) == "firm_id", constraint.name
+            pairs = [(e.parent.name, e.column.name) for e in constraint.elements]
+            assert pairs[0] == ("firm_id", "firm_id"), constraint.name
+
+
+@pytest.mark.parametrize("name", sorted(metadata.tables))
+def test_every_id_column_is_a_reference(name: str) -> None:
+    """A column naming another row without a reference could name another firm's."""
+    table = metadata.tables[name]
+    for column in table.columns:
+        if column.name.endswith("_id"):
+            assert column.foreign_keys, column
 
 
 def test_money_and_quantities_are_exact_numbers() -> None:
