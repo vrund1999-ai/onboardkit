@@ -72,6 +72,8 @@ def test_every_origin_of_an_account_is_listed_and_any_spelling_finds_it(url: str
     assert len(found.origins) == stored[0][0]
     subjects = {o.subject.split()[0] for o in found.origins}
     assert subjects == {"account", "balance", "holding"}
+    links = [o for o in found.origins if o.fact == "account"]
+    assert links and all(o.column in ("Acct #", "AcctNo") for o in links), links
     others = [o for o in found.origins if not o.chosen]
     assert others and all(o.source != "custodian" for o in others)
     spellings = {o.original for o in found.origins if o.fact == "account_number"}

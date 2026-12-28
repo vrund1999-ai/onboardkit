@@ -168,18 +168,18 @@ class _Builder:
     def balance(
         self,
         file: SubmittedFileRows,
-        number: str,
+        number: _Cell,
         amount: _Cell | None,
         as_of: _Cell | None,  # its value is a date
     ) -> bool:
         """``False`` when this source already reported the account."""
         if amount is None or amount.value is None:
             return True
-        key = (number, file.source_system_id)
+        key = (number.value, file.source_system_id)
         if key in self.balances:
             return False
         entity = self.balances[key] = _Entity(facts={"source_system_id": file.source_system_id})
-        entity.link("account_id", number, amount, "account")
+        entity.link("account_id", number.value, number, "account")
         entity.take("amount", amount, _decimal(amount))
         entity.take("as_of_date", as_of)
         return True
@@ -209,12 +209,12 @@ class _Builder:
             as_of = None
             if reported and (day := _date(reported)):
                 as_of = reported._replace(value=day)
-            if not self.balance(file, number.value, key.get("Market Value"), as_of):
+            if not self.balance(file, number, key.get("Market Value"), as_of):
                 return REPEATED
             return None
         if file.layout == "book_of_business":
             account.take("type", key.get("Type"))
-            if not self.balance(file, number.value, key.get("Balance"), _stated(file)):
+            if not self.balance(file, number, key.get("Balance"), _stated(file)):
                 return REPEATED
             return None
         account.take("type", key.get("account_type"))
