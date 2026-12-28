@@ -20,7 +20,7 @@ Reproduced on `main` after E12-S5: two submissions of one firm, holding CRM cont
 
 ## Technical design
 
-`standardize` locks the firm's row (`SELECT ... FOR UPDATE`) before reading anything. The second run waits, then replaces the first's model. Other firms are not held up.
+`standardize` locks the firm's row (`SELECT ... FOR NO KEY UPDATE`, which does not hold up a submission being ingested) before reading the submission's files. The second run waits, then replaces the first's model. Other firms are not held up.
 
 ## Files to create or change
 

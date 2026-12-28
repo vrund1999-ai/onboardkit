@@ -207,6 +207,11 @@ def standardize(
     """
     with engine.begin() as connection:
         firm_id = firm_and_submission(connection, firm, submission_id)
+        # One rebuild of a firm at a time (E14-S1): without this, two runs each delete the old
+        # model and insert their own. "No key update" does not hold up rows that refer to the firm.
+        connection.execute(
+            select(t.firm.c.id).where(t.firm.c.id == firm_id).with_for_update(key_share=True)
+        )
         files = t.submission_file.c
         found = connection.execute(
             select(files.id, files.path, files.layout, files.outcome, files.source_system_id)
