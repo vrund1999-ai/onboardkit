@@ -2,7 +2,8 @@
 
 Only exact keys connect rows: a household id, a contact id, an account number, a symbol. Nothing
 is matched by name; that is M2. Every stored fact gets a ``value_origin`` row naming the cell it
-was taken from: the source record and the column (E13-S1). Building replaces the firm's model
+was taken from: the source record and the column (E13-S1). A cell of another source stating the
+same fact is kept too, marked as not chosen (E13-S2). Building replaces the firm's model
 entities.
 """
 
@@ -72,11 +73,13 @@ class _Cell(NamedTuple):
     record_id: int  # the row the text is written on
     original: str
     column: str | None  # None for the report date line, which is above the header
+    system: int = 0  # the source system of its file
 
 
 class _Origin(NamedTuple):
     fact: str
     cell: _Cell
+    chosen: bool = True
 
 
 @dataclass
@@ -84,16 +87,24 @@ class _Entity:
     facts: dict[str, Any] = field(default_factory=dict)
     links: dict[str, Hashable] = field(default_factory=dict)  # column to another entity's key
     origins: list[_Origin] = field(default_factory=list)
+    systems: dict[str, int] = field(default_factory=dict)  # column to the source it came from
 
     def take(self, column: str, cell: _Cell | None, value: Any = None, fact: str = "") -> None:
-        """Keep the first value offered for a column, and remember where it came from."""
-        if cell is None or column in self.facts:
+        """Keep the first value offered for a column, and remember where it came from.
+
+        Another source's cell for a column already filled is remembered as not chosen.
+        """
+        if cell is None:
             return
         value = cell.value if value is None else value
         if value is None:
             return
-        self.facts[column] = value
-        self.origins.append(_Origin(fact or column, cell))
+        if column not in self.facts:
+            self.facts[column] = value
+            self.systems[column] = cell.system
+            self.origins.append(_Origin(fact or column, cell))
+        elif column in self.systems and cell.system != self.systems[column]:
+            self.origins.append(_Origin(fact or column, cell, chosen=False))
 
     def link(self, column: str, key: Hashable, cell: _Cell, fact: str) -> None:
         if column not in self.links:
@@ -114,10 +125,12 @@ def _stated(file: SubmittedFileRows) -> _Cell | None:
     if file.as_of is None:
         return None
     day, record_id, original = file.as_of
-    return _Cell(day, record_id, original, None)
+    return _Cell(day, record_id, original, None, file.source_system_id)
 
 
-def _cells(row: DataRow, results: dict[str, Any], records: dict[int, int]) -> dict[str, _Cell]:
+def _cells(
+    row: DataRow, results: dict[str, Any], records: dict[int, int], system: int = 0
+) -> dict[str, _Cell]:
     """A row's standardized cells. A filled-down value belongs to the row it is written on."""
     return {
         column: _Cell(
@@ -125,6 +138,7 @@ def _cells(row: DataRow, results: dict[str, Any], records: dict[int, int]) -> di
             records[row.filled[column]] if column in row.filled else row.record_id,
             row.values[column],
             column,
+            system,
         )
         for column, result in results.items()
     }
@@ -281,6 +295,7 @@ def _origin_row(origin: _Origin, target: str, entity_id: int) -> dict[str, Any]:
         "column_name": origin.cell.column,
         "fact": origin.fact,
         "original_value": origin.cell.original,
+        "chosen": origin.chosen,
         f"{target}_id": entity_id,
     }
 
@@ -346,7 +361,7 @@ def build_model(connection: Connection, firm_id: int, files: list[SubmittedFileR
             results[record_id] = values
             by_row.setdefault(sheet, {})[number] = record_id
         for row in data_rows(connection, firm_id, file.file_id):
-            cells = _cells(row, results[row.record_id], by_row[row.sheet])
+            cells = _cells(row, results[row.record_id], by_row[row.sheet], file.source_system_id)
             if reason := built.add(file, cells):
                 built.unused.append(Unused(file.path, row.sheet, row.row_number, reason))
     for table in MODEL_TABLES:

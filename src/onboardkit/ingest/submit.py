@@ -54,6 +54,11 @@ def _firm_id(connection: Connection, name: str) -> int:
     return int(found)
 
 
+def find_firm(connection: Connection, firm: str) -> int:
+    """The id of the firm of that name."""
+    return _firm_id(connection, _firm_name(firm))
+
+
 def firm_and_submission(connection: Connection, firm: str, submission_id: int) -> int:
     """The firm's id, after checking that the submission is one of that firm's."""
     name = _firm_name(firm)
