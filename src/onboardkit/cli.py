@@ -22,6 +22,8 @@ from onboardkit.lineage.rows import RowTrace, trace_row
 from onboardkit.lineage.values import KINDS, Trace, trace_value
 from onboardkit.model.tables import ROW_ROLES
 from onboardkit.standardize.apply import Outcome, standardize
+from onboardkit.standardize.contact import Address
+from onboardkit.standardize.names import Name
 
 EXIT_ERROR = 1
 EXIT_INCOMPLETE = 3  # stored, but some file was not loaded (2 is Typer's usage error)
@@ -264,7 +266,10 @@ def value_command(
 def _shown(value: object) -> str:
     """A clean value for reading: the parts of a name or address, or that there is none."""
     if isinstance(value, dict):
-        return ", ".join(f"{part} {text}" for part, text in value.items() if text) or "(no value)"
+        # JSON storage does not keep the order of the parts.
+        order = (*Name._fields, *Address._fields)
+        parts = sorted(value.items(), key=lambda part: order.index(part[0]))
+        return ", ".join(f"{part} {text}" for part, text in parts if text) or "(no value)"
     return "(no value)" if value is None else str(value)
 
 
