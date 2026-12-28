@@ -17,8 +17,10 @@ from onboardkit.datagen.config import resolve_config
 from onboardkit.datagen.pipeline import DatasetResult, generate_dataset
 from onboardkit.db import migrate
 from onboardkit.db.engine import make_engine
+from onboardkit.ingest.read import read_file
+from onboardkit.ingest.records import DataRow
 from onboardkit.model import tables as t
-from onboardkit.standardize.build import MODEL_TABLES
+from onboardkit.standardize.build import MODEL_TABLES, _cells
 
 runner = CliRunner()
 
@@ -57,6 +59,59 @@ def load(dataset: DatasetResult, firm: str, submission: str) -> str:
 
 def rows(connection: Connection, sql: str) -> list[Any]:
     return list(connection.exec_driver_sql(sql))
+
+
+def check_cells(connection: Connection, exports: Path) -> None:
+    """Every origin's text is in the cell it names, reading the exported files themselves."""
+    origins = rows(
+        connection,
+        "select r.file, r.sheet, r.row_number, o.column_name, o.original_value, o.fact "
+        "from value_origin o join source_record r on r.id = o.source_record_id",
+    )
+    connection.rollback()
+    assert origins
+    files: dict[str, dict[str | None, dict[int, list[str]]]] = {}
+    for path, sheet, number, column, original, fact in origins:
+        if path not in files:
+            files[path] = {}
+            for row in read_file(exports / path).rows:
+                files[path].setdefault(row.sheet, {})[row.number] = row.cells
+        lines = files[path][sheet]
+        cells = lines[number]
+        where = (path, sheet, number, column, original)
+        if column is None:  # the report date line above the header
+            assert fact == "as_of_date" and any(original in cell for cell in cells), where
+            continue
+        header = next(
+            names
+            for line in range(number - 1, 0, -1)
+            if column in (names := [cell.strip() for cell in lines.get(line, [])])
+        )
+        index = max(i for i, name in enumerate(header) if name == column)
+        assert cells[index] == original, where
+
+
+def test_a_filled_down_value_is_traced_to_the_row_that_states_it() -> None:
+    row = DataRow(12, None, 7, {"Household": "Lee", "AcctNo": "A1"}, {"Household": 5})
+    results = {name: {"value": text} for name, text in row.values.items()}
+    cells = _cells(row, results, {5: 10, 7: 12})
+    assert (cells["Household"].record_id, cells["Household"].column) == (10, "Household")
+    assert cells["AcctNo"].record_id == 12
+
+
+@pytest.mark.db
+def test_the_origins_of_one_entity_are_found_by_an_index(
+    connection: Connection, clean_dataset: DatasetResult
+) -> None:
+    load(clean_dataset, "First", "1")
+    connection.exec_driver_sql("set enable_seqscan = off")  # the sample tables are tiny
+    for column in ("household_id", "client_id", "account_id", "source_record_id"):
+        plan = rows(
+            connection,
+            f"explain select * from value_origin where firm_id = 1 and {column} = 1",
+        )
+        assert f"ix_value_origin_firm_id_{column}" in str(plan), plan
+    connection.rollback()
 
 
 def snapshot(connection: Connection) -> dict[str, list[Any]]:
@@ -118,8 +173,9 @@ def test_the_clean_model_matches_the_truth(
 def test_every_fact_has_an_origin_and_building_again_changes_nothing(
     url: str, connection: Connection, tmp_path: Path, preset: str
 ) -> None:
-    output = load(generate_dataset(resolve_config(preset, "sample", 9), tmp_path), "First", "1")
-    assert "model: " in output
+    dataset = generate_dataset(resolve_config(preset, "sample", 9), tmp_path)
+    assert "model: " in load(dataset, "First", "1")
+    check_cells(connection, dataset.path / "exports")
     # Each non-null fact column, and each link, has an origin row of the same entity and fact.
     for table in ("household", "client", "account", "security", "balance", "holding"):
         columns = [c.name for c in t.metadata.tables[table].columns]

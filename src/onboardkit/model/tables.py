@@ -169,6 +169,7 @@ balance = Table(
     _referable(),
     _reference("account_id", "account"),
     _reference("source_system_id", "source_system"),
+    Index(None, "firm_id", "account_id"),
 )
 
 security = Table(
@@ -197,6 +198,7 @@ holding = Table(
     _reference("account_id", "account"),
     _reference("security_id", "security"),
     _reference("source_system_id", "source_system"),
+    Index(None, "firm_id", "account_id"),
 )
 
 source_record = Table(
@@ -269,9 +271,10 @@ alias = Table(
     _reference("source_system_id", "source_system"),
     *(_reference(f"{target}_id", target) for target in ALIAS_TARGETS),
     _exactly_one(ALIAS_TARGETS),
+    Index(None, "firm_id", "source_key"),
 )
 
-# Where a stored value came from, with the text it was before standardizing (used by E13).
+# Where a stored value came from: the cell, and the text it was before standardizing (E13).
 value_origin = Table(
     "value_origin",
     metadata,
@@ -280,11 +283,15 @@ value_origin = Table(
     Column("source_record_id", BigInteger, nullable=False),
     Column("fact", Text, nullable=False),
     Column("original_value", Text),
+    # The header of the cell in that row; empty for the report date line above the header.
+    Column("column_name", Text),
     *(Column(f"{target}_id", BigInteger) for target in ORIGIN_TARGETS),
     _referable(),
     _reference("source_record_id", "source_record"),
     *(_reference(f"{target}_id", target) for target in ORIGIN_TARGETS),
     _exactly_one(ORIGIN_TARGETS),
+    Index(None, "firm_id", "source_record_id"),
+    *(Index(None, "firm_id", f"{target}_id") for target in ORIGIN_TARGETS),
 )
 
 

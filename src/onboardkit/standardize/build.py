@@ -1,8 +1,9 @@
 """Fill the common model from one submission's standardized rows (E12-S5).
 
 Only exact keys connect rows: a household id, a contact id, an account number, a symbol. Nothing
-is matched by name; that is M2. Every stored fact gets a ``value_origin`` row pointing at the
-source record it was taken from. Building replaces the firm's model entities.
+is matched by name; that is M2. Every stored fact gets a ``value_origin`` row naming the cell it
+was taken from: the source record and the column (E13-S1). Building replaces the firm's model
+entities.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ from typing import Any, NamedTuple
 
 from sqlalchemy import Connection, Table, delete, insert, select
 
-from onboardkit.ingest.records import data_rows
+from onboardkit.ingest.records import DataRow, data_rows
 from onboardkit.model import tables as t
 
 NO_KEY = "no usable key"
@@ -68,15 +69,21 @@ class Model:
 
 class _Cell(NamedTuple):
     value: Any  # as stored by the standardize step
-    record_id: int
+    record_id: int  # the row the text is written on
     original: str
+    column: str | None  # None for the report date line, which is above the header
+
+
+class _Origin(NamedTuple):
+    fact: str
+    cell: _Cell
 
 
 @dataclass
 class _Entity:
     facts: dict[str, Any] = field(default_factory=dict)
     links: dict[str, Hashable] = field(default_factory=dict)  # column to another entity's key
-    origins: list[tuple[str, int, str]] = field(default_factory=list)  # fact, record, original
+    origins: list[_Origin] = field(default_factory=list)
 
     def take(self, column: str, cell: _Cell | None, value: Any = None, fact: str = "") -> None:
         """Keep the first value offered for a column, and remember where it came from."""
@@ -86,12 +93,12 @@ class _Entity:
         if value is None:
             return
         self.facts[column] = value
-        self.origins.append((fact or column, cell.record_id, cell.original))
+        self.origins.append(_Origin(fact or column, cell))
 
     def link(self, column: str, key: Hashable, cell: _Cell, fact: str) -> None:
         if column not in self.links:
             self.links[column] = key
-            self.origins.append((fact, cell.record_id, cell.original))
+            self.origins.append(_Origin(fact, cell))
 
 
 def _date(cell: _Cell | None) -> date | None:
@@ -100,6 +107,27 @@ def _date(cell: _Cell | None) -> date | None:
 
 def _decimal(cell: _Cell | None) -> Decimal | None:
     return Decimal(cell.value) if cell and cell.value is not None else None
+
+
+def _stated(file: SubmittedFileRows) -> _Cell | None:
+    """The file's report date as a cell; it has no column."""
+    if file.as_of is None:
+        return None
+    day, record_id, original = file.as_of
+    return _Cell(day, record_id, original, None)
+
+
+def _cells(row: DataRow, results: dict[str, Any], records: dict[int, int]) -> dict[str, _Cell]:
+    """A row's standardized cells. A filled-down value belongs to the row it is written on."""
+    return {
+        column: _Cell(
+            result["value"],
+            records[row.filled[column]] if column in row.filled else row.record_id,
+            row.values[column],
+            column,
+        )
+        for column, result in results.items()
+    }
 
 
 class _Builder:
@@ -128,7 +156,7 @@ class _Builder:
         file: SubmittedFileRows,
         number: str,
         amount: _Cell | None,
-        as_of: tuple[date, int, str] | None,
+        as_of: _Cell | None,  # its value is a date
     ) -> bool:
         """``False`` when this source already reported the account."""
         if amount is None or amount.value is None:
@@ -139,8 +167,7 @@ class _Builder:
         entity = self.balances[key] = _Entity(facts={"source_system_id": file.source_system_id})
         entity.link("account_id", number, amount, "account")
         entity.take("amount", amount, _decimal(amount))
-        if as_of:
-            entity.take("as_of_date", _Cell(as_of[0], as_of[1], as_of[2]))
+        entity.take("as_of_date", as_of)
         return True
 
     def add(self, file: SubmittedFileRows, cells: dict[str, _Cell]) -> str | None:
@@ -167,13 +194,13 @@ class _Builder:
             reported = key.get("Value As Of")
             as_of = None
             if reported and (day := _date(reported)):
-                as_of = (day, reported.record_id, reported.original)
+                as_of = reported._replace(value=day)
             if not self.balance(file, number.value, key.get("Market Value"), as_of):
                 return REPEATED
             return None
         if file.layout == "book_of_business":
             account.take("type", key.get("Type"))
-            if not self.balance(file, number.value, key.get("Balance"), file.as_of):
+            if not self.balance(file, number.value, key.get("Balance"), _stated(file)):
                 return REPEATED
             return None
         account.take("type", key.get("account_type"))
@@ -248,6 +275,16 @@ def _insert(
     return list(connection.execute(statement, values).scalars())
 
 
+def _origin_row(origin: _Origin, target: str, entity_id: int) -> dict[str, Any]:
+    return {
+        "source_record_id": origin.cell.record_id,
+        "column_name": origin.cell.column,
+        "fact": origin.fact,
+        "original_value": origin.cell.original,
+        f"{target}_id": entity_id,
+    }
+
+
 def _write(connection: Connection, firm_id: int, built: _Builder) -> dict[str, int]:
     ids: dict[str, dict[Hashable, int]] = {}
     links = {"household_id": "household", "account_id": "account", "security_id": "security"}
@@ -266,28 +303,16 @@ def _write(connection: Connection, firm_id: int, built: _Builder) -> dict[str, i
         ]
         ids[target] = dict(zip(entities, _insert(connection, table, firm_id, rows), strict=True))
         origins += [
-            {
-                "source_record_id": record,
-                "fact": fact,
-                "original_value": original,
-                f"{target}_id": ids[target][key],
-            }
+            _origin_row(origin, target, ids[target][key])
             for key, entity in entities.items()
-            for fact, record, original in entity.origins
+            for origin in entity.origins
         ]
     owners = []
     for (number, contact), cell in built.owners.items():
         account_id = ids["account"][number]
         client_id = ids["client"][contact]
         owners.append({"firm_id": firm_id, "account_id": account_id, "client_id": client_id})
-        origins.append(
-            {
-                "source_record_id": cell.record_id,
-                "fact": "owners",
-                "original_value": cell.original,
-                "account_id": account_id,
-            }
-        )
+        origins.append(_origin_row(_Origin("owners", cell), "account", account_id))
     if owners:
         connection.execute(insert(t.account_owner), owners)
     aliases = [
@@ -312,15 +337,16 @@ def build_model(connection: Connection, firm_id: int, files: list[SubmittedFileR
     built = _Builder()
     records = t.source_record.c
     for file in sorted(files, key=lambda f: (LAYOUT_ORDER.index(f.layout), f.path)):
-        query = select(records.id, records.standardized).where(
+        query = select(records.id, records.sheet, records.row_number, records.standardized).where(
             records.firm_id == firm_id, records.submission_file_id == file.file_id
         )
-        results = {record: values for record, values in connection.execute(query)}
+        results: dict[int, Any] = {}
+        by_row: dict[str | None, dict[int, int]] = {}  # sheet to row number to source record
+        for record_id, sheet, number, values in connection.execute(query):
+            results[record_id] = values
+            by_row.setdefault(sheet, {})[number] = record_id
         for row in data_rows(connection, firm_id, file.file_id):
-            cells = {
-                column: _Cell(result["value"], row.record_id, row.values[column])
-                for column, result in results[row.record_id].items()
-            }
+            cells = _cells(row, results[row.record_id], by_row[row.sheet])
             if reason := built.add(file, cells):
                 built.unused.append(Unused(file.path, row.sheet, row.row_number, reason))
     for table in MODEL_TABLES:
