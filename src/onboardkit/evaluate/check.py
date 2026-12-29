@@ -113,7 +113,7 @@ def _records(connection: Connection, firm_id: int, submission_id: int) -> dict[i
     }
 
 
-def _require_exports_of(
+def require_exports_of(
     connection: Connection, firm_id: int, submission_id: int, key: AnswerKey, dataset: Path
 ) -> None:
     f = t.submission_file.c
@@ -287,7 +287,7 @@ def check_rows_and_lineage(
     key = read_answer_key(dataset)
     with engine.connect() as connection:
         firm_id, name = model_firm(connection, firm, submission_id)
-        _require_exports_of(connection, firm_id, submission_id, key, dataset)
+        require_exports_of(connection, firm_id, submission_id, key, dataset)
         records = _records(connection, firm_id, submission_id)
         model = _Model(connection, firm_id, key)
     lost, unknown = _rows(records, key)

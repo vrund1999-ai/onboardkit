@@ -37,7 +37,7 @@ The expected value is the truth value in the form the pipeline writes it. Differ
 - Case is ignored where the source writes in capitals.
 - A date with no century or a day and month that could be swapped is correct if read right.
 
-What the source says differently is taken from `mess_events.jsonl` (changes to what is said) and `discrepancies.csv` (the book's rounded and stale balances). A change of format only (`format_variant`) never excuses a value: reading formats is the pipeline's job. A swapped day and month is recorded as a format change and often cannot be undone, so the pipeline has to flag it; unflagged, it counts as wrong.
+A value is "source differs" only when it reads what the source was made to say, so a misread cannot hide behind a recorded change. That is taken from `mess_events.jsonl` (changes to what is said). The book's own rounded and stale balances are worked out again as the generator did, from the truth and the manifest: `discrepancies.csv` records them only when another source states the account too. The key records no new household name or role for a split or duplicated household, so there the cell is taken as written. A listing the firm no longer holds has no true account, so its account cells are counted as not scored. A change of format only (`format_variant`) never excuses a value: reading formats is the pipeline's job. A swapped day and month is recorded as a format change and often cannot be undone, so the pipeline has to flag it; unflagged, it counts as wrong.
 
 ## Files to create or change
 
@@ -45,7 +45,7 @@ What the source says differently is taken from `mess_events.jsonl` (changes to w
 
 ## Acceptance criteria
 
-- [ ] Every standardized cell with a truth value has exactly one outcome.
+- [ ] Every standardized cell with a truth value has exactly one outcome, and the rest are counted.
 - [ ] The `clean` sample dataset has no flagged-and-different, source-differs or wrong value.
 - [ ] A standardized value altered in the database is reported as wrong, with its cell.
 - [ ] A change of format alone never counts as "source differs".
