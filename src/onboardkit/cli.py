@@ -15,6 +15,7 @@ from sqlalchemy.exc import ArgumentError, OperationalError
 from onboardkit.db import migrate
 from onboardkit.db.engine import make_engine
 from onboardkit.db.settings import DATABASE_URL_VARIABLE, database_url, safe_url
+from onboardkit.evaluate.check import RowsAndLineage, check_rows_and_lineage
 from onboardkit.ingest.files import SubmissionError
 from onboardkit.ingest.read import FALLBACK_ENCODING
 from onboardkit.ingest.submit import (
@@ -437,5 +438,37 @@ def report_command(
             return
         _save(out, render(accounted, attention), overwrite)
         typer.echo(f"report written to {out}")
+
+    _with_schema(run)
+
+
+def _print_check(found: RowsAndLineage) -> None:
+    typer.echo(f"submission {found.submission_id} for {found.firm}, against the answer key")
+    typer.echo(f"rows: {found.rows_expected} in the answer key, {len(found.lost)} lost")
+    for line in found.lost:
+        typer.echo(f"  {line}")
+    typer.echo(f"data rows the answer key does not have: {len(found.unknown)}")
+    for line in found.unknown:
+        typer.echo(f"  {line}")
+    typer.echo(f"citations: {found.citations} checked, {len(found.misplaced)} misplaced")
+    for line in found.misplaced:
+        typer.echo(f"  {line}")
+    typer.echo(f"facts in the model: {found.facts}, {len(found.uncited)} citing no row")
+    for line in found.uncited:
+        typer.echo(f"  {line}")
+
+
+@app.command(name="score")
+def score_command(
+    submission_id: int,
+    dataset: Annotated[
+        Path, typer.Argument(help="The generated dataset whose exports/ was submitted.")
+    ],
+    firm: Firm,
+) -> None:
+    """Check a standardized submission of a synthetic dataset against its answer key."""
+
+    def run(engine: Engine) -> None:
+        _print_check(check_rows_and_lineage(engine, firm, submission_id, dataset))
 
     _with_schema(run)

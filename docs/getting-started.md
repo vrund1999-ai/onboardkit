@@ -190,6 +190,14 @@ uv run onboardkit report 1 --firm "Lantern Ridge Wealth Partners" --out intake-r
 
 An existing file is only replaced with `--overwrite`. The report is about the submission the model was last built from.
 
+A generated dataset comes with an answer key, so you can check that no row was lost and that every fact cites a row about the right thing. Give the dataset's folder, the one holding `exports/` and `truth/`:
+
+```console
+uv run onboardkit score 1 data/generated/typical-sample-s42-937ab0dd --firm "Lantern Ridge Wealth Partners"
+```
+
+It refuses a submission of other files than the dataset's. Real exports have no answer key, so this is for synthetic data only.
+
 ## Troubleshooting
 
 | Problem | Fix |
