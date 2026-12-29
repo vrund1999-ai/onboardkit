@@ -46,8 +46,9 @@ Under `src/onboardkit/`, beside the generator.
 | `ingest/` | File intake: finding, recognizing, reading and loading a submission's files |
 | `lineage/` | Answering where the model's values came from |
 | `model/` | The common data model: entities, the concept map and the table definitions |
+| `report/` | What was loaded from a submission, what was not used, and why |
 | `standardize/` | Converters from source text to clean values, and applying them to a submission; see [standardization](standardization.md) |
-| `cli.py` | The `onboardkit` command line (`db`, `ingest`, `submissions`, `standardize`, `trace`, `firms`) |
+| `cli.py` | The `onboardkit` command line (`db`, `ingest`, `submissions`, `standardize`, `trace`, `firms`, `report`) |
 
 ## Core types
 

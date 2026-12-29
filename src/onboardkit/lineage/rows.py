@@ -236,27 +236,36 @@ def _reason(
         return None  # the role and its reason say why
     if record.standardized is None:
         return NOT_STANDARDIZED.format(submission_id)
-    if record.unused_reason:
-        return str(record.unused_reason)
-    if any(b.facts for b in became):
-        return None
-    if _built_from_another(connection, firm_id, submission_id):
+    reason = why_not_used(record.unused_reason, any(b.facts for b in became))
+    if reason == NOTHING_NEW and not _in_model(connection, firm_id, submission_id):
         return REBUILT
-    return NOTHING_NEW
+    return reason
 
 
-def _built_from_another(connection: Connection, firm_id: int, submission_id: int) -> bool:
-    """Whether the firm has origins, none of them in this submission."""
+def why_not_used(unused_reason: str | None, gave_a_fact: bool) -> str | None:
+    """Why a standardized data row was not used; ``None`` when it was."""
+    if unused_reason:
+        return unused_reason
+    return None if gave_a_fact else NOTHING_NEW
+
+
+def rows_with_facts(connection: Connection, firm_id: int, submission_id: int) -> set[int]:
+    """The source records of the submission that some fact of the model was taken from."""
     o, r, f = t.value_origin.c, t.source_record.c, t.submission_file.c
-    submissions = (
-        select(f.submission_id)
+    found = connection.execute(
+        select(o.source_record_id)
         .select_from(
             t.value_origin.join(t.source_record, r.id == o.source_record_id).join(
                 t.submission_file, f.id == r.submission_file_id
             )
         )
-        .where(o.firm_id == firm_id)
+        .where(o.firm_id == firm_id, f.submission_id == submission_id, o.chosen)
         .distinct()
     )
-    built = set(connection.execute(submissions).scalars())
-    return bool(built) and submission_id not in built
+    return set(found.scalars())
+
+
+def _in_model(connection: Connection, firm_id: int, submission_id: int) -> bool:
+    s = t.submission.c
+    query = select(s.in_model).where(s.firm_id == firm_id, s.id == submission_id)
+    return bool(connection.execute(query).scalar_one())

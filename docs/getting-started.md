@@ -174,6 +174,14 @@ uv run onboardkit trace row custodian/custodian_accounts.csv 4 --firm "Lantern R
 
 Add `--sheet` for a workbook with several sheets, and `--submission` for an earlier submission.
 
+To see that every row of a submission is accounted for:
+
+```bash
+uv run onboardkit report 1 --firm "Lantern Ridge Wealth Partners"
+```
+
+Each file shows how many rows were read and how many of them were used, not fully used (with the reason), added nothing new, or are not data (headers, blank lines and so on). `--rows` lists the row numbers. The report is about the submission the model was last built from.
+
 ## Troubleshooting
 
 | Problem | Fix |

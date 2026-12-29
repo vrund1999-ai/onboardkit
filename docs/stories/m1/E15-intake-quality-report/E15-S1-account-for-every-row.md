@@ -23,11 +23,11 @@ Each file's outcome, each row's role and reason, and why a data row was not full
 
 ## Technical design
 
-A new `report/` package reads what is stored and returns plain objects; the command line only prints them. Every read is limited to one firm. The model is the one built last, so the report needs the submission the model was built from: for a submission never standardized, or since replaced, it says so and exits `1`.
+A new `report/` package reads what is stored and returns plain objects; the command line only prints them. Every read is limited to one firm. Which submission the model was built from is recorded (`submission.in_model`, with a migration), and `trace row` uses the same record. The model is the one built last, so the report needs the submission the model was built from: for a submission never standardized, or since replaced, it says so and exits `1`.
 
 ## Files to create or change
 
-`report/`, `cli.py`, tests, `docs/getting-started.md`, `docs/architecture.md`. The separation test (E14-S3) must run the new command.
+`report/`, `cli.py`, `model/tables.py`, a migration, `standardize/apply.py`, `lineage/`, tests, `docs/getting-started.md`, `docs/architecture.md`. The separation test (E14-S3) must run the new command.
 
 ## Acceptance criteria
 
