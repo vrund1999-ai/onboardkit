@@ -28,7 +28,8 @@ from onboardkit.lineage.rows import RowTrace, place, trace_row
 from onboardkit.lineage.values import KINDS, Trace, trace_value
 from onboardkit.model.tables import ROW_ROLES
 from onboardkit.report.attention import MEANINGS, Attention, report_attention
-from onboardkit.report.rows import Row, RowReport, by_source, counts, report_rows
+from onboardkit.report.page import render
+from onboardkit.report.rows import RowReport, by_source, counts, report_rows, row_ranges
 from onboardkit.standardize.apply import Outcome, standardize
 from onboardkit.standardize.contact import Address
 from onboardkit.standardize.names import Name
@@ -345,22 +346,6 @@ def row_command(
     _with_schema(run)
 
 
-def _numbers(rows: tuple[Row, ...]) -> str:
-    """Row numbers as ranges, such as "rows 2-9, 12", sheet by sheet."""
-    sheets: dict[str | None, list[list[int]]] = {}
-    for row in rows:
-        ranges = sheets.setdefault(row.sheet, [])
-        if ranges and row.row_number == ranges[-1][1] + 1:
-            ranges[-1][1] = row.row_number
-        else:
-            ranges.append([row.row_number, row.row_number])
-    parts = []
-    for sheet, ranges in sheets.items():
-        listed = ", ".join(str(a) if a == b else f"{a}-{b}" for a, b in ranges)
-        parts.append(f"[{sheet}] rows {listed}" if sheet else f"rows {listed}")
-    return "; ".join(parts)
-
-
 def _print_row_report(report: RowReport, show_rows: bool) -> None:
     typer.echo(f"submission {report.submission_id} for {report.firm}")
     for file in report.files:
@@ -374,7 +359,7 @@ def _print_row_report(report: RowReport, show_rows: bool) -> None:
             why = f": {count.reason}" if count.reason else ""
             typer.echo(f"  {len(count.rows):>6}  {count.category}{why}")
             if show_rows:
-                typer.echo(f"          {_numbers(count.rows)}")
+                typer.echo(f"          {row_ranges(count.rows)}")
     typer.echo("by source")
     for name, files, categories in by_source(report.files):
         noun = "file" if files == 1 else "files"
@@ -419,16 +404,38 @@ def _print_attention(found: Attention, show_rows: bool) -> None:
         typer.echo(f"  {repeat.where}: {repeat.reason} (first: {repeat.first})")
 
 
+def _save(path: Path, page: str, overwrite: bool) -> None:
+    try:
+        with path.open("wb" if overwrite else "xb") as handle:
+            handle.write(page.encode("utf-8"))
+    except FileExistsError:
+        typer.echo(f"error: {path} exists; use --overwrite to replace it", err=True)
+        raise typer.Exit(EXIT_ERROR) from None
+    except OSError as error:
+        typer.echo(f"error: cannot write {path}: {error.strerror}", err=True)
+        raise typer.Exit(EXIT_ERROR) from None
+
+
 @app.command(name="report")
 def report_command(
     submission_id: int,
     firm: Firm,
     rows: Annotated[bool, typer.Option(help="List the rows behind every count.")] = False,
+    out: Annotated[
+        Path | None, typer.Option(help="Save the whole report as an HTML page instead.")
+    ] = None,
+    overwrite: Annotated[bool, typer.Option(help="Replace the --out file if it exists.")] = False,
 ) -> None:
     """Account for every row of a standardized submission, and say what needs attention."""
 
     def run(engine: Engine) -> None:
-        _print_row_report(report_rows(engine, firm, submission_id), rows)
-        _print_attention(report_attention(engine, firm, submission_id), rows)
+        accounted = report_rows(engine, firm, submission_id)
+        attention = report_attention(engine, firm, submission_id)
+        if out is None:
+            _print_row_report(accounted, rows)
+            _print_attention(attention, rows)
+            return
+        _save(out, render(accounted, attention), overwrite)
+        typer.echo(f"report written to {out}")
 
     _with_schema(run)
