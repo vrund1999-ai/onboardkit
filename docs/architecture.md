@@ -1,6 +1,6 @@
 # Architecture
 
-How the dataset generator is put together. This describes what exists today (milestone M0); the [roadmap](../ROADMAP.md) covers what is planned.
+How the dataset generator is put together, and where the product code sits beside it. This describes what exists today (milestones M0 and M1); the [roadmap](../ROADMAP.md) covers what is planned.
 
 ## Pipeline
 
