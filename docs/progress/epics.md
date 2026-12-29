@@ -20,7 +20,7 @@ Stories: [M0 story progress](stories/m0.md). Epic definitions: [M0 epics](../epi
 
 ## M1: Ingestion and a single clean data model
 
-Stories: [M1 story progress](stories/m1.md). Epic definitions: [M1 epics](../epics/m1-ingestion-epics.md). Stories are written per epic when work on it is about to start; E16 shows `0 / 0` until then.
+Stories: [M1 story progress](stories/m1.md). Epic definitions: [M1 epics](../epics/m1-ingestion-epics.md). Stories are written per epic when work on it is about to start.
 
 | Epic | Title | Stories done | Status | Notes |
 |---|---|---|---|---|
@@ -32,7 +32,7 @@ Stories: [M1 story progress](stories/m1.md). Epic definitions: [M1 epics](../epi
 | [E13](../epics/m1-ingestion-epics.md#e13-lineage) | Lineage | 3 / 3 | Done | Stories written |
 | [E14](../epics/m1-ingestion-epics.md#e14-separate-firms) | Separate firms | 3 / 3 | Done | Stories written |
 | [E15](../epics/m1-ingestion-epics.md#e15-intake-quality-report) | Intake quality report | 3 / 3 | Done | Stories written |
-| [E16](../epics/m1-ingestion-epics.md#e16-measured-against-the-answer-key) | Measured against the answer key | 0 / 0 | Not started | Stories not written yet |
+| [E16](../epics/m1-ingestion-epics.md#e16-measured-against-the-answer-key) | Measured against the answer key | 0 / 3 | Not started | Stories written |
 
 ## M2 to M6
 

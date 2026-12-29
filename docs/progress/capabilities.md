@@ -9,7 +9,7 @@ Status of every capability in the [roadmap](../../ROADMAP.md), rolled up into mi
 | Milestone | Title | Capabilities done | Status | Breakdown |
 |---|---|---|---|---|
 | M0 | Foundation and realistic test data | 6 / 6 | Done | Epics and stories defined |
-| M1 | Ingestion and a single clean data model | 7 / 7 | In progress | Stories written for E8 to E15. E16, which measures the milestone and delivers no capability of its own, has not started |
+| M1 | Ingestion and a single clean data model | 7 / 7 | In progress | Stories written for E8 to E16. E16, which measures the milestone and delivers no capability of its own, has not started |
 | M2 | AI-assisted mapping and entity matching | 0 / 8 | Not started | Not broken down yet |
 | M3 | Human review and audit trail | 0 / 9 | Not started | Not broken down yet |
 | M4 | Reconciliation and exceptions | 0 / 8 | Not started | Not broken down yet |
