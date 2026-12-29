@@ -1,0 +1,23 @@
+# Each rule's verdict and confidence (E20-S2). The conditions are in rules.py. Confidence only
+# ranks candidates until E24 measures how often each rule is right.
+person:
+  strong_conflict: {verdict: different, confidence: 0.99}
+  name_and_identifier: {verdict: match, confidence: 0.98}
+  name_and_address: {verdict: match, confidence: 0.95}
+  name_and_household: {verdict: match, confidence: 0.9}
+  swapped_name_and_fact: {verdict: match, confidence: 0.85}
+  name_alone: {verdict: uncertain, confidence: 0.6}
+  near_name_and_fact: {verdict: uncertain, confidence: 0.7}
+  initial_and_fact: {verdict: uncertain, confidence: 0.55}
+  near_name_alone: {verdict: uncertain, confidence: 0.35}
+  other_first_name_and_fact: {verdict: uncertain, confidence: 0.3}
+  nothing_in_favor: {verdict: different, confidence: 0.8}
+household:
+  same_key: {verdict: match, confidence: 1.0}
+  account_and_member: {verdict: match, confidence: 0.98}
+  account: {verdict: match, confidence: 0.9}
+  member_and_name: {verdict: match, confidence: 0.9}
+  name_and_address: {verdict: match, confidence: 0.85}
+  member_or_address: {verdict: uncertain, confidence: 0.5}
+  name_alone: {verdict: uncertain, confidence: 0.3}
+  nothing_in_favor: {verdict: different, confidence: 0.8}
