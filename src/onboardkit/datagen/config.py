@@ -13,7 +13,7 @@ import math
 from collections.abc import Iterable, Mapping
 from datetime import date
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, RootModel, field_validator, model_validator
@@ -163,6 +163,12 @@ class BookOfBusinessConfig(_Frozen):
     round_to: float = Field(default=100.0, gt=0.0)
 
 
+class UnfamiliarConfig(_Frozen):
+    """Headers and a column order the product has not seen (E17-S1)."""
+
+    level: Literal["believable", "unclear"]
+
+
 class DatasetConfig(_Frozen):
     preset: str | None = None  # informational: resolved before use, excluded from the hash
     size: SizeConfig
@@ -172,6 +178,7 @@ class DatasetConfig(_Frozen):
     coverage: CoverageConfig
     book_of_business: BookOfBusinessConfig = Field(default_factory=BookOfBusinessConfig)
     mess: MessConfig
+    unfamiliar: UnfamiliarConfig | None = None  # left out when not set
 
     @model_validator(mode="after")
     def _known_profile(self) -> DatasetConfig:
@@ -264,13 +271,23 @@ def _normalize(value: Any) -> Any:
     return value
 
 
+def config_data(config: DatasetConfig) -> dict[str, Any]:
+    """The configuration as plain data. An unset ``unfamiliar`` is left out, so configurations
+    from before it existed keep their manifest and their hash."""
+    data = config.model_dump(mode="json")
+    if config.unfamiliar is None:
+        del data["unfamiliar"]
+    return data
+
+
 def canonical_json(config: DatasetConfig) -> str:
     """Stable text form: sorted keys, no whitespace, floats rounded to 6 places.
 
     The ``preset`` label is excluded: it is informational, and two configs with identical
     settings describe the same data whatever they are called.
     """
-    data = config.model_dump(mode="json", exclude={"preset"})
+    data = config_data(config)
+    del data["preset"]
     return json.dumps(_normalize(data), sort_keys=True, separators=(",", ":"))
 
 

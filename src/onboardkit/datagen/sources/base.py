@@ -6,6 +6,7 @@ projection from the truth, and the framework handles formatting, writing, and lo
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -150,6 +151,15 @@ class SourceProfile(_Frozen):
             if table.name == name:
                 return table
         raise KeyError(f"no table {name!r} in profile {self.source!r}")
+
+
+# Changes a source's layout before it is used (see ``datagen/unfamiliar.py``).
+Restyle = Callable[[SourceProfile], SourceProfile]
+
+
+def as_written(profile: SourceProfile) -> SourceProfile:
+    """The layout the source normally writes."""
+    return profile
 
 
 @lru_cache(maxsize=1)

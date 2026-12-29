@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from onboardkit.datagen import GENERATOR_VERSION
-from onboardkit.datagen.config import config_hash, resolve_config
+from onboardkit.datagen.config import config_data, config_hash, resolve_config
 from onboardkit.datagen.manifest import (
     MANIFEST_VERSION,
     Problem,
@@ -51,7 +51,7 @@ def test_manifest_has_every_field(fresh: DatasetResult) -> None:
     assert manifest["dataset_id"] == fresh.dataset_id
     assert manifest["generator_version"] == GENERATOR_VERSION
     assert manifest["config_hash"] == config_hash(fresh.config)
-    assert manifest["config"] == fresh.config.model_dump(mode="json")
+    assert manifest["config"] == config_data(fresh.config)
     assert manifest["counts"] == fresh.counts
     assert fresh.dataset_id.endswith(str(manifest["config_hash"])[:8])
 

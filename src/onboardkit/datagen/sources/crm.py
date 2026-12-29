@@ -12,11 +12,13 @@ from pathlib import Path
 from onboardkit.datagen.rng import derive_rng
 from onboardkit.datagen.sources.base import (
     ColumnSpec,
+    Restyle,
     SourceProfile,
     SourceRow,
     TableSpec,
     TruthRefs,
     WriteResult,
+    as_written,
 )
 from onboardkit.datagen.sources.writers import write_csv_tables
 from onboardkit.datagen.truth.model import TruthFirm
@@ -105,8 +107,8 @@ class CrmIdMaps:
 class CrmExporter:
     """Projects the truth into the CRM's two tables and writes them."""
 
-    def __init__(self) -> None:
-        self.profile = build_profile()
+    def __init__(self, restyle: Restyle = as_written) -> None:
+        self.profile = restyle(build_profile())
         self.id_maps = CrmIdMaps()
 
     def project(self, firm: TruthFirm) -> list[SourceRow]:
