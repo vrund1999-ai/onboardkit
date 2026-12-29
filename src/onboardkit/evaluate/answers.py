@@ -1,0 +1,97 @@
+"""The parts of a dataset's answer key that the checks need."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from collections import defaultdict
+from dataclasses import dataclass
+from pathlib import Path
+
+from onboardkit.datagen.answer_keys.writer import read_table
+from onboardkit.ingest.files import SubmissionError
+
+# The kind of thing each identifying column of an export names.
+KEY_KINDS = {
+    "contact_id": "client",
+    "household_id": "household",
+    "account_number": "account",
+    "Acct #": "account",
+    "AcctNo": "account",
+    "Symbol": "security",
+}
+ARCHIVE_TABLE = "archive"  # rows the pipeline is meant to ignore
+STALE = "stale:"  # an account a source lists that the firm no longer holds there
+
+Place = tuple[str, str, int]  # file, sheet (empty for a CSV file), row number
+
+
+@dataclass(frozen=True)
+class Row:
+    """One exported row, and the true things it stands for by kind."""
+
+    source: str
+    archived: bool
+    stands_for: dict[str, frozenset[str]]
+
+
+@dataclass(frozen=True)
+class AnswerKey:
+    exports: dict[str, str]  # path under exports/ to sha256
+    rows: dict[Place, Row]
+    keys: dict[tuple[str, str, str], frozenset[str]]  # source, kind, key as written
+    owners: dict[str, frozenset[str]]  # account to the people who own it
+
+
+def _digest(path: Path) -> str:
+    with path.open("rb") as handle:
+        return hashlib.file_digest(handle, "sha256").hexdigest()
+
+
+def _keys_of(record: dict[str, str]) -> list[tuple[str, str]]:
+    """The kind and text of each identifying cell of a provenance record."""
+    pairs = []
+    for part in record["source_keys"].split("|"):
+        column, _, text = part.partition("=")
+        if column in KEY_KINDS:
+            pairs.append((KEY_KINDS[column], text.strip()))
+    return pairs
+
+
+def read_answer_key(dataset: Path) -> AnswerKey:
+    """Read ``truth/`` and checksum ``exports/`` of one generated dataset."""
+    truth, exports = dataset / "truth", dataset / "exports"
+    if not (truth / "provenance.csv").is_file() or not exports.is_dir():
+        raise SubmissionError(f"{dataset} is not a generated dataset with exports/ and truth/")
+    firm = json.loads((truth / "firm.json").read_text(encoding="utf-8"))
+    account_of = {h["holding_id"]: h["account_id"] for h in firm["holdings"]}
+    owners = {a["account_id"]: frozenset(a["owner_ids"]) for a in firm["accounts"]}
+
+    rows: dict[Place, Row] = {}
+    keys: defaultdict[tuple[str, str, str], set[str]] = defaultdict(set)
+    for record in read_table(truth / "provenance.csv"):
+        named = _keys_of(record)
+        account = record["account_id"] or account_of.get(record["holding_id"], "")
+        if not account:
+            account = next((STALE + text for kind, text in named if kind == "account"), "")
+        things = {
+            "client": record["person_ids"].split("|"),
+            "household": [record["household_id"]],
+            "account": [account],
+            "security": [record["security_id"]],
+        }
+        row = Row(
+            record["source"],
+            record["table"] == ARCHIVE_TABLE,
+            {kind: frozenset(filter(None, found)) for kind, found in things.items()},
+        )
+        rows[record["file"], record["sheet"], int(record["row_number"])] = row
+        for kind, text in named:
+            # A linked account row names one person; a custodian row can stand for two.
+            keys[record["source"], kind, text] |= row.stands_for[kind]
+    return AnswerKey(
+        {p.relative_to(exports).as_posix(): _digest(p) for p in exports.rglob("*") if p.is_file()},
+        rows,
+        {key: frozenset(found) for key, found in keys.items()},
+        owners,
+    )

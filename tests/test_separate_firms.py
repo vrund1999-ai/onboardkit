@@ -164,6 +164,7 @@ def everything_shown(
     commands += [("submissions", "show", str(number)) for number in mine]
     commands.append(("ingest", str(exports)))  # already submitted: only reports
     commands.append(("report", str(mine[-1]), "--rows"))
+    commands.append(("score", str(mine[-1]), str(exports.parent)))
     for kind, wanted in asked.items():
         commands += [("trace", "value", kind, key) for key in wanted]
     for file, sheet, row in rows_to_trace(url, firm, mine[-1]):
@@ -171,9 +172,12 @@ def everything_shown(
         commands.append(("trace", "row", file, str(row), *extra))
     shown = {}
     for command in commands:
-        parts = [part for part in command if part != str(exports)]
-        for at in (2, 1):  # where "submissions show" and "report" take a submission number
-            if parts[0] == ("report" if at == 1 else "submissions") and len(parts) > at:
+        parts = [part for part in command if part not in (str(exports), str(exports.parent))]
+        for at in (2, 1):  # where "submissions show", "report" and "score" take a submission number
+            if (
+                parts[0] in (("report", "score") if at == 1 else ("submissions",))
+                and len(parts) > at
+            ):
                 parts[at] = f"#{mine.index(int(parts[at])) + 1}"
         label = " ".join(parts)
         shown[label] = numbered(url, firm, cli(*command, "--firm", firm))
@@ -238,6 +242,7 @@ def test_nothing_of_one_firm_reaches_the_other(url: str, tmp_path: Path) -> None
         ("submissions", "show", theirs),
         ("standardize", theirs),
         ("report", theirs),
+        ("score", theirs, str(exports[FIRST].parent)),
         ("trace", "row", contacts_file, "2", "--submission", theirs),
         ("trace", "value", "account", own_only),
     ):
