@@ -6,7 +6,7 @@ from pathlib import Path
 import onboardkit
 
 PACKAGE = Path(onboardkit.__file__).parent
-PIPELINE = ("assist", "db", "ingest", "lineage", "model", "report", "standardize")
+PIPELINE = ("assist", "db", "ingest", "lineage", "matching", "model", "report", "standardize")
 FORBIDDEN = {"evaluate", "answer_keys", "datagen"}
 
 
