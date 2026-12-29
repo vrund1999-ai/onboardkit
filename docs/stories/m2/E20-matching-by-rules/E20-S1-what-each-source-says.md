@@ -27,6 +27,10 @@ The model holds only what exact keys gave: clients and households come from the 
 
 - `matching/mentions.py` reads `source_record.standardized` and returns typed mentions. It stores nothing.
 - A mention is identified by source record id and slot (`owner 1`), which survive a rebuild of the model.
+- A CRM account link row names nobody, so it is not a mention of its own: it adds its account to the contact's mention, which records the row.
+- A link row whose contact is not in the CRM contacts is kept as a mention with no name.
+- The address and tax id of an account with two owners are on both mentions, marked as shared.
+- Splitting household texts is in `matching/households.py`.
 - A household text that does not split cleanly is kept whole and marked as such.
 - Account numbers are already put in one form by M1, so equal numbers are one account.
 
