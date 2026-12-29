@@ -180,7 +180,7 @@ To see that every row of a submission is accounted for:
 uv run onboardkit report 1 --firm "Lantern Ridge Wealth Partners"
 ```
 
-Each file shows how many rows were read and how many of them were used, not fully used (with the reason), added nothing new, or are not data (headers, blank lines and so on). `--rows` lists the row numbers. The report is about the submission the model was last built from.
+Each file shows how many rows were read and how many of them were used, not fully used (with the reason), added nothing new, or are not data (headers, blank lines and so on). The report then lists what needs a person: flagged values, required facts the model lacks, and keys a source uses twice. `--rows` lists the rows behind every count. The report is about the submission the model was last built from.
 
 ## Troubleshooting
 

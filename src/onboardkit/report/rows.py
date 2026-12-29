@@ -87,9 +87,7 @@ def by_source(files: Iterable[FileAccount]) -> tuple[tuple[str | None, int, Coun
 def report_rows(engine: Engine, firm: str, submission_id: int) -> RowReport:
     """Every row of the submission the firm's model was built from, and what came of it."""
     with engine.connect() as connection:
-        firm_id = firm_and_submission(connection, firm, submission_id)
-        name = connection.execute(select(t.firm.c.name).where(t.firm.c.id == firm_id)).scalar_one()
-        _require_model_of(connection, firm_id, submission_id)
+        firm_id, name = model_firm(connection, firm, submission_id)
         with_facts = rows_with_facts(connection, firm_id, submission_id)
         f, r, s = t.submission_file.c, t.source_record.c, t.source_system.c
         files = connection.execute(
@@ -125,6 +123,14 @@ def report_rows(engine: Engine, firm: str, submission_id: int) -> RowReport:
                 FileAccount(file.path, file.kind, file.outcome, file.detail, tuple(rows))
             )
     return RowReport(submission_id, name, tuple(accounts))
+
+
+def model_firm(connection: Connection, firm: str, submission_id: int) -> tuple[int, str]:
+    """The firm's id and name, after checking the model was built from the submission."""
+    firm_id = firm_and_submission(connection, firm, submission_id)
+    name = connection.execute(select(t.firm.c.name).where(t.firm.c.id == firm_id)).scalar_one()
+    _require_model_of(connection, firm_id, submission_id)
+    return firm_id, name
 
 
 def _require_model_of(connection: Connection, firm_id: int, submission_id: int) -> None:

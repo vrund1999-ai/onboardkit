@@ -2,7 +2,7 @@
 
 Status of every capability in the [roadmap](../../ROADMAP.md), rolled up into milestones. A capability's status is derived from the epics that deliver it. See [how tracking works](README.md).
 
-**Last updated:** 2026-12-28
+**Last updated:** 2026-12-29
 
 ## Milestones
 
@@ -41,7 +41,7 @@ Status of every capability in the [roadmap](../../ROADMAP.md), rolled up into mi
 | Standardize formats | [E12](../epics/m1-ingestion-epics.md#e12-standardized-values) | Done | E12 done |
 | Preserve lineage | [E13](../epics/m1-ingestion-epics.md#e13-lineage) | Done |  |
 | Keep each firm's data separate | [E14](../epics/m1-ingestion-epics.md#e14-separate-firms) | Done | E14 done |
-| Report on data quality at intake | [E15](../epics/m1-ingestion-epics.md#e15-intake-quality-report) | In progress | E15-S1 done |
+| Report on data quality at intake | [E15](../epics/m1-ingestion-epics.md#e15-intake-quality-report) | In progress | E15-S1 and S2 done |
 
 ## M2: AI-assisted mapping and entity matching
 

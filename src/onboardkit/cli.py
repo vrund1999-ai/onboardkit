@@ -24,9 +24,10 @@ from onboardkit.ingest.submit import (
     show_submission,
     submit,
 )
-from onboardkit.lineage.rows import RowTrace, trace_row
+from onboardkit.lineage.rows import RowTrace, place, trace_row
 from onboardkit.lineage.values import KINDS, Trace, trace_value
 from onboardkit.model.tables import ROW_ROLES
+from onboardkit.report.attention import MEANINGS, Attention, report_attention
 from onboardkit.report.rows import Row, RowReport, by_source, counts, report_rows
 from onboardkit.standardize.apply import Outcome, standardize
 from onboardkit.standardize.contact import Address
@@ -322,6 +323,8 @@ def _print_row(row: RowTrace) -> None:
             typer.echo(f"  {became.entity}: {'; '.join(parts)}")
     if row.reason:
         typer.echo(f"not fully used: {row.reason}")
+    if row.repeats:
+        typer.echo(f"first seen: {row.repeats}")
 
 
 @trace_app.command("row")
@@ -383,15 +386,49 @@ def _print_row_report(report: RowReport, show_rows: bool) -> None:
         )
 
 
+def _print_attention(found: Attention, show_rows: bool) -> None:
+    typer.echo("values standardized (changed from how they were written)")
+    files: dict[str, list[str]] = {}
+    for item in found.changed:
+        files.setdefault(item.file, []).append(f"{item.column} {item.count}")
+    for path, columns in files.items():
+        typer.echo(f"  {path}: {', '.join(columns)}")
+
+    typer.echo(f"flagged values: {len(found.flagged)}")
+    for flag, n in found.flag_counts:
+        typer.echo(f"  {n:>6}  {flag}: {MEANINGS.get(flag, flag)}")
+    if show_rows:
+        for value in found.flagged:
+            where = place(value.file, value.sheet, value.row_number)
+            flags = ", ".join(value.flags)
+            typer.echo(f"      {where}, {value.column}: {value.original!r} ({flags})")
+
+    typer.echo(f"missing required facts: {len(found.missing)}")
+    lacking = Counter((m.entity, m.fact) for m in found.missing)
+    for (entity, fact), n in sorted(lacking.items()):
+        typer.echo(f"  {n:>6}  {entity} without {fact.replace('_', ' ')}")
+    if show_rows:
+        for m in found.missing:
+            source = f"  (from {m.where})" if m.where else ""
+            typer.echo(f"      {m.thing}: no {m.fact.replace('_', ' ')}{source}")
+
+    disagreeing = [r for r in found.repeats if not r.copy]
+    copies = [r for r in found.repeats if r.copy]
+    typer.echo(f"repeated keys: {len(disagreeing)} disagreeing, {len(copies)} adding nothing")
+    for repeat in [*disagreeing, *(copies if show_rows else [])]:
+        typer.echo(f"  {repeat.where}: {repeat.reason} (first: {repeat.first})")
+
+
 @app.command(name="report")
 def report_command(
     submission_id: int,
     firm: Firm,
-    rows: Annotated[bool, typer.Option(help="List the row numbers behind every count.")] = False,
+    rows: Annotated[bool, typer.Option(help="List the rows behind every count.")] = False,
 ) -> None:
-    """Account for every row of every file of a standardized submission."""
+    """Account for every row of a standardized submission, and say what needs attention."""
 
     def run(engine: Engine) -> None:
         _print_row_report(report_rows(engine, firm, submission_id), rows)
+        _print_attention(report_attention(engine, firm, submission_id), rows)
 
     _with_schema(run)

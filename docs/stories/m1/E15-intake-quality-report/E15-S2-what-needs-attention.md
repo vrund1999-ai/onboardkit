@@ -25,11 +25,11 @@ A repeated contact id is not. A second CRM contacts row with the same id and dif
 
 ## Technical design
 
-The build records a repeated key as the row's reason, naming what differs, so `trace row` and the report agree. The first row still wins; nothing is merged or changed. The required facts are listed only in the data model page today; this story adds them to `model/entities.py`, with a test that the two agree.
+The build records a repeated key as the row's reason, naming what differs, and links the row to the first one (`source_record.repeat_of_id`, with a migration), so `trace row` and the report agree. The first row still wins: a later row that disagrees gives the model nothing, and one that only fills in what the first left empty is used as before. Flagged values and missing facts are counted by default and listed with `--rows`; disagreements are always listed. The required facts are listed only in the data model page today; this story adds them to `model/entities.py`, with a test that the two agree.
 
 ## Files to create or change
 
-`standardize/build.py`, `model/entities.py`, `report/`, `cli.py`, tests, `docs/data-model.md`.
+`standardize/build.py`, `model/`, a migration, `lineage/`, `report/`, `cli.py`, tests, `docs/data-model.md`.
 
 ## Acceptance criteria
 

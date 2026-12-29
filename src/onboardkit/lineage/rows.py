@@ -55,6 +55,7 @@ class RowTrace:
     values: tuple[Clean, ...]
     became: tuple[Became, ...]
     reason: str | None  # why it was not fully used, or gave no fact
+    repeats: str | None = None  # the row this one repeats, such as "crm/crm_contacts.csv row 2"
 
 
 def trace_row(
@@ -104,7 +105,21 @@ def trace_row(
             ),
             became,
             _reason(connection, firm_id, submission, record, became),
+            _repeats(connection, firm_id, record.repeat_of_id),
         )
+
+
+def _repeats(connection: Connection, firm_id: int, record_id: int | None) -> str | None:
+    if record_id is None:
+        return None
+    r = t.source_record.c
+    query = select(r.file, r.sheet, r.row_number).where(r.firm_id == firm_id, r.id == record_id)
+    return place(*connection.execute(query).one())
+
+
+def place(file: str, sheet: str | None, row_number: int) -> str:
+    """Where a row is, for a person."""
+    return f"{file}{f' [{sheet}]' if sheet else ''} row {row_number}"
 
 
 def _listed(sheets: list[str]) -> str:

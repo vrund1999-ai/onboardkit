@@ -241,10 +241,13 @@ source_record = Table(
     Column("standardized", JSONB(none_as_null=True)),
     # Why the last build could not use all of the row (E13-S3).
     Column("unused_reason", Text),
+    # The first row with the same key, for a row left out as its repeat (E15-S2).
+    Column("repeat_of_id", BigInteger),
     CheckConstraint(f"role IN {ROW_ROLES!r}", name="role"),
     _referable(),
     _reference("source_system_id", "source_system"),
     _reference("submission_file_id", "submission_file"),
+    _reference("repeat_of_id", "source_record"),
     Index(None, "firm_id", "submission_file_id"),
 )
 
