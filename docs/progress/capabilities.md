@@ -10,7 +10,7 @@ Status of every capability in the [roadmap](../../ROADMAP.md), rolled up into mi
 |---|---|---|---|---|
 | M0 | Foundation and realistic test data | 6 / 6 | Done | Epics and stories defined |
 | M1 | Ingestion and a single clean data model | 7 / 7 | Done | Epics and stories defined. Measured against the answer key (E16): see [scores](../scores.md) |
-| M2 | AI-assisted mapping and entity matching | 0 / 8 | Not started | Not broken down yet |
+| M2 | AI-assisted mapping and entity matching | 0 / 8 | Not started | Epics defined; stories not written yet |
 | M3 | Human review and audit trail | 0 / 9 | Not started | Not broken down yet |
 | M4 | Reconciliation and exceptions | 0 / 8 | Not started | Not broken down yet |
 | M5 | Client-ready reporting | 0 / 8 | Not started | Not broken down yet |
@@ -49,14 +49,14 @@ Status of every capability in the [roadmap](../../ROADMAP.md), rolled up into mi
 
 | Capability | Delivered by | Status | Notes |
 |---|---|---|---|
-| Propose a mapping from each source column to the common model | Not broken down yet | Not started |  |
-| Propose likely matches between records | Not broken down yet | Not started |  |
-| Separate confident from uncertain suggestions | Not broken down yet | Not started |  |
-| Never silently merge uncertain records | Not broken down yet | Not started |  |
-| Reuse what has been learned | Not broken down yet | Not started |  |
-| Keep numeric work out of the model | Not broken down yet | Not started |  |
-| Measure suggestion quality | Not broken down yet | Not started |  |
-| Degrade gracefully | Not broken down yet | Not started |  |
+| Propose a mapping from each source column to the common model | [E17](../epics/m2-mapping-and-matching-epics.md#e17-unfamiliar-files-in-the-test-data), [E19](../epics/m2-mapping-and-matching-epics.md#e19-column-mapping-suggestions) | Not started |  |
+| Propose likely matches between records | [E20](../epics/m2-mapping-and-matching-epics.md#e20-matching-by-rules), [E21](../epics/m2-mapping-and-matching-epics.md#e21-judgment-for-uncertain-matches) | Not started |  |
+| Separate confident from uncertain suggestions | [E22](../epics/m2-mapping-and-matching-epics.md#e22-confidence-approval-and-applying) | Not started |  |
+| Never silently merge uncertain records | [E22](../epics/m2-mapping-and-matching-epics.md#e22-confidence-approval-and-applying) | Not started |  |
+| Reuse what has been learned | [E23](../epics/m2-mapping-and-matching-epics.md#e23-remembering-confirmed-mappings) | Not started |  |
+| Keep numeric work out of the model | [E18](../epics/m2-mapping-and-matching-epics.md#e18-a-safe-way-to-ask-the-ai-service), [E20](../epics/m2-mapping-and-matching-epics.md#e20-matching-by-rules) | Not started |  |
+| Measure suggestion quality | [E24](../epics/m2-mapping-and-matching-epics.md#e24-measuring-suggestion-quality) | Not started |  |
+| Degrade gracefully | [E18](../epics/m2-mapping-and-matching-epics.md#e18-a-safe-way-to-ask-the-ai-service), [E22](../epics/m2-mapping-and-matching-epics.md#e22-confidence-approval-and-applying) | Not started |  |
 
 ## M3: Human review and audit trail
 

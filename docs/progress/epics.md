@@ -34,6 +34,21 @@ Stories: [M1 story progress](stories/m1.md). Epic definitions: [M1 epics](../epi
 | [E15](../epics/m1-ingestion-epics.md#e15-intake-quality-report) | Intake quality report | 3 / 3 | Done | Stories written |
 | [E16](../epics/m1-ingestion-epics.md#e16-measured-against-the-answer-key) | Measured against the answer key | 3 / 3 | Done | Stories written |
 
-## M2 to M6
+## M2: AI-assisted mapping and entity matching
+
+Stories: [M2 story progress](stories/m2.md). Epic definitions: [M2 epics](../epics/m2-mapping-and-matching-epics.md). Stories are written per epic when work on it is about to start.
+
+| Epic | Title | Stories done | Status | Notes |
+|---|---|---|---|---|
+| [E17](../epics/m2-mapping-and-matching-epics.md#e17-unfamiliar-files-in-the-test-data) | Unfamiliar files in the test data | 0 / 0 | Not started | Stories not written yet |
+| [E18](../epics/m2-mapping-and-matching-epics.md#e18-a-safe-way-to-ask-the-ai-service) | A safe way to ask the AI service | 0 / 0 | Not started | Stories not written yet |
+| [E19](../epics/m2-mapping-and-matching-epics.md#e19-column-mapping-suggestions) | Column mapping suggestions | 0 / 0 | Not started | Stories not written yet |
+| [E20](../epics/m2-mapping-and-matching-epics.md#e20-matching-by-rules) | Matching by rules | 0 / 0 | Not started | Stories not written yet |
+| [E21](../epics/m2-mapping-and-matching-epics.md#e21-judgment-for-uncertain-matches) | Judgment for uncertain matches | 0 / 0 | Not started | Stories not written yet |
+| [E22](../epics/m2-mapping-and-matching-epics.md#e22-confidence-approval-and-applying) | Confidence, approval and applying | 0 / 0 | Not started | Stories not written yet |
+| [E23](../epics/m2-mapping-and-matching-epics.md#e23-remembering-confirmed-mappings) | Remembering confirmed mappings | 0 / 0 | Not started | Stories not written yet |
+| [E24](../epics/m2-mapping-and-matching-epics.md#e24-measuring-suggestion-quality) | Measuring suggestion quality | 0 / 0 | Not started | Stories not written yet |
+
+## M3 to M6
 
 Epics have not been defined yet. Add a section here, a `docs/epics/mN-*.md` file, and a `stories/mN.md` progress file when a milestone is broken down.
