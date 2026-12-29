@@ -54,9 +54,9 @@ Status of every capability in the [roadmap](../../ROADMAP.md), rolled up into mi
 | Separate confident from uncertain suggestions | [E22](../epics/m2-mapping-and-matching-epics.md#e22-confidence-approval-and-applying) | Not started |  |
 | Never silently merge uncertain records | [E22](../epics/m2-mapping-and-matching-epics.md#e22-confidence-approval-and-applying) | Not started |  |
 | Reuse what has been learned | [E23](../epics/m2-mapping-and-matching-epics.md#e23-remembering-confirmed-mappings) | Not started |  |
-| Keep numeric work out of the model | [E18](../epics/m2-mapping-and-matching-epics.md#e18-a-safe-way-to-ask-the-ai-service), [E20](../epics/m2-mapping-and-matching-epics.md#e20-matching-by-rules) | Not started |  |
+| Keep numeric work out of the model | [E18](../epics/m2-mapping-and-matching-epics.md#e18-a-safe-way-to-ask-the-ai-service), [E20](../epics/m2-mapping-and-matching-epics.md#e20-matching-by-rules) | In progress |  |
 | Measure suggestion quality | [E24](../epics/m2-mapping-and-matching-epics.md#e24-measuring-suggestion-quality) | Not started |  |
-| Degrade gracefully | [E18](../epics/m2-mapping-and-matching-epics.md#e18-a-safe-way-to-ask-the-ai-service), [E22](../epics/m2-mapping-and-matching-epics.md#e22-confidence-approval-and-applying) | Not started |  |
+| Degrade gracefully | [E18](../epics/m2-mapping-and-matching-epics.md#e18-a-safe-way-to-ask-the-ai-service), [E22](../epics/m2-mapping-and-matching-epics.md#e22-confidence-approval-and-applying) | In progress |  |
 
 ## M3: Human review and audit trail
 

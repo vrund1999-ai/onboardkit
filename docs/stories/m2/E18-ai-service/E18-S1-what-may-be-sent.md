@@ -26,7 +26,7 @@ The [decision](../../../epics/m2-mapping-and-matching-epics.md#decisions): heade
 
 ## Technical design
 
-- Payloads are typed (`ColumnSamples`, `MatchEvidence`), not free dictionaries; the client accepts only these types.
+- Payloads are typed (`ColumnSamples`, `MatchPayload`), not free dictionaries; the client accepts only these types.
 - Masking all digits is stricter than the decision requires. It keeps the format (`99/99/9999`, `AA999999`), which is what a column's meaning shows itself by.
 - Names, emails and street names in samples are sent as they are. The data is synthetic; `docs/ai-service.md` says so.
 
