@@ -35,6 +35,7 @@ Everything in the generator is under `src/onboardkit/datagen/`. The product code
 | `pipeline.py` | Runs the stages in order and publishes the dataset atomically |
 | `rng.py` | Named, stable random streams |
 | `standard.py` | The two standard datasets, `sample` and `demo`, and their checksums |
+| `unfamiliar.py` | Renames and reorders columns so that intake does not recognize them; the headers are in `unfamiliar.yaml` |
 
 ## Product module map
 
