@@ -38,7 +38,7 @@ This creates a `.venv` folder with Python 3.12 and every dependency at the locke
 
 ## Start the database (optional)
 
-Needed only for the database tests and the product pipeline being built in M1. Install [Docker](https://docs.docker.com/get-docker/) with Compose, then from the repository root:
+Needed for the product commands (`onboardkit`) and the database tests; the generator works without it. Install [Docker](https://docs.docker.com/get-docker/) with Compose, then from the repository root:
 
 ```bash
 docker compose up -d db
