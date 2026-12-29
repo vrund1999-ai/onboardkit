@@ -16,6 +16,7 @@ from onboardkit.db import migrate
 from onboardkit.db.engine import make_engine
 from onboardkit.db.settings import DATABASE_URL_VARIABLE, database_url, safe_url
 from onboardkit.evaluate.check import RowsAndLineage, check_rows_and_lineage
+from onboardkit.evaluate.values import OUTCOMES, Values, score_values
 from onboardkit.ingest.files import SubmissionError
 from onboardkit.ingest.read import FALLBACK_ENCODING
 from onboardkit.ingest.submit import (
@@ -458,6 +459,24 @@ def _print_check(found: RowsAndLineage) -> None:
         typer.echo(f"  {line}")
 
 
+def _print_values(values: Values) -> None:
+    totals = values.totals
+    listed = ", ".join(f"{totals[name]} {name}" for name in OUTCOMES)
+    typer.echo(f"values: {totals.total()} scored: {listed}")
+    if values.without_truth:
+        typer.echo(f"  {values.without_truth} not scored: the truth holds nothing to compare with")
+    typer.echo(f"by column ({' / '.join(OUTCOMES)})")
+    for column in values.columns:
+        counted = " / ".join(str(column.outcomes[name]) for name in OUTCOMES)
+        typer.echo(f"  {column.source}  {column.file}, {column.column}: {counted}")
+    typer.echo(f"wrong values: {len(values.wrong)}")
+    for item in values.wrong:
+        expected = " or ".join(_shown(v) for v in item.expected) or "nothing"
+        typer.echo(
+            f"  {item.where}: {item.original!r} read as {_shown(item.read)}, expected {expected}"
+        )
+
+
 @app.command(name="score")
 def score_command(
     submission_id: int,
@@ -466,9 +485,10 @@ def score_command(
     ],
     firm: Firm,
 ) -> None:
-    """Check a standardized submission of a synthetic dataset against its answer key."""
+    """Check and score a standardized submission of a synthetic dataset against its answer key."""
 
     def run(engine: Engine) -> None:
         _print_check(check_rows_and_lineage(engine, firm, submission_id, dataset))
+        _print_values(score_values(engine, firm, submission_id, dataset))
 
     _with_schema(run)

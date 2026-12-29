@@ -33,6 +33,12 @@ class Row:
     source: str
     archived: bool
     stands_for: dict[str, frozenset[str]]
+    uid: str
+    people: tuple[str, ...]  # in the order the source lists them
+    household: str
+    account: str  # empty for a stale listing and for a position
+    holding: str
+    stale: bool
 
 
 @dataclass(frozen=True)
@@ -84,6 +90,12 @@ def read_answer_key(dataset: Path) -> AnswerKey:
             record["source"],
             record["table"] == ARCHIVE_TABLE,
             {kind: frozenset(filter(None, found)) for kind, found in things.items()},
+            record["row_uid"],
+            tuple(filter(None, record["person_ids"].split("|"))),
+            record["household_id"],
+            record["account_id"],
+            record["holding_id"],
+            record["origin"] == "stale_extra",
         )
         rows[record["file"], record["sheet"], int(record["row_number"])] = row
         for kind, text in named:

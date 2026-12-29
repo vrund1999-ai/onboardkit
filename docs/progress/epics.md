@@ -32,7 +32,7 @@ Stories: [M1 story progress](stories/m1.md). Epic definitions: [M1 epics](../epi
 | [E13](../epics/m1-ingestion-epics.md#e13-lineage) | Lineage | 3 / 3 | Done | Stories written |
 | [E14](../epics/m1-ingestion-epics.md#e14-separate-firms) | Separate firms | 3 / 3 | Done | Stories written |
 | [E15](../epics/m1-ingestion-epics.md#e15-intake-quality-report) | Intake quality report | 3 / 3 | Done | Stories written |
-| [E16](../epics/m1-ingestion-epics.md#e16-measured-against-the-answer-key) | Measured against the answer key | 1 / 3 | In progress | Stories written |
+| [E16](../epics/m1-ingestion-epics.md#e16-measured-against-the-answer-key) | Measured against the answer key | 2 / 3 | In progress | Stories written |
 
 ## M2 to M6
 
