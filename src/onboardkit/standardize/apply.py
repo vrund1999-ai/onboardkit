@@ -252,4 +252,10 @@ def standardize(
             for f in found
             if f.id in rows
         ]
-        return Outcome(reports, build_model(connection, firm_id, built))
+        model = build_model(connection, firm_id, built)
+        connection.execute(
+            update(t.submission)
+            .where(t.submission.c.firm_id == firm_id)
+            .values(in_model=t.submission.c.id == submission_id)
+        )
+        return Outcome(reports, model)

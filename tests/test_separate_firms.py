@@ -163,6 +163,7 @@ def everything_shown(
     commands: list[Sequence[str]] = [("submissions", "list")]
     commands += [("submissions", "show", str(number)) for number in mine]
     commands.append(("ingest", str(exports)))  # already submitted: only reports
+    commands.append(("report", str(mine[-1]), "--rows"))
     for kind, wanted in asked.items():
         commands += [("trace", "value", kind, key) for key in wanted]
     for file, sheet, row in rows_to_trace(url, firm, mine[-1]):
@@ -170,8 +171,11 @@ def everything_shown(
         commands.append(("trace", "row", file, str(row), *extra))
     shown = {}
     for command in commands:
-        label = numbered(url, firm, "submission " + command[2]) if command[1] == "show" else ""
-        label = label or " ".join(part for part in command if part != str(exports))
+        parts = [part for part in command if part != str(exports)]
+        for at in (2, 1):  # where "submissions show" and "report" take a submission number
+            if parts[0] == ("report" if at == 1 else "submissions") and len(parts) > at:
+                parts[at] = f"#{mine.index(int(parts[at])) + 1}"
+        label = " ".join(parts)
         shown[label] = numbered(url, firm, cli(*command, "--firm", firm))
     return shown
 
@@ -233,6 +237,7 @@ def test_nothing_of_one_firm_reaches_the_other(url: str, tmp_path: Path) -> None
     for command in (
         ("submissions", "show", theirs),
         ("standardize", theirs),
+        ("report", theirs),
         ("trace", "row", contacts_file, "2", "--submission", theirs),
         ("trace", "value", "account", own_only),
     ):

@@ -27,6 +27,7 @@ from onboardkit.ingest.submit import (
 from onboardkit.lineage.rows import RowTrace, trace_row
 from onboardkit.lineage.values import KINDS, Trace, trace_value
 from onboardkit.model.tables import ROW_ROLES
+from onboardkit.report.rows import Row, RowReport, by_source, counts, report_rows
 from onboardkit.standardize.apply import Outcome, standardize
 from onboardkit.standardize.contact import Address
 from onboardkit.standardize.names import Name
@@ -337,5 +338,60 @@ def row_command(
 
     def run(engine: Engine) -> None:
         _print_row(trace_row(engine, firm, file, row_number, sheet, submission))
+
+    _with_schema(run)
+
+
+def _numbers(rows: tuple[Row, ...]) -> str:
+    """Row numbers as ranges, such as "rows 2-9, 12", sheet by sheet."""
+    sheets: dict[str | None, list[list[int]]] = {}
+    for row in rows:
+        ranges = sheets.setdefault(row.sheet, [])
+        if ranges and row.row_number == ranges[-1][1] + 1:
+            ranges[-1][1] = row.row_number
+        else:
+            ranges.append([row.row_number, row.row_number])
+    parts = []
+    for sheet, ranges in sheets.items():
+        listed = ", ".join(str(a) if a == b else f"{a}-{b}" for a, b in ranges)
+        parts.append(f"[{sheet}] rows {listed}" if sheet else f"rows {listed}")
+    return "; ".join(parts)
+
+
+def _print_row_report(report: RowReport, show_rows: bool) -> None:
+    typer.echo(f"submission {report.submission_id} for {report.firm}")
+    for file in report.files:
+        source = f" ({file.source})" if file.source else ""
+        if file.outcome != "loaded":
+            why = f": {file.detail}" if file.detail else ""
+            typer.echo(f"{file.path}{source}: not loaded, {file.outcome}{why}")
+            continue
+        typer.echo(f"{file.path}{source}: {len(file.rows)} rows read")
+        for count in counts(file.rows):
+            why = f": {count.reason}" if count.reason else ""
+            typer.echo(f"  {len(count.rows):>6}  {count.category}{why}")
+            if show_rows:
+                typer.echo(f"          {_numbers(count.rows)}")
+    typer.echo("by source")
+    for name, files, categories in by_source(report.files):
+        noun = "file" if files == 1 else "files"
+        listed = ", ".join(f"{n} {category}" for category, n in sorted(categories.items()))
+        total = sum(categories.values())
+        typer.echo(
+            f"  {name or 'unknown source'}: {files} {noun}, {total} rows read"
+            + (f" ({listed})" if listed else "")
+        )
+
+
+@app.command(name="report")
+def report_command(
+    submission_id: int,
+    firm: Firm,
+    rows: Annotated[bool, typer.Option(help="List the row numbers behind every count.")] = False,
+) -> None:
+    """Account for every row of every file of a standardized submission."""
+
+    def run(engine: Engine) -> None:
+        _print_row_report(report_rows(engine, firm, submission_id), rows)
 
     _with_schema(run)

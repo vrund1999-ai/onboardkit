@@ -33,6 +33,7 @@ from sqlalchemy import (
     Table,
     Text,
     UniqueConstraint,
+    false,
     func,
     literal_column,
     true,
@@ -253,6 +254,8 @@ submission = Table(
     _id(),
     _firm_id(),
     Column("fingerprint", Text, nullable=False),
+    # Whether the firm's model was last built from this submission (E15-S1).
+    Column("in_model", Boolean, nullable=False, server_default=false()),
     _referable(),
     UniqueConstraint("firm_id", "fingerprint"),
 )
