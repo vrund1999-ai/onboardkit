@@ -2,7 +2,7 @@
 
 Implementation-ready stories for the epics in [M1: Ingestion and a single clean data model](../../epics/m1-ingestion-epics.md). Each story is its own file and carries the technical detail needed to build it.
 
-Stories are written per epic when work on it is about to start, so this index grows over time. Written so far: E8 to E14. E15 and E16 are not written yet; their scope is in the epics document.
+Stories are written per epic when work on it is about to start, so this index grows over time. Written so far: E8 to E15. E16 is not written yet; its scope is in the epics document.
 
 ## Story index
 
@@ -40,6 +40,10 @@ Stories are written per epic when work on it is about to start, so this index gr
 | [E14-S1](E14-separate-firms/E14-S1-one-rebuild-at-a-time.md) | One rebuild of a firm at a time | S | E12 |
 | [E14-S2](E14-separate-firms/E14-S2-firm-names.md) | One name, one firm | S | E10 |
 | [E14-S3](E14-separate-firms/E14-S3-prove-separation.md) | Prove two firms stay apart | S | E14-S1, E14-S2 |
+| **E15: Intake quality report** | | | |
+| [E15-S1](E15-intake-quality-report/E15-S1-account-for-every-row.md) | Account for every row | M | E11, E12, E13 |
+| [E15-S2](E15-intake-quality-report/E15-S2-what-needs-attention.md) | Say what needs attention | M | E15-S1 |
+| [E15-S3](E15-intake-quality-report/E15-S3-a-report-to-read-and-keep.md) | A report to read and keep | M | E15-S2 |
 
 Sizes are relative: S is roughly half a day, M one to two days, L three days or more.
 
@@ -52,6 +56,7 @@ Sizes are relative: S is roughly half a day, M one to two days, L three days or 
 5. E11-S1, then E11-S2 and E11-S3.
 6. E12-S1, E12-S2 and E12-S3 (together), then E12-S4 and E12-S5.
 7. E14-S1 (a defect fix), then E13-S1, E13-S2 and E13-S3, then E14-S2 and E14-S3.
+8. E15-S1, E15-S2, then E15-S3.
 
 ## Technical conventions (apply to every M1 story)
 
