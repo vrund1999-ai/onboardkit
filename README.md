@@ -78,6 +78,7 @@ Later milestones add ingestion, mapping, matching, reconciliation and reporting 
 
 - [Getting started](docs/getting-started.md) and [demo walkthrough](docs/demo-walkthrough.md)
 - [Contributing](CONTRIBUTING.md), [architecture](docs/architecture.md) and [testing](docs/testing.md)
+- [Scores against the answer key](docs/scores.md)
 - [Roadmap](ROADMAP.md), [progress](docs/progress/README.md), [epics](docs/epics/) and [stories](docs/stories/)
 - [Glossary](docs/glossary.md), [fictional firm](docs/fictional-firm.md) and [source systems](docs/source-systems.md)
 - [Mess catalogue](docs/mess-catalogue.md) and [generator changelog](docs/datagen-changelog.md)

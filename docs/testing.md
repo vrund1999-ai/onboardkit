@@ -62,6 +62,12 @@ Guards compare what the documents say with what the code does. When one fails, f
 | `tests/datagen/test_mess_catalogue.py` | `docs/mess-catalogue.md` differs from the output of `scripts/mess_catalogue.py`. |
 | `tests/datagen/test_standard_datasets.py` | The standard datasets no longer match the recorded checksums (see `docs/datagen-changelog.md` for the procedure). |
 
+A score guard needs the database, so it runs on the Linux CI job only:
+
+| Guard | Fails when |
+|---|---|
+| `tests/evaluate/test_scores.py` | A score of the `clean`, `typical`, `nightmare` or `demo` dataset differs from the recorded one, or [scores.md](scores.md) differs from the record. An improvement fails too. If the change is intended, run `python -m uv run python scripts/update_expected_scores.py` and commit what it rewrites. |
+
 Keep guards simple: they read fenced blocks, headings, and links only. A guard that needs clever parsing will break for the wrong reasons.
 
 ## Coverage
