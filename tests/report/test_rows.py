@@ -82,7 +82,7 @@ def test_a_file_that_was_not_loaded_says_why(engine: Engine, tmp_path: Path) -> 
     assert code == 0 and "notes.csv: not loaded, unrecognized: " in output, output
     assert "unknown source: 1 file, 0 rows read" in output
     code, output = run("report", "1", "--firm", FIRM, "--rows")
-    assert code == 0 and "rows 1\n" in output and "[" in output, output
+    assert code == 0 and "row 1\n" in output and "[" in output, output
 
 
 @pytest.mark.db

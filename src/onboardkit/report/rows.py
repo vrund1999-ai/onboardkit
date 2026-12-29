@@ -73,6 +73,23 @@ def counts(rows: Iterable[Row]) -> tuple[Count, ...]:
     )
 
 
+def row_ranges(rows: Iterable[Row]) -> str:
+    """Row numbers as ranges, such as "rows 2-9, 12", sheet by sheet."""
+    sheets: dict[str | None, list[list[int]]] = {}
+    for row in rows:
+        ranges = sheets.setdefault(row.sheet, [])
+        if ranges and row.row_number == ranges[-1][1] + 1:
+            ranges[-1][1] = row.row_number
+        else:
+            ranges.append([row.row_number, row.row_number])
+    parts = []
+    for sheet, ranges in sheets.items():
+        listed = ", ".join(str(a) if a == b else f"{a}-{b}" for a, b in ranges)
+        noun = "row" if len(ranges) == 1 and ranges[0][0] == ranges[0][1] else "rows"
+        parts.append(f"[{sheet}] {noun} {listed}" if sheet else f"{noun} {listed}")
+    return "; ".join(parts)
+
+
 def by_source(files: Iterable[FileAccount]) -> tuple[tuple[str | None, int, Counter[str]], ...]:
     """For each source: its number of files and its rows by category."""
     found: dict[str | None, list[FileAccount]] = {}

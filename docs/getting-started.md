@@ -180,7 +180,15 @@ To see that every row of a submission is accounted for:
 uv run onboardkit report 1 --firm "Lantern Ridge Wealth Partners"
 ```
 
-Each file shows how many rows were read and how many of them were used, not fully used (with the reason), added nothing new, or are not data (headers, blank lines and so on). The report then lists what needs a person: flagged values, required facts the model lacks, and keys a source uses twice. `--rows` lists the rows behind every count. The report is about the submission the model was last built from.
+Each file shows how many rows were read and how many of them were used, not fully used (with the reason), added nothing new, or are not data (headers, blank lines and so on). The report then lists what needs a person: flagged values, required facts the model lacks, and keys a source uses twice. `--rows` lists the rows behind every count.
+
+To send the report to someone, save it as a web page. It has everything, needs no network, and holds client names and account numbers, so treat it as you would the exports:
+
+```bash
+uv run onboardkit report 1 --firm "Lantern Ridge Wealth Partners" --out intake-report.html
+```
+
+An existing file is only replaced with `--overwrite`. The report is about the submission the model was last built from.
 
 ## Troubleshooting
 

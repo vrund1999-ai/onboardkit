@@ -9,7 +9,7 @@ Status of every capability in the [roadmap](../../ROADMAP.md), rolled up into mi
 | Milestone | Title | Capabilities done | Status | Breakdown |
 |---|---|---|---|---|
 | M0 | Foundation and realistic test data | 6 / 6 | Done | Epics and stories defined |
-| M1 | Ingestion and a single clean data model | 6 / 7 | In progress | Epics defined (E8 to E16); stories written for E8 to E15 |
+| M1 | Ingestion and a single clean data model | 7 / 7 | In progress | Stories written for E8 to E15. E16, which measures the milestone and delivers no capability of its own, has not started |
 | M2 | AI-assisted mapping and entity matching | 0 / 8 | Not started | Not broken down yet |
 | M3 | Human review and audit trail | 0 / 9 | Not started | Not broken down yet |
 | M4 | Reconciliation and exceptions | 0 / 8 | Not started | Not broken down yet |
@@ -41,7 +41,7 @@ Status of every capability in the [roadmap](../../ROADMAP.md), rolled up into mi
 | Standardize formats | [E12](../epics/m1-ingestion-epics.md#e12-standardized-values) | Done | E12 done |
 | Preserve lineage | [E13](../epics/m1-ingestion-epics.md#e13-lineage) | Done |  |
 | Keep each firm's data separate | [E14](../epics/m1-ingestion-epics.md#e14-separate-firms) | Done | E14 done |
-| Report on data quality at intake | [E15](../epics/m1-ingestion-epics.md#e15-intake-quality-report) | In progress | E15-S1 and S2 done |
+| Report on data quality at intake | [E15](../epics/m1-ingestion-epics.md#e15-intake-quality-report) | Done | E15 done |
 
 ## M2: AI-assisted mapping and entity matching
 
