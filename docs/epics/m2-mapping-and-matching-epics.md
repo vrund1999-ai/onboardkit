@@ -182,11 +182,11 @@ M2 is complete when:
 - Mapping and matching scores are recorded and guarded.
 - Everything except the suggestions themselves works with the service switched off.
 
-## Decisions to confirm
+## Decisions
 
-The [roadmap](../../ROADMAP.md#decisions) already settles thresholds (per firm, merges stricter) and the interface (command line until M3). These are still open. Each has a proposal, to be confirmed or changed before the stories of the epic that depends on it are written.
+The [roadmap](../../ROADMAP.md#decisions) already settles thresholds (per firm, merges stricter) and the interface (command line until M3). These were decided on 2026-12-29, before the first M2 stories were written.
 
-| Question | Proposal | Affects |
+| Question | Decision | Affects |
 |---|---|---|
 | What may be sent to the AI service? | Headers and a few sample values per column; for a match, the facts being compared. Never tax id digits or account numbers. The data is synthetic, but the rule should be the one a real firm would accept. | E18, E19, E21 |
 | Do tests or CI call the service? | No. They replay recorded answers. Live calls happen only when a person asks, with their own key. | E18, E24 |
