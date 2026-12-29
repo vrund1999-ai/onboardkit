@@ -17,6 +17,7 @@ import os
 import shutil
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -31,7 +32,14 @@ from onboardkit.datagen.mess.base import (
     group_by_table,
 )
 from onboardkit.datagen.mess.engine import run_mess
-from onboardkit.datagen.sources.base import RowLocator, SourceExporter, SourceProfile, SourceRow
+from onboardkit.datagen.sources.base import (
+    Restyle,
+    RowLocator,
+    SourceExporter,
+    SourceProfile,
+    SourceRow,
+    as_written,
+)
 from onboardkit.datagen.sources.book_of_business import BookOfBusinessExporter
 from onboardkit.datagen.sources.coverage import CoverageEvent, apply_coverage
 from onboardkit.datagen.sources.crm import CrmExporter
@@ -39,6 +47,7 @@ from onboardkit.datagen.sources.custodian import CustodianExporter
 from onboardkit.datagen.truth.builder import build_firm
 from onboardkit.datagen.truth.model import TruthFirm
 from onboardkit.datagen.truth.profile import load_profile
+from onboardkit.datagen.unfamiliar import restyle
 
 DEFAULT_OUT_ROOT = Path("data") / "generated"
 EXPORTS = "exports"
@@ -90,11 +99,19 @@ class DatasetResult:
     mess_events: int = 0
 
 
+def _restyle(config: DatasetConfig) -> Restyle:
+    unfamiliar = config.unfamiliar
+    if unfamiliar is None:
+        return as_written
+    return partial(restyle, level=unfamiliar.level, seed=config.seed)
+
+
 def make_exporters(firm: TruthFirm, config: DatasetConfig) -> dict[str, SourceExporter]:
+    changed = _restyle(config)
     return {
-        "custodian": CustodianExporter.for_firm(firm),
-        "crm": CrmExporter(),
-        "book_of_business": BookOfBusinessExporter(config.book_of_business),
+        "custodian": CustodianExporter.for_firm(firm, changed),
+        "crm": CrmExporter(changed),
+        "book_of_business": BookOfBusinessExporter(config.book_of_business, changed),
     }
 
 

@@ -28,7 +28,7 @@ Every generated dataset uses the headers of the source profiles in `datagen/sour
 ## Technical design
 
 - `DatasetConfig` gets an optional `unfamiliar` section (`level`). When it is absent it is left out of `canonical_json` and of the manifest, so existing hashes and manifests do not move.
-- `datagen/unfamiliar.py` holds the header variants for each concept and level (a YAML table) and one function: a `SourceProfile` in, a new `SourceProfile` out. Choices come from `derive_rng(seed, "unfamiliar", source, table)`.
+- `datagen/unfamiliar.py` holds the header variants for each concept and level (a YAML table) and one function: a `SourceProfile` in, a new `SourceProfile` out. Choices are seeded: a header by source and concept, so a source names a concept the same way in all its tables; a column order by source and file, so the sheets of a workbook agree.
 - The function is applied where the exporters are built, so writers, provenance and the column key all see the same profile.
 - Variants of one concept within a table stay distinct (`Owner 1`, `Owner 2`).
 - A test asserts that every level renames at least one identifying header of every layout.

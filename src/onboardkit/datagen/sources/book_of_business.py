@@ -22,6 +22,7 @@ from onboardkit.datagen.rng import derive_rng
 from onboardkit.datagen.sources.base import (
     ColumnSpec,
     RawText,
+    Restyle,
     RowLocator,
     SheetInfo,
     SourceProfile,
@@ -29,6 +30,7 @@ from onboardkit.datagen.sources.base import (
     TableSpec,
     TruthRefs,
     WriteResult,
+    as_written,
 )
 from onboardkit.datagen.sources.writers import format_cell
 from onboardkit.datagen.sources.xlsx_utils import save_deterministic, stamp_for
@@ -65,7 +67,15 @@ NOTE_PROBABILITY = 0.08
 REVIEW_WINDOW_DAYS = 540
 CURRENCY_FORMAT = '"$"#,##0.00'
 DATE_FORMAT = "d-mmm-yy"
-COLUMN_WIDTHS = (30, 18, 12, 8, 16, 30, 12)
+COLUMN_WIDTHS = {  # by concept, so that a column keeps its width wherever it stands
+    "household.name": 30,
+    "household.advisor": 18,
+    "account.number": 12,
+    "account.type": 8,
+    "account.balance": 16,
+    "meta.notes": 30,
+    "meta.review_date": 12,
+}
 
 
 def advisor_sheet_name(advisor: str) -> str:
@@ -129,9 +139,11 @@ def stale_balance(truth: Decimal, drift: float, step: Decimal, rng: Any) -> Deci
 class BookOfBusinessExporter:
     """Projects the truth into the workbook and writes it."""
 
-    def __init__(self, config: BookOfBusinessConfig | None = None) -> None:
+    def __init__(
+        self, config: BookOfBusinessConfig | None = None, restyle: Restyle = as_written
+    ) -> None:
         self.config = config or BookOfBusinessConfig()
-        self.profile = build_profile()
+        self.profile = restyle(build_profile())
         self.firm_name = ""
         self.advisors: tuple[str, ...] = ()
         self.as_of_date = date(1970, 1, 1)
@@ -281,8 +293,8 @@ class BookOfBusinessExporter:
         self._title_rows(sheet, second_line)
         for index, column in enumerate(table.columns, start=1):
             sheet.cell(row=HEADER_ROW, column=index, value=column.header).font = Font(bold=True)
-        for letter, width in zip("ABCDEFG", COLUMN_WIDTHS, strict=True):
-            sheet.column_dimensions[letter].width = width
+        for letter, column in zip("ABCDEFG", table.columns, strict=True):
+            sheet.column_dimensions[letter].width = COLUMN_WIDTHS[column.concept]
         for excel_row, row, first_in_block in self._layout(rows):
             for index, column in enumerate(table.columns, start=1):
                 value = format_cell(column, row)

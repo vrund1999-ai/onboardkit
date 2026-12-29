@@ -11,11 +11,13 @@ from pathlib import Path
 
 from onboardkit.datagen.sources.base import (
     ColumnSpec,
+    Restyle,
     SourceProfile,
     SourceRow,
     TableSpec,
     TruthRefs,
     WriteResult,
+    as_written,
 )
 from onboardkit.datagen.sources.custodian_positions import positions_table, project_positions
 from onboardkit.datagen.sources.formatters import NameParts
@@ -129,14 +131,17 @@ def _name(person: TruthPerson) -> NameParts:
 class CustodianExporter:
     """Projects the truth into the custodian's account master and writes it."""
 
-    def __init__(self, custodian_name: str, as_of_date: date) -> None:
+    def __init__(
+        self, custodian_name: str, as_of_date: date, restyle: Restyle = as_written
+    ) -> None:
         self.custodian_name = custodian_name
         self.as_of_date = as_of_date
-        self.profile = build_profile(custodian_name, as_of_date)
+        self.restyle = restyle
+        self.profile = restyle(build_profile(custodian_name, as_of_date))
 
     @classmethod
-    def for_firm(cls, firm: TruthFirm) -> CustodianExporter:
-        return cls(firm.profile.firm.custodian, firm.as_of_date)
+    def for_firm(cls, firm: TruthFirm, restyle: Restyle = as_written) -> CustodianExporter:
+        return cls(firm.profile.firm.custodian, firm.as_of_date, restyle)
 
     def project(self, firm: TruthFirm) -> list[SourceRow]:
         """One row per truth account (mailing address and tax id come from the first owner),
@@ -175,10 +180,12 @@ class CustodianExporter:
     def write(self, rows: list[SourceRow], out_dir: Path) -> WriteResult:
         """Write both files; each trailer counts the rows actually written."""
         accounts = sum(row.table == TABLE for row in rows)
-        profile = build_profile(
-            self.custodian_name,
-            self.as_of_date,
-            record_count=accounts,
-            position_count=len(rows) - accounts,
+        profile = self.restyle(
+            build_profile(
+                self.custodian_name,
+                self.as_of_date,
+                record_count=accounts,
+                position_count=len(rows) - accounts,
+            )
         )
         return write_csv_tables(profile, rows, out_dir)

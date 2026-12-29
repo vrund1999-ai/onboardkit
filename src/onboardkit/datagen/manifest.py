@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from onboardkit.datagen import GENERATOR_VERSION
-from onboardkit.datagen.config import DatasetConfig, config_hash, dataset_id
+from onboardkit.datagen.config import DatasetConfig, config_data, config_hash, dataset_id
 
 MANIFEST_VERSION = 1
 MANIFEST_NAME = "manifest.json"
@@ -71,7 +71,7 @@ def build_manifest(root: Path, config: DatasetConfig, counts: dict[str, int]) ->
         "manifest_version": MANIFEST_VERSION,
         "dataset_id": dataset_id(config),
         "generator_version": GENERATOR_VERSION,
-        "config": config.model_dump(mode="json"),
+        "config": config_data(config),
         "config_hash": config_hash(config),
         "dependencies": dependency_versions(),
         "counts": dict(sorted(counts.items())),
