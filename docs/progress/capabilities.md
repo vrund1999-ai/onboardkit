@@ -50,7 +50,7 @@ Status of every capability in the [roadmap](../../ROADMAP.md), rolled up into mi
 | Capability | Delivered by | Status | Notes |
 |---|---|---|---|
 | Propose a mapping from each source column to the common model | [E17](../epics/m2-mapping-and-matching-epics.md#e17-unfamiliar-files-in-the-test-data), [E19](../epics/m2-mapping-and-matching-epics.md#e19-column-mapping-suggestions) | In progress |  |
-| Propose likely matches between records | [E20](../epics/m2-mapping-and-matching-epics.md#e20-matching-by-rules), [E21](../epics/m2-mapping-and-matching-epics.md#e21-judgment-for-uncertain-matches) | Not started |  |
+| Propose likely matches between records | [E20](../epics/m2-mapping-and-matching-epics.md#e20-matching-by-rules), [E21](../epics/m2-mapping-and-matching-epics.md#e21-judgment-for-uncertain-matches) | In progress |  |
 | Separate confident from uncertain suggestions | [E22](../epics/m2-mapping-and-matching-epics.md#e22-confidence-approval-and-applying) | Not started |  |
 | Never silently merge uncertain records | [E22](../epics/m2-mapping-and-matching-epics.md#e22-confidence-approval-and-applying) | Not started |  |
 | Reuse what has been learned | [E23](../epics/m2-mapping-and-matching-epics.md#e23-remembering-confirmed-mappings) | Not started |  |
