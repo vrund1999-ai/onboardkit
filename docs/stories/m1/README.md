@@ -2,7 +2,7 @@
 
 Implementation-ready stories for the epics in [M1: Ingestion and a single clean data model](../../epics/m1-ingestion-epics.md). Each story is its own file and carries the technical detail needed to build it.
 
-Stories are written per epic when work on it is about to start, so this index grows over time. Written so far: E8 to E15. E16 is not written yet; its scope is in the epics document.
+Stories are written per epic when work on it is about to start, so this index grows over time. Written so far: E8 to E16, which is every M1 epic.
 
 ## Story index
 
@@ -44,6 +44,10 @@ Stories are written per epic when work on it is about to start, so this index gr
 | [E15-S1](E15-intake-quality-report/E15-S1-account-for-every-row.md) | Account for every row | M | E11, E12, E13 |
 | [E15-S2](E15-intake-quality-report/E15-S2-what-needs-attention.md) | Say what needs attention | M | E15-S1 |
 | [E15-S3](E15-intake-quality-report/E15-S3-a-report-to-read-and-keep.md) | A report to read and keep | M | E15-S2 |
+| **E16: Measured against the answer key** | | | |
+| [E16-S1](E16-measured-against-the-answer-key/E16-S1-rows-and-lineage.md) | Check rows and lineage against the answer key | M | E13, E15 |
+| [E16-S2](E16-measured-against-the-answer-key/E16-S2-score-the-values.md) | Score the standardized values | L | E16-S1 |
+| [E16-S3](E16-measured-against-the-answer-key/E16-S3-record-and-guard-the-scores.md) | Record the scores and fail the build on a change | M | E16-S2 |
 
 Sizes are relative: S is roughly half a day, M one to two days, L three days or more.
 
@@ -57,6 +61,7 @@ Sizes are relative: S is roughly half a day, M one to two days, L three days or 
 6. E12-S1, E12-S2 and E12-S3 (together), then E12-S4 and E12-S5.
 7. E14-S1 (a defect fix), then E13-S1, E13-S2 and E13-S3, then E14-S2 and E14-S3.
 8. E15-S1, E15-S2, then E15-S3.
+9. E16-S1, E16-S2, then E16-S3.
 
 ## Technical conventions (apply to every M1 story)
 
