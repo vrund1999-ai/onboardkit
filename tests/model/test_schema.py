@@ -1,10 +1,13 @@
 """The tables match the model definition and keep the rules of the data model. No server needed."""
 
+import re
+from pathlib import Path
+
 import pytest
 from sqlalchemy import Float, Numeric
 
 from onboardkit.model.concept_map import load_concept_map
-from onboardkit.model.entities import ENTITIES
+from onboardkit.model.entities import ENTITIES, REQUIRED
 from onboardkit.model.tables import FACT_COLUMNS, metadata
 
 # Tables that hold relationships or bookkeeping rather than one entity of entities.py.
@@ -19,7 +22,7 @@ SUPPORTING = {
 # Columns that tie rows together and are not facts of their own.
 STRUCTURAL = {"id", "firm_id", "household_id", "account_id", "submission_file_id"}
 # What intake records about a stored row, as opposed to what the row says.
-STRUCTURAL |= {"role", "role_reason", "filled", "standardized", "unused_reason"}
+STRUCTURAL |= {"role", "role_reason", "filled", "standardized", "unused_reason", "repeat_of_id"}
 
 
 def every_fact() -> set[tuple[str, str]]:
@@ -77,3 +80,22 @@ def test_money_and_quantities_are_exact_numbers() -> None:
     for fact in [("balance", "amount"), ("holding", "value"), ("holding", "quantity")]:
         table, column = FACT_COLUMNS[fact]
         assert isinstance(metadata.tables[table].columns[column].type, Numeric), fact
+
+
+def test_the_required_facts_are_those_the_document_lists() -> None:
+    page = (Path(__file__).parents[2] / "docs" / "data-model.md").read_text(encoding="utf-8")
+    table = page.split("## Required and optional facts")[1].split("\n## ")[0]
+    listed = {}
+    for line in table.splitlines():
+        cells = [cell.strip() for cell in line.split("|")[1:-1]]
+        if len(cells) != 3 or cells[0] in ("Entity", "---"):
+            continue
+        entity = cells[0].lower().replace(" ", "_")
+        names = [re.sub(r" \(.*?\)", "", name).lower() for name in cells[1].split(", ")]
+        listed[entity] = tuple(
+            tuple(one.replace(" ", "_").replace("-", "_") for one in name.split(" or "))
+            for name in names
+        )
+    assert listed == dict(REQUIRED)
+    for entity, facts in REQUIRED.items():
+        assert {name for names in facts for name in names} <= set(ENTITIES[entity])

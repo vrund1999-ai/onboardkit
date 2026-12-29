@@ -48,7 +48,7 @@ Real exports are incomplete, so the model asks for very little and records the r
 | Holding | Quantity or value, as-of date, source | Optional |
 | Source record | Source, file, row | Sheet (only for workbooks) |
 
-A missing required fact is not hidden. The row is still loaded, and the gap is reported (see the intake report, epic E15).
+A missing required fact is not hidden. The row is still loaded, and `onboardkit report` lists the gap.
 
 ## Relationships
 
@@ -136,7 +136,7 @@ These tables show where the columns of the three simulated sources, including th
 
 When sources disagree about an account's type, status or open date, the custodian wins, then the CRM, then the book. Balances are never merged. Household names in the book and owner names at the custodian create nothing yet; they stay on their source records. Building replaces the firm's model with that of the submission being built. Rows that create nothing, or lose part of what they say, are counted and listed with `--show-flags`.
 
-Every stored fact has at least one origin in `value_origin`: the source record (file, sheet, row), the column header and the original text, which together name one cell. A balance date taken from the report date line above the header has no column; its text is part of a cell of that line. A value filled down from a row above is traced to the row it is written on. Where another source also states a fact that was taken from the first, its cell is kept as an origin marked not chosen. `onboardkit trace value` lists both. A data row the build could not fully use keeps the reason, and `onboardkit trace row` shows it with what the row became.
+Every stored fact has at least one origin in `value_origin`: the source record (file, sheet, row), the column header and the original text, which together name one cell. A balance date taken from the report date line above the header has no column; its text is part of a cell of that line. A value filled down from a row above is traced to the row it is written on. Where another source also states a fact that was taken from the first, its cell is kept as an origin marked not chosen. `onboardkit trace value` lists both. The first row with a key wins: a later row from the same source that disagrees with it, or adds nothing, is left out, and keeps a link to the first; one that only fills in what the first left empty is used. A data row the build could not fully use keeps the reason, and `onboardkit trace row` shows it with what the row became.
 
 ## Submissions
 

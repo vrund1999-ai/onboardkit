@@ -44,5 +44,21 @@ ENTITIES: MappingProxyType[str, tuple[str, ...]] = MappingProxyType(
 )
 
 
+# The facts an entity cannot do without, as docs/data-model.md lists them. A fact with several
+# names is met by any one of them.
+REQUIRED: MappingProxyType[str, tuple[tuple[str, ...], ...]] = MappingProxyType(
+    {
+        "firm": (("name",),),
+        "household": (("name",),),
+        "client": (("last_name",),),
+        "account": (("account_number",), ("type",)),
+        "balance": (("amount",), ("as_of_date",), ("source",)),
+        "security": (("identifier",),),
+        "holding": (("quantity", "value"), ("as_of_date",), ("source",)),
+        "source_record": (("source",), ("file",), ("row",)),
+    }
+)
+
+
 def has_fact(entity: str, fact: str) -> bool:
     return fact in ENTITIES.get(entity, ())

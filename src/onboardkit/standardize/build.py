@@ -21,7 +21,8 @@ from onboardkit.ingest.records import DataRow, data_rows
 from onboardkit.model import tables as t
 
 NO_KEY = "no usable key"
-REPEATED = "repeats an account or position already taken"
+COPY = "repeats an earlier row and adds nothing"
+DISAGREES = "disagrees with an earlier row about "  # followed by the columns
 UNKNOWN_CONTACT = "the contact is not in the CRM contacts"
 
 # Earlier layouts win when sources disagree about a fact; contacts come before their accounts.
@@ -61,6 +62,7 @@ class Unused:
     row_number: int
     reason: str
     record_id: int
+    repeat_of: int | None = None  # the source record of the row this one repeats
 
 
 @dataclass(frozen=True)
@@ -141,7 +143,9 @@ def _cells(
             column,
             system,
         )
-        for column, result in results.items()
+        # In the file's column order, which JSON storage does not keep.
+        for column in row.values
+        if (result := results.get(column)) is not None
     }
 
 
@@ -156,6 +160,33 @@ class _Builder:
         self.owners: dict[tuple[str, str], _Cell] = {}  # (account, contact)
         self.aliases: dict[tuple[str, Hashable, int, str], None] = {}  # an ordered set
         self.unused: list[Unused] = []
+        # What the first row with each key said, and which row it was.
+        self.first: dict[Hashable, tuple[int, dict[str, Any]]] = {}
+        self.repeats: dict[int, int] = {}  # a repeating row to the first one
+
+    def repeat(
+        self, key: Hashable, record_id: int, cells: dict[str, _Cell], *keys: str
+    ) -> str | None:
+        """Why a row with an already seen ``key`` is left out; ``None`` to use the row.
+
+        The first row wins. A later one that disagrees with it, or adds nothing, is not used;
+        one that only fills in what the first left empty is.
+        """
+        said = {
+            column: cell.original.strip() if cell.value is None else cell.value
+            for column, cell in cells.items()
+            if column not in keys and cell.original.strip()
+        }
+        if key not in self.first:
+            self.first[key] = (record_id, said)
+            return None
+        first_record, before = self.first[key]
+        differ = [column for column in said if column in before and said[column] != before[column]]
+        if not differ and said.keys() - before.keys():
+            before.update(said)
+            return None
+        self.repeats[record_id] = first_record
+        return DISAGREES + ", ".join(differ) if differ else COPY
 
     def alias(self, target: str, key: Hashable, system: int, cell: _Cell) -> None:
         self.aliases[target, key, system, cell.original.strip()] = None
@@ -172,27 +203,24 @@ class _Builder:
         number: _Cell,
         amount: _Cell | None,
         as_of: _Cell | None,  # its value is a date
-    ) -> bool:
-        """``False`` when this source already reported the account."""
-        if amount is None or amount.value is None:
-            return True
+    ) -> None:
+        """One balance for each account and source; the first one reported stays."""
         key = (number.value, file.source_system_id)
-        if key in self.balances:
-            return False
+        if amount is None or amount.value is None or key in self.balances:
+            return
         entity = self.balances[key] = _Entity(facts={"source_system_id": file.source_system_id})
         entity.link("account_id", number.value, number, "account")
         entity.take("amount", amount, _decimal(amount))
         entity.take("as_of_date", as_of)
-        return True
 
-    def add(self, file: SubmittedFileRows, cells: dict[str, _Cell]) -> str | None:
+    def add(self, file: SubmittedFileRows, record_id: int, cells: dict[str, _Cell]) -> str | None:
         """Take what one row says; return why part of it could not be used."""
         system = file.source_system_id
         key = {name: cell for name, cell in cells.items() if cell.value is not None}
         if file.layout == "crm_contacts":
-            return self._contact(key, system)
+            return self._contact(record_id, cells, key, system)
         if file.layout == "custodian_positions":
-            return self._position(file, key)
+            return self._position(file, record_id, cells, key)
         number = key.get(
             {"crm_linked_accounts": "account_number", "book_of_business": "AcctNo"}.get(
                 file.layout, "Acct #"
@@ -200,6 +228,14 @@ class _Builder:
         )
         if number is None:
             return NO_KEY
+        if file.layout != "crm_linked_accounts":
+            seen = (file.layout, system, number.value)
+            if reason := self.repeat(seen, record_id, cells, number.column or ""):
+                return reason
+        elif (owner := key.get("contact_id")) and owner.value in self.clients:
+            seen = (file.layout, number.value, owner.value)
+            if reason := self.repeat(seen, record_id, cells, "contact_id", "account_number"):
+                return reason
         account = self.account(number, system)
         if file.layout == "custodian_accounts":
             account.take("type", key.get("Acct Type"))
@@ -210,13 +246,11 @@ class _Builder:
             as_of = None
             if reported and (day := _date(reported)):
                 as_of = reported._replace(value=day)
-            if not self.balance(file, number, key.get("Market Value"), as_of):
-                return REPEATED
+            self.balance(file, number, key.get("Market Value"), as_of)
             return None
         if file.layout == "book_of_business":
             account.take("type", key.get("Type"))
-            if not self.balance(file, number, key.get("Balance"), _stated(file)):
-                return REPEATED
+            self.balance(file, number, key.get("Balance"), _stated(file))
             return None
         account.take("type", key.get("account_type"))
         contact = key.get("contact_id")
@@ -227,10 +261,15 @@ class _Builder:
         self.owners.setdefault((number.value, contact.value), contact)
         return None
 
-    def _contact(self, cells: dict[str, _Cell], system: int) -> str | None:
+    def _contact(
+        self, record_id: int, row: dict[str, _Cell], cells: dict[str, _Cell], system: int
+    ) -> str | None:
         contact = cells.get("contact_id")
         if contact is None:
             return NO_KEY
+        seen = ("contact", contact.value)
+        if reason := self.repeat(seen, record_id, row, "contact_id"):
+            return reason
         client = self.clients.setdefault(contact.value, _Entity())
         self.alias("client", contact.value, system, contact)
         for column, fact in (
@@ -256,10 +295,19 @@ class _Builder:
             client.link("household_id", household.value, household, "household")
         return None
 
-    def _position(self, file: SubmittedFileRows, cells: dict[str, _Cell]) -> str | None:
+    def _position(
+        self,
+        file: SubmittedFileRows,
+        record_id: int,
+        row: dict[str, _Cell],
+        cells: dict[str, _Cell],
+    ) -> str | None:
         number, symbol = cells.get("Acct #"), cells.get("Symbol")
         if number is None or symbol is None:
             return NO_KEY
+        seen = ("position", file.source_system_id, number.value, symbol.value)
+        if reason := self.repeat(seen, record_id, row, "Acct #", "Symbol"):
+            return reason
         self.account(number, file.source_system_id)
         security = self.securities.setdefault(symbol.value, _Entity())
         security.take("identifier", symbol)
@@ -267,9 +315,9 @@ class _Builder:
         security.take("asset_class", cells.get("Asset Class"))
         self.alias("security", symbol.value, file.source_system_id, symbol)
         key = (number.value, symbol.value, file.source_system_id)
-        if key in self.holdings:
-            return REPEATED
-        holding = self.holdings[key] = _Entity(facts={"source_system_id": file.source_system_id})
+        if key not in self.holdings:
+            self.holdings[key] = _Entity(facts={"source_system_id": file.source_system_id})
+        holding = self.holdings[key]
         holding.link("account_id", number.value, number, "account")
         holding.link("security_id", symbol.value, symbol, "security")
         for column, fact in (("Quantity", "quantity"), ("Market Value", "value")):
@@ -354,14 +402,14 @@ def _record_unused(connection: Connection, firm_id: int, unused: list[Unused]) -
     connection.execute(
         update(t.source_record)
         .where(records.firm_id == firm_id, records.unused_reason.is_not(None))
-        .values(unused_reason=None)
+        .values(unused_reason=None, repeat_of_id=None)
     )
     if unused:
         connection.execute(
             update(t.source_record)
             .where(records.id == bindparam("record"))
-            .values(unused_reason=bindparam("reason")),
-            [{"record": u.record_id, "reason": u.reason} for u in unused],
+            .values(unused_reason=bindparam("reason"), repeat_of_id=bindparam("first")),
+            [{"record": u.record_id, "reason": u.reason, "first": u.repeat_of} for u in unused],
         )
 
 
@@ -380,9 +428,16 @@ def build_model(connection: Connection, firm_id: int, files: list[SubmittedFileR
             by_row.setdefault(sheet, {})[number] = record_id
         for row in data_rows(connection, firm_id, file.file_id):
             cells = _cells(row, results[row.record_id], by_row[row.sheet], file.source_system_id)
-            if reason := built.add(file, cells):
+            if reason := built.add(file, row.record_id, cells):
                 built.unused.append(
-                    Unused(file.path, row.sheet, row.row_number, reason, row.record_id)
+                    Unused(
+                        file.path,
+                        row.sheet,
+                        row.row_number,
+                        reason,
+                        row.record_id,
+                        built.repeats.get(row.record_id),
+                    )
                 )
     for table in MODEL_TABLES:
         connection.execute(delete(table).where(table.c.firm_id == firm_id))
