@@ -387,6 +387,39 @@ match_suggestion = Table(
 )
 
 
+# What a person said about two mentions (E22). It names them by row and slot, which stay the same
+# when a submission is matched again; candidates do not.
+match_decision = Table(
+    "match_decision",
+    metadata,
+    _id(),
+    _firm_id(),
+    Column("submission_id", BigInteger, nullable=False),
+    Column("kind", Text, nullable=False),
+    Column("left_record_id", BigInteger, nullable=False),
+    Column("left_slot", Text, nullable=False),
+    Column("right_record_id", BigInteger, nullable=False),
+    Column("right_slot", Text, nullable=False),
+    Column("decision", Text, nullable=False),
+    Column("decided_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    _referable(),
+    _reference("submission_id", "submission"),
+    _reference("left_record_id", "source_record"),
+    _reference("right_record_id", "source_record"),
+    UniqueConstraint(
+        "firm_id",
+        "left_record_id",
+        "left_slot",
+        "right_record_id",
+        "right_slot",
+        name="uq_match_decision_pair",
+    ),
+    CheckConstraint(f"kind IN {MATCH_KINDS!r}", name="kind"),
+    CheckConstraint("decision IN ('approved', 'rejected')", name="decision"),
+    Index(None, "firm_id", "submission_id"),
+)
+
+
 # Every exchange with the AI service (E18): what was asked, what came back, and what it cost.
 ai_exchange = Table(
     "ai_exchange",

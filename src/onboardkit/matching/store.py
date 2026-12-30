@@ -7,7 +7,7 @@ kept apart by strong evidence. A pair with nothing in its favor is not a candida
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from sqlalchemy import Connection, Engine, delete, func, insert, select
 
@@ -153,6 +153,8 @@ class Pair:
     same_group: bool
     evidence: tuple[Evidence, ...]
     note: str = ""  # what the AI service said about it
+    number: int = field(default=0, compare=False)  # the candidate's; a re-match changes it
+    decision: str = ""  # what a person said: approved, rejected or nothing yet
 
 
 @dataclass(frozen=True)
@@ -167,6 +169,22 @@ def _side(mention: Mention) -> Side:
     name = " ".join(mention.facts[f].value for f in wanted if f in mention.facts)
     where = place(mention.file, mention.sheet, mention.row_number)
     return Side(key(mention), where, mention.slot, name or "(no name)")
+
+
+def pair_key(left: Key, right: Key) -> tuple[Key, Key]:
+    """Two mentions in the one order a decision is kept in."""
+    return (left, right) if left <= right else (right, left)
+
+
+def decisions_of(
+    connection: Connection, firm_id: int, submission_id: int
+) -> dict[tuple[Key, Key], str]:
+    d = t.match_decision.c
+    query = select(t.match_decision).where(d.firm_id == firm_id, d.submission_id == submission_id)
+    return {
+        ((row.left_record_id, row.left_slot), (row.right_record_id, row.right_slot)): row.decision
+        for row in connection.execute(query)
+    }
 
 
 def listed(
@@ -208,6 +226,7 @@ def listed(
             row.candidate_id: f"{row.answer} {float(row.confidence):.2f}: {row.reason}"
             for row in connection.execute(select(t.match_suggestion).where(said.firm_id == firm_id))
         }
+        decided = decisions_of(connection, firm_id, submission_id)
     pairs = [
         Pair(
             row.kind,
@@ -219,6 +238,13 @@ def listed(
             row.same_group,
             tuple(evidence[row.id]),
             notes.get(row.id, ""),
+            row.id,
+            decided.get(
+                pair_key(
+                    (row.left_record_id, row.left_slot), (row.right_record_id, row.right_slot)
+                ),
+                "",
+            ),
         )
         for row in found
     ]

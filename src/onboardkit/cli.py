@@ -37,6 +37,14 @@ from onboardkit.mapping import store as mapping_store
 from onboardkit.mapping.document import read as read_mapping
 from onboardkit.mapping.document import write as write_mapping
 from onboardkit.mapping.suggest import suggest_submission
+from onboardkit.matching.decide import (
+    APPROVED,
+    REJECTED,
+    decide,
+    decide_by_hand,
+    decisions,
+    waiting,
+)
 from onboardkit.matching.judge import DEFAULT_LIMIT, judge
 from onboardkit.matching.store import Listed, Stored, listed, run_match
 from onboardkit.model.tables import MATCH_KINDS, ROW_ROLES, VERDICTS
@@ -67,6 +75,9 @@ app.add_typer(mapping_app, name="mapping")
 
 ai_app = typer.Typer(no_args_is_help=True, help="The AI service.")
 app.add_typer(ai_app, name="ai")
+
+merge_app = typer.Typer(no_args_is_help=True, help="Say which matches are right.")
+app.add_typer(merge_app, name="merge")
 
 Firm = Annotated[str, typer.Option("--firm", help="The firm the files belong to.")]
 
@@ -390,7 +401,8 @@ def _print_candidates(found: Listed) -> None:
             typer.echo(verdict)
         kept_apart = verdict == "match" and not pair.same_group
         note = "  (not grouped: another record of one conflicts)" if kept_apart else ""
-        typer.echo(f"  {pair.kind} {pair.confidence:.2f} {pair.rule}{note}")
+        tag = f"  [{pair.decision}]" if pair.decision else ""
+        typer.echo(f"  #{pair.number} {pair.kind} {pair.confidence:.2f} {pair.rule}{note}{tag}")
         for side in (pair.left, pair.right):
             typer.echo(f"      {side.where}, {side.slot}: {side.name}")
         for label, supports in (("for", True), ("against", False)):
@@ -439,6 +451,87 @@ def matches_command(
 
     def run(engine: Engine) -> None:
         _print_candidates(listed(engine, firm, submission, verdict, kind))
+
+    _with_schema(run)
+
+
+SubmissionOption = Annotated[int | None, typer.Option(help="Default: the latest matched.")]
+Numbers = Annotated[list[int], typer.Argument(help="Candidate numbers, as `matches` shows them.")]
+Mentioned = Annotated[str, typer.Argument(help="A mention as file:row:slot.")]
+NOTHING_APPLIED = "nothing in the model changed"
+
+
+@merge_app.command("waiting")
+def merge_waiting_command(
+    firm: Firm,
+    submission: SubmissionOption = None,
+    kind: Annotated[str | None, typer.Option(help=" | ".join(MATCH_KINDS))] = None,
+) -> None:
+    """List the matches and uncertain pairs nobody has decided on."""
+
+    def run(engine: Engine) -> None:
+        _print_candidates(waiting(engine, firm, submission, kind))
+
+    _with_schema(run)
+
+
+def _decide(firm: str, numbers: list[int], decision: str) -> None:
+    def run(engine: Engine) -> None:
+        count = decide(engine, firm, numbers, decision)
+        noun = "candidate" if count == 1 else "candidates"
+        typer.echo(f"{decision} {count} {noun}; {NOTHING_APPLIED}")
+
+    _with_schema(run)
+
+
+@merge_app.command("approve")
+def merge_approve_command(numbers: Numbers, firm: Firm) -> None:
+    """Say that the two sides of each candidate are the same."""
+    _decide(firm, numbers, APPROVED)
+
+
+@merge_app.command("reject")
+def merge_reject_command(numbers: Numbers, firm: Firm) -> None:
+    """Say that the two sides of each candidate are different."""
+    _decide(firm, numbers, REJECTED)
+
+
+def _by_hand(firm: str, left: str, right: str, submission: int | None, decision: str) -> None:
+    def run(engine: Engine) -> None:
+        decide_by_hand(engine, firm, left, right, decision, submission)
+        typer.echo(f"{decision} {left} and {right}; {NOTHING_APPLIED}")
+
+    _with_schema(run)
+
+
+@merge_app.command("same")
+def merge_same_command(
+    left: Mentioned, right: Mentioned, firm: Firm, submission: SubmissionOption = None
+) -> None:
+    """Say that two mentions are the same, whether or not matching paired them."""
+    _by_hand(firm, left, right, submission, APPROVED)
+
+
+@merge_app.command("different")
+def merge_different_command(
+    left: Mentioned, right: Mentioned, firm: Firm, submission: SubmissionOption = None
+) -> None:
+    """Say that two mentions are different."""
+    _by_hand(firm, left, right, submission, REJECTED)
+
+
+@merge_app.command("decisions")
+def merge_decisions_command(firm: Firm, submission: SubmissionOption = None) -> None:
+    """List what has been decided."""
+
+    def run(engine: Engine) -> None:
+        found = decisions(engine, firm, submission)
+        noun = "decision" if len(found) == 1 else "decisions"
+        typer.echo(f"{len(found)} {noun}")
+        for decision in found:
+            typer.echo(f"  {decision.decision} {decision.kind}")
+            typer.echo(f"      {decision.left}")
+            typer.echo(f"      {decision.right}")
 
     _with_schema(run)
 

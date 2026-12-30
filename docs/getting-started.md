@@ -210,6 +210,17 @@ uv run onboardkit score-matches data/generated/typical-sample-s42-937ab0dd --fir
 
 Matching uses rules only and changes nothing in the model. Initials and nicknames are left `uncertain`; with `ONBOARDKIT_AI=live` (billed), `uv run onboardkit judge --firm "Lantern Ridge Wealth Partners"` asks the AI service about them and `matches` shows its answer beside the pair. The last command counts, against a synthetic dataset's answer key, the pairs of rows found, missed and wrongly matched.
 
+Say which matches are right. `merge waiting` lists what nobody has decided on, each with a number:
+
+```console
+uv run onboardkit merge waiting --firm "Lantern Ridge Wealth Partners" --kind person
+uv run onboardkit merge approve 1 2 --firm "Lantern Ridge Wealth Partners"
+uv run onboardkit merge reject 3 --firm "Lantern Ridge Wealth Partners"
+uv run onboardkit merge decisions --firm "Lantern Ridge Wealth Partners"
+```
+
+Use the numbers `merge waiting` printed. `merge same` and `merge different` decide on any two mentions, named `file:row:slot` (for example `crm/crm_contacts.csv:2:contact`). Decisions are kept when you match again. They change nothing in the model yet.
+
 A file whose headers intake does not know is mapped by hand. Submit it saying whose export it is, then print its mapping, edit it, and approve it:
 
 ```console
