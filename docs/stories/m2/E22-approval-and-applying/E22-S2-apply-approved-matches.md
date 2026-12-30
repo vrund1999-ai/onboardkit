@@ -11,7 +11,8 @@ As an operations person, I want an approved match to show in the model, so that 
 ## Scope
 
 - Two CRM contacts approved as one person become one client, which keeps every contact id as an alias and every source record.
-- An approved match between a CRM contact and a custodian owner or a book adult adds the client as an owner of the account, citing that row.
+- An approved match between a CRM contact and a custodian owner adds the client as an owner of the account, citing that row.
+- A book adult can be approved as a contact, but adds no ownership: being named on a household line does not say that the adult owns that row's account.
 - Rejecting the decision and applying again takes the merge apart.
 - People joined through several approvals are not joined when any two of them were rejected.
 
@@ -34,6 +35,7 @@ As an operations person, I want an approved match to show in the model, so that 
 
 - [ ] Two approved contacts are one client with both ids, and every source record is still there.
 - [ ] An approved contact and owner make the client an owner of the account, traced to the row.
+- [ ] An approved book adult makes nobody an owner.
 - [ ] Rejecting and applying again gives the model as it was before.
 - [ ] An undecided or rejected pair changes nothing.
 

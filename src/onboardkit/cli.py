@@ -51,7 +51,7 @@ from onboardkit.model.tables import MATCH_KINDS, ROW_ROLES, VERDICTS
 from onboardkit.report.attention import MEANINGS, Attention, report_attention
 from onboardkit.report.page import render
 from onboardkit.report.rows import RowReport, by_source, counts, report_rows, row_ranges
-from onboardkit.standardize.apply import Outcome, standardize
+from onboardkit.standardize.apply import Outcome, rebuild, standardize
 from onboardkit.standardize.contact import Address
 from onboardkit.standardize.names import Name
 
@@ -458,7 +458,7 @@ def matches_command(
 SubmissionOption = Annotated[int | None, typer.Option(help="Default: the latest matched.")]
 Numbers = Annotated[list[int], typer.Argument(help="Candidate numbers, as `matches` shows them.")]
 Mentioned = Annotated[str, typer.Argument(help="A mention as file:row:slot.")]
-NOTHING_APPLIED = "nothing in the model changed"
+APPLY_NEXT = "`onboardkit merge apply` puts decisions into the model"
 
 
 @merge_app.command("waiting")
@@ -479,7 +479,7 @@ def _decide(firm: str, numbers: list[int], decision: str) -> None:
     def run(engine: Engine) -> None:
         count = decide(engine, firm, numbers, decision)
         noun = "candidate" if count == 1 else "candidates"
-        typer.echo(f"{decision} {count} {noun}; {NOTHING_APPLIED}")
+        typer.echo(f"{decision} {count} {noun}; {APPLY_NEXT}")
 
     _with_schema(run)
 
@@ -499,7 +499,7 @@ def merge_reject_command(numbers: Numbers, firm: Firm) -> None:
 def _by_hand(firm: str, left: str, right: str, submission: int | None, decision: str) -> None:
     def run(engine: Engine) -> None:
         decide_by_hand(engine, firm, left, right, decision, submission)
-        typer.echo(f"{decision} {left} and {right}; {NOTHING_APPLIED}")
+        typer.echo(f"{decision} {left} and {right}; {APPLY_NEXT}")
 
     _with_schema(run)
 
@@ -518,6 +518,32 @@ def merge_different_command(
 ) -> None:
     """Say that two mentions are different."""
     _by_hand(firm, left, right, submission, REJECTED)
+
+
+@merge_app.command("apply")
+def merge_apply_command(
+    firm: Firm,
+    submission: Annotated[int | None, typer.Option(help="Default: the one in the model.")] = None,
+) -> None:
+    """Build the model again with the decisions: approved matches merged, rejected ones apart."""
+
+    def run(engine: Engine) -> None:
+        number, model = rebuild(engine, firm, submission)
+        done = model.applied
+        typer.echo(f"submission {number}: model rebuilt")
+        typer.echo(
+            f"  {done.contacts_combined} contacts combined into another, "
+            f"{done.owners_added} account owners added"
+        )
+        if done.left:
+            typer.echo(
+                f"  {done.left} approved pairs not applied: households, people with no CRM "
+                "contact, or kept apart by a rejection"
+            )
+        counts = model.counts
+        typer.echo(f"  model: {counts['clients']} clients, {counts['owners']} owners")
+
+    _with_schema(run)
 
 
 @merge_app.command("decisions")

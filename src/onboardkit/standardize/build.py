@@ -1,7 +1,8 @@
 """Fill the common model from one submission's standardized rows (E12-S5).
 
 Only exact keys connect rows: a household id, a contact id, an account number, a symbol. Nothing
-is matched by name; that is M2. Every stored fact gets a ``value_origin`` row naming the cell it
+is matched by name unless a person approved the match (E22-S2). Every stored fact gets a
+``value_origin`` row naming the cell it
 was taken from: the source record and the column (E13-S1). A cell of another source stating the
 same fact is kept too, marked as not chosen (E13-S2). Building replaces the firm's model
 entities.
@@ -9,7 +10,7 @@ entities.
 
 from __future__ import annotations
 
-from collections.abc import Hashable
+from collections.abc import Hashable, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -65,10 +66,29 @@ class Unused:
     repeat_of: int | None = None  # the source record of the row this one repeats
 
 
+Mention = tuple[int, str]  # a source record and a slot of its row, as matching names it
+
+
+@dataclass(frozen=True)
+class Decisions:
+    """What a person said about pairs of mentions, approvals in the order they were given."""
+
+    approved: Sequence[tuple[Mention, Mention]] = ()
+    rejected: Sequence[tuple[Mention, Mention]] = ()
+
+
+@dataclass(frozen=True)
+class Applied:
+    contacts_combined: int = 0  # clients that went into another
+    owners_added: int = 0
+    left: int = 0  # approved pairs that changed nothing and could not
+
+
 @dataclass(frozen=True)
 class Model:
     counts: dict[str, int]
     unused: tuple[Unused, ...]  # rows that created nothing, or lost a part of what they say
+    applied: Applied = Applied()
 
 
 class _Cell(NamedTuple):
@@ -113,6 +133,14 @@ class _Entity:
         if column not in self.links:
             self.links[column] = key
             self.origins.append(_Origin(fact, cell))
+
+    def absorb(self, other: _Entity) -> None:
+        """Take in an entity that is the same thing. What this one says stays; the other's
+        cells for the same facts are kept as not chosen."""
+        had = {origin.fact for origin in self.origins if origin.chosen}
+        self.facts = other.facts | self.facts
+        self.links = other.links | self.links
+        self.origins += [o._replace(chosen=o.chosen and o.fact not in had) for o in other.origins]
 
 
 def _date(cell: _Cell | None) -> date | None:
@@ -163,6 +191,9 @@ class _Builder:
         # What the first row with each key said, and which row it was.
         self.first: dict[Hashable, tuple[int, dict[str, Any]]] = {}
         self.repeats: dict[int, int] = {}  # a repeating row to the first one
+        # Where a mention can be found again: its contact, or its row's account and cells.
+        self.contact_rows: dict[int, str] = {}
+        self.account_rows: dict[int, tuple[str, dict[str, _Cell]]] = {}
 
     def repeat(
         self, key: Hashable, record_id: int, cells: dict[str, _Cell], *keys: str
@@ -229,6 +260,7 @@ class _Builder:
         if number is None:
             return NO_KEY
         if file.layout != "crm_linked_accounts":
+            self.account_rows[record_id] = (number.value, cells)
             seen = (file.layout, system, number.value)
             if reason := self.repeat(seen, record_id, cells, number.column or ""):
                 return reason
@@ -267,6 +299,7 @@ class _Builder:
         contact = cells.get("contact_id")
         if contact is None:
             return NO_KEY
+        self.contact_rows[record_id] = contact.value
         seen = ("contact", contact.value)
         if reason := self.repeat(seen, record_id, row, "contact_id"):
             return reason
@@ -324,6 +357,79 @@ class _Builder:
             holding.take(fact, cells.get(column), _decimal(cells.get(column)))
         holding.take("as_of_date", cells.get("Price Date"), _date(cells.get("Price Date")))
         return None
+
+    def _node(self, mention: Mention) -> Hashable | None:
+        """What a mention stands for here; ``None`` for one a merge cannot act on."""
+        record_id, slot = mention
+        if slot == "contact":
+            contact = self.contact_rows.get(record_id)
+            return None if contact is None else ("contact", contact)
+        if slot.startswith(("owner ", "adult ")) and record_id in self.account_rows:
+            return ("row", record_id, slot)
+        return None  # a household, or a row that gave no account
+
+    def apply(self, decisions: Decisions) -> Applied:
+        """Act on the approved pairs: one client for one person, and the accounts they own.
+
+        Approvals are joined in the order given. Two groups are not joined when a person
+        rejected any pair across them.
+        """
+        apart = {
+            frozenset((self._node(left), self._node(right))) for left, right in decisions.rejected
+        }
+        groups: dict[Hashable, list[Any]] = {}  # node to the group it shares with others
+        pairs = [(self._node(left), self._node(right)) for left, right in decisions.approved]
+        for left, right in pairs:
+            if left is None or right is None:
+                continue
+            first = groups.setdefault(left, [left])
+            second = groups.setdefault(right, [right])
+            if first is second or any(frozenset((a, b)) in apart for a in first for b in second):
+                continue
+            first += second
+            for node in second:
+                groups[node] = first
+
+        order = {contact: place for place, contact in enumerate(self.clients)}
+        into: dict[str, str] = {}  # a contact to the client it became part of
+        added = 0
+        acted: set[int] = set()  # groups that have a client to act on
+        for group in {id(g): g for g in groups.values()}.values():
+            contacts = sorted(
+                (node[1] for node in group if node[0] == "contact" and node[1] in order),
+                key=order.__getitem__,
+            )
+            if not contacts:
+                continue
+            acted.add(id(group))
+            keep = contacts[0]
+            for gone in contacts[1:]:
+                self.clients[keep].absorb(self.clients.pop(gone))
+                into[gone] = keep
+            owners: dict[tuple[str, str], _Cell] = {}
+            for (number, contact), cell in self.owners.items():
+                owners.setdefault((number, into.get(contact, contact)), cell)
+            self.owners = owners
+            for node in group:
+                if node[0] != "row" or not node[2].startswith("owner"):
+                    continue  # a book adult is named on the row, not said to own its account
+                _, record_id, slot = node
+                number, cells = self.account_rows[record_id]
+                written = f"Owner {slot[-1]}" if slot.startswith("owner") else "Household"
+                stated = cells.get(written)
+                if stated is not None and (number, keep) not in self.owners:
+                    self.owners[number, keep] = stated
+                    added += 1
+        aliases = self.aliases
+        self.aliases = {}
+        for target, key, system, text in aliases:
+            kept = into.get(str(key), key) if target == "client" else key
+            self.aliases[target, kept, system, text] = None
+        left_over = sum(
+            a is None or b is None or groups[a] is not groups[b] or id(groups[a]) not in acted
+            for a, b in pairs
+        )
+        return Applied(len(into), added, left_over)
 
 
 def _insert(
@@ -413,7 +519,12 @@ def _record_unused(connection: Connection, firm_id: int, unused: list[Unused]) -
         )
 
 
-def build_model(connection: Connection, firm_id: int, files: list[SubmittedFileRows]) -> Model:
+def build_model(
+    connection: Connection,
+    firm_id: int,
+    files: list[SubmittedFileRows],
+    decisions: Decisions = Decisions(),
+) -> Model:
     """Replace the firm's model entities with what ``files`` say."""
     built = _Builder()
     records = t.source_record.c
@@ -439,7 +550,8 @@ def build_model(connection: Connection, firm_id: int, files: list[SubmittedFileR
                         built.repeats.get(row.record_id),
                     )
                 )
+    applied = built.apply(decisions)
     for table in MODEL_TABLES:
         connection.execute(delete(table).where(table.c.firm_id == firm_id))
     _record_unused(connection, firm_id, built.unused)
-    return Model(_write(connection, firm_id, built), tuple(built.unused))
+    return Model(_write(connection, firm_id, built), tuple(built.unused), applied)
