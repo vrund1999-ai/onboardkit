@@ -221,6 +221,8 @@ uv run onboardkit mapping approve 2 --firm "New Firm" --file custodian/custodian
 uv run onboardkit standardize 2 --firm "New Firm"
 ```
 
+Instead of writing the mapping yourself, the AI service can suggest it: set `ONBOARDKIT_AI=live` (billed; see [the AI service](ai-service.md)), run `uv run onboardkit mapping suggest 2 --firm "New Firm"`, check each file with `mapping show`, and approve it. A suggestion is never applied by itself.
+
 `<dataset>` is the folder the first command prints, and `2` the submission number `ingest` prints. Nothing changes before `approve`. In Windows PowerShell write the file with `| Out-File -Encoding utf8 mapping.yaml`.
 
 ## Troubleshooting
