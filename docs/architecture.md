@@ -43,7 +43,7 @@ Under `src/onboardkit/`, beside the generator.
 
 | Path | What it holds |
 |---|---|
-| `assist/` | Everything that talks to the AI service; so far, [what may be sent](ai-service.md) to it |
+| `assist/` | Everything that talks to the AI service; [what may be sent](ai-service.md) to it, and the one client that sends it |
 | `db/` | Connection settings, the engine, the migration runner and the Alembic migrations |
 | `evaluate/` | Checking the pipeline against a dataset's answer key; the only product code that reads `truth/`, and no pipeline package imports it |
 | `ingest/` | File intake: finding, recognizing, reading and loading a submission's files |
