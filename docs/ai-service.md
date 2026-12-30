@@ -51,3 +51,7 @@ There is one way to it, [`assist/client.py`](../src/onboardkit/assist/client.py)
 Every exchange of a firm (`live`, `record` or `replay`) is stored in the database with what was sent, the answer or the reason there is none, the model, the time and the tokens. A recording is named by the hash of the model, instructions, answer shape and payload, so a changed prompt has no recording. The folder is `tests/assist/recordings`, or `ONBOARDKIT_AI_RECORDINGS`.
 
 `onboardkit ai check` alone asks the service directly, whatever the value. With `--firm NAME` it asks the way a step does.
+
+## Which steps ask
+
+- **Column mapping** (`onboardkit mapping suggest`, E19): one request for each unmatched file, holding its headers and masked samples. The answer is stored as a proposal for a person to approve.

@@ -36,6 +36,7 @@ from onboardkit.lineage.values import KINDS, Trace, trace_value
 from onboardkit.mapping import store as mapping_store
 from onboardkit.mapping.document import read as read_mapping
 from onboardkit.mapping.document import write as write_mapping
+from onboardkit.mapping.suggest import suggest_submission
 from onboardkit.matching.store import Listed, Stored, listed, run_match
 from onboardkit.model.tables import MATCH_KINDS, ROW_ROLES, VERDICTS
 from onboardkit.report.attention import MEANINGS, Attention, report_attention
@@ -292,6 +293,26 @@ def mapping_show_command(
         for each in found:
             line = f"  {each.path}  {each.source or '-'}  {each.state}  {each.layout or ''}"
             typer.echo(line.rstrip())
+
+    _with_schema(run)
+
+
+@mapping_app.command("suggest")
+def mapping_suggest_command(submission_id: SubmissionArgument, firm: Firm) -> None:
+    """Ask the AI service about each unmapped file; off unless ONBOARDKIT_AI says otherwise."""
+
+    def run(engine: Engine) -> None:
+        try:
+            asked = suggest_submission(engine, firm, submission_id)
+        except (MissingRecordingError, ServiceError) as error:
+            typer.echo(f"error: {error}", err=True)
+            raise typer.Exit(EXIT_ERROR) from None
+        if not asked:
+            typer.echo("no file is waiting for a suggestion")
+        for each in asked:
+            typer.echo(f"  {each.path}  {each.note}")
+        if any(each.proposed for each in asked):
+            typer.echo("proposals change nothing; see each with `onboardkit mapping show --file`")
 
     _with_schema(run)
 
