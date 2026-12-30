@@ -53,7 +53,7 @@ def write(engine: Engine, firm: str, submission_id: int, path: str) -> str:
 def read(source: Path) -> tuple[str, str, list[store.Entry]]:
     """(file, layout, entries) of a mapping file."""
     try:
-        loaded = yaml.safe_load(source.read_text(encoding="utf-8"))
+        loaded = yaml.safe_load(source.read_text(encoding="utf-8-sig"))
         file, layout, columns = loaded["file"], loaded["layout"], loaded["columns"]
         entries = [store.Entry(str(k), None if v is None else str(v)) for k, v in columns.items()]
     except (OSError, UnicodeDecodeError, yaml.YAMLError, KeyError, TypeError, AttributeError):
