@@ -24,7 +24,8 @@ file layout the product already reads.
 The message is JSON: for each column of the file its position, its header and a few sample values. \
 Every digit in the headers and samples has been replaced by 9.
 Choose the one layout the file as a whole fits. Then, for every column of the file, give the \
-column of that layout it stands for, or null when it stands for none of them. Use each layout column at \
+column of that layout it stands for, or null when it stands for none of them. Use each layout \
+column at \
 most once. Prefer null to a guess. State your confidence from 0 to 1 and one short reason.
 The layouts and their columns, with the kind of value each holds:
 """
