@@ -217,6 +217,11 @@ def list_firms(engine: Engine) -> list[tuple[str, int]]:
         return [(name, int(count)) for name, count in connection.execute(query)]
 
 
+def firm_of(connection: Connection, firm: str) -> int:
+    """The id of a firm named by a person."""
+    return _firm_id(connection, _firm_name(firm))
+
+
 def latest_matched(connection: Connection, firm: str) -> int:
     """The firm's latest submission that has matching candidates."""
     name = _firm_name(firm)

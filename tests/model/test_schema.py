@@ -20,6 +20,7 @@ SUPPORTING = {
     "submission_file",
     "match_candidate",
     "match_evidence",
+    "ai_exchange",
 }
 # Columns that tie rows together and are not facts of their own.
 STRUCTURAL = {"id", "firm_id", "household_id", "account_id", "submission_file_id"}

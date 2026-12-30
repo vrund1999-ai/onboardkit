@@ -8,6 +8,7 @@ reads, prints or stores one.
 from __future__ import annotations
 
 import os
+from dataclasses import dataclass
 from typing import Any, Literal
 
 import anthropic
@@ -37,6 +38,16 @@ def model_name() -> str:
     return os.environ.get(MODEL_VARIABLE) or DEFAULT_MODEL
 
 
+@dataclass(frozen=True)
+class Reply[Answer: BaseModel]:
+    """An answer with what the service said about the request."""
+
+    answer: Answer
+    request_id: str | None = None
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+
+
 def ask[Answer: BaseModel](
     payload: Payload,
     answer_type: type[Answer],
@@ -47,6 +58,16 @@ def ask[Answer: BaseModel](
 
     ``instructions`` is a step's fixed wording. Data goes only in ``payload``.
     """
+    return send(payload, answer_type, instructions, client).answer
+
+
+def send[Answer: BaseModel](
+    payload: Payload,
+    answer_type: type[Answer],
+    instructions: str,
+    client: Any = None,
+) -> Reply[Answer]:
+    """``ask``, keeping what an exchange record needs."""
     if not isinstance(payload, ColumnsPayload | MatchPayload):
         raise TypeError("only the payload types of assist/payload.py may be sent")
     try:
@@ -69,7 +90,17 @@ def ask[Answer: BaseModel](
         )
     except Exception as error:
         raise _explained(error) from None
-    return _answer(response, answer_type)
+    usage = getattr(response, "usage", None)
+    told = (
+        getattr(response, "_request_id", None),
+        getattr(usage, "input_tokens", None),
+        getattr(usage, "output_tokens", None),
+    )
+    try:
+        return Reply(_answer(response, answer_type), *told)
+    except ServiceError as error:
+        error.request_id, error.input_tokens, error.output_tokens = told
+        raise
 
 
 def _explained(error: Exception) -> Exception:
@@ -119,12 +150,14 @@ class Ready(BaseModel):
     ready: bool
 
 
+# The tiny question of `ai check`: an empty payload, so nothing of any firm is in it.
+NOTHING = MatchPayload(kind="person", texts=(), outcomes=())
+CHECK_WORDING = "This is a connection test. Answer with ready set to true."
+
+
 def check(client: Any = None) -> str:
     """One tiny question, to see that the service can be used. Returns the model asked."""
-    nothing = MatchPayload(kind="person", texts=(), outcomes=())
-    answer = ask(
-        nothing, Ready, "This is a connection test. Answer with ready set to true.", client
-    )
+    answer = ask(NOTHING, Ready, CHECK_WORDING, client)
     if not answer.ready:
         raise ServiceError("the service answered, but not that it is ready")
     return model_name()

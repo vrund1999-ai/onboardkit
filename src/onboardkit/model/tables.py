@@ -22,6 +22,7 @@ from sqlalchemy import (
     Column,
     ColumnElement,
     Date,
+    DateTime,
     ForeignKey,
     ForeignKeyConstraint,
     Identity,
@@ -365,6 +366,27 @@ match_evidence = Table(
     _referable(),
     _reference("candidate_id", "match_candidate"),
     Index(None, "firm_id", "candidate_id"),
+)
+
+
+# Every exchange with the AI service (E18): what was asked, what came back, and what it cost.
+ai_exchange = Table(
+    "ai_exchange",
+    metadata,
+    _id(),
+    _firm_id(),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    Column("mode", Text, nullable=False),
+    Column("model", Text, nullable=False),
+    Column("request", JSONB, nullable=False),
+    Column("outcome", Text, nullable=False),
+    Column("answer", JSONB(none_as_null=True)),
+    Column("error", Text),
+    Column("api_request", Text),
+    Column("input_tokens", Integer),
+    Column("output_tokens", Integer),
+    _referable(),
+    CheckConstraint("mode IN ('live', 'record', 'replay')", name="mode"),
 )
 
 

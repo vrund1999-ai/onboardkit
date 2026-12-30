@@ -25,6 +25,7 @@ from onboardkit.assist.errors import (
 )
 from onboardkit.assist.payload import match_payload
 from onboardkit.cli import app
+from tests.conftest import REAL_CLIENT
 
 SECRET = "sk-ant-api03-not-a-real-key"
 POSTED = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
@@ -130,6 +131,7 @@ def test_ai_check_without_a_credential_explains_and_fails(
 ) -> None:
     for name in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_PROFILE"):
         monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(anthropic, "Anthropic", REAL_CLIENT)
     monkeypatch.setenv("ANTHROPIC_CONFIG_DIR", str(tmp_path))
     monkeypatch.setenv("ANTHROPIC_BASE_URL", "http://127.0.0.1:9")  # nothing can be sent
     result = CliRunner().invoke(app, ["ai", "check"])

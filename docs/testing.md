@@ -48,6 +48,10 @@ With no reachable server the `db` tests are **skipped** on a developer's machine
 
 Tests that need a different preset, size, or seed generate their own dataset into `tmp_path`.
 
+## The AI service
+
+Tests and CI never call it. Every test runs with `ONBOARDKIT_AI=replay`, and opening a live client of the service fails the test (`tests/conftest.py`). Answers come from a fake client or a recording; see [what is sent to the AI service](ai-service.md).
+
 ## Guard tests
 
 Guards compare what the documents say with what the code does. When one fails, fix whichever side is wrong.
