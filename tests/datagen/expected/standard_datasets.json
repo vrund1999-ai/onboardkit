@@ -90,5 +90,64 @@
       "truth/source_id_map.csv": "d45d3e05b81c81e3502fd91f3427f22171dfaa3acc0736c00fdbbdf154795a8f",
       "truth/summary.json": "fea2b9cb821ef2bffc5b13726c79f6990d6cc408e729e7b4a66406c7ffbdbf62"
     }
+  },
+  "0.4.0": {
+    "demo": {
+      "exports/book_of_business/book_of_business.xlsx": "8ad26297537fcad0a544939b861496ef9d0b733da6894672c33a300f58203ecd",
+      "exports/crm/crm_contacts.csv": "55da4bfc87de4ac29f4b0bea2b51a9fa967a391bf0fcb3b1fb20ef42c52cfed4",
+      "exports/crm/crm_linked_accounts.csv": "ac05f9c0130fcf066ed13acdc4ea997e30641c340c9524a1ebf9cd8852035e74",
+      "exports/custodian/custodian_accounts.csv": "0606d4ec56659924c0e38acac3ce39c32050b024e824b143a8c6a782bfc9546d",
+      "exports/custodian/custodian_positions.csv": "488d50fa0ff69d6244c6779efd85079ae862a298dcb62a7257a29864bcf31a53",
+      "truth/README.txt": "32163e6d2dbfc9c80bd41d541c320048f3a855d07cdf754151a8679d2007164f",
+      "truth/column_mappings.csv": "0342402dac074678e66d6e9289eef8f6362c1015f1f0375b900b5073412a92bc",
+      "truth/coverage_events.jsonl": "0eebcb46e342a8af40dd62243fb10cf427da873051077260afa20311b71f74f5",
+      "truth/discrepancies.csv": "f67fad417228c2bd79a4076f8b0df60fefdee0f44e351fc7f2669929810c5e31",
+      "truth/entities_not_exported.csv": "4e71a663df20c718eb9d3be91f876d1be208cd383df2329ed2516cedefb5328b",
+      "truth/entity_groups.csv": "ae0c6dda3e14512a9122e91dca882a38651f35a4822f29f66eabf03b90b758d4",
+      "truth/entity_matches.csv": "ddfdcb0ff82a643872f2c6448bd77f638fd431af51bc9f0b42d23eab11765111",
+      "truth/firm.json": "964a033b406acd1911b07a245bbc3c247412f58ffa5cfaaa29e7d5bc80d9f9de",
+      "truth/mess_events.jsonl": "db5a8d411e40f28859fda50c1de445b15cfe18bc04155094a7122809374a0959",
+      "truth/provenance.csv": "b45208901d81b3be70c6e4f009324d1e4995e53105757053f12316a0821637ae",
+      "truth/source_id_map.csv": "cf25c765b7679b0b4d76a2dba5ddc98d2b84fd343e5cca5bca001d1bcd923d2d",
+      "truth/summary.json": "c1afc90b55ec10e4a312762e15068e0cfda4d5bba269bfe8d60bead1da67581c"
+    },
+    "sample": {
+      "exports/book_of_business/book_of_business.xlsx": "0da4340bd87985f7d92e51e7f75c642dc398bce91417ef88dbd13a27b380f169",
+      "exports/crm/crm_contacts.csv": "4d0a5d72361eb6399f16669d938aa993e8cdfa5ad85b5b02e780e78f6e8c603a",
+      "exports/crm/crm_linked_accounts.csv": "12b8cf9c235eb661d2af579eda73c4d21d4bb235884bef7821a1c79bbd265f7a",
+      "exports/custodian/custodian_accounts.csv": "55ff943b8f58d6631192eb5afe54348470adce7f1fe22ab2b97bfea555327b70",
+      "exports/custodian/custodian_positions.csv": "cffb65a19b120256cb59205388f42a5e64d75f1f5f80429d8d17df1bcb9b6676",
+      "truth/README.txt": "32163e6d2dbfc9c80bd41d541c320048f3a855d07cdf754151a8679d2007164f",
+      "truth/column_mappings.csv": "0342402dac074678e66d6e9289eef8f6362c1015f1f0375b900b5073412a92bc",
+      "truth/coverage_events.jsonl": "9d6863012116ce26db93d32efe5c756824b406b5d032685806f9d488c63af733",
+      "truth/discrepancies.csv": "3536a0a35ac3cfc4f74ac856b8ebf6d850351dd3e542dc76a1b2100d28b255c9",
+      "truth/entities_not_exported.csv": "fefc709e50f55649b6e847dce2a8c946fb3b7d347a3f7e1d5c0d47d8ab01d6a6",
+      "truth/entity_groups.csv": "41f7c36816a24e02be242e96f698eef88dc039f2f0b7561a6a8252382f031265",
+      "truth/entity_matches.csv": "5307fea3e0f4221e4c159d294a84561d64b021286156f99947a45c2e71dd9efd",
+      "truth/firm.json": "d49964366b49f91249d3adf4daa67a001972093c360c8a5f8e5f35898860ff76",
+      "truth/mess_events.jsonl": "30fa7ec514ab0f1579f1cae2b74979b2cfa71bb998ce49c784bd439927c4be6f",
+      "truth/provenance.csv": "9b28eb5672d27db5de39a4a6fdbf4afa710e4608cd264b69fae397ce47df6939",
+      "truth/source_id_map.csv": "d45d3e05b81c81e3502fd91f3427f22171dfaa3acc0736c00fdbbdf154795a8f",
+      "truth/summary.json": "fea2b9cb821ef2bffc5b13726c79f6990d6cc408e729e7b4a66406c7ffbdbf62"
+    },
+    "unfamiliar": {
+      "exports/book_of_business/book_of_business.xlsx": "677f43786603c21d4dd7982b70e0e6a62d39e390fe28a625f2ab8fbe6451a31d",
+      "exports/crm/crm_contacts.csv": "bf2f7fe6cbde0279f4ed2ea34fbc81d19e9a3ffad5f4431ddb11735d101d41c8",
+      "exports/crm/crm_linked_accounts.csv": "ca235d56ace9ff5f9a6027c136564fd6761785af2004411553e0939448b431a1",
+      "exports/custodian/custodian_accounts.csv": "99581a5277936953d37da2be64078c5370367842683c20a7e750a8d28aa6f590",
+      "exports/custodian/custodian_positions.csv": "bb9b66d4c739fb5b480f103ae9754f86e6f920f40ad49eb7eb250bd047fb3991",
+      "truth/README.txt": "32163e6d2dbfc9c80bd41d541c320048f3a855d07cdf754151a8679d2007164f",
+      "truth/column_mappings.csv": "6b7c76e0afa00798be0962d137c8208fcf3ae7aa7917fef6e4fedc9caa03dcee",
+      "truth/coverage_events.jsonl": "9d6863012116ce26db93d32efe5c756824b406b5d032685806f9d488c63af733",
+      "truth/discrepancies.csv": "3536a0a35ac3cfc4f74ac856b8ebf6d850351dd3e542dc76a1b2100d28b255c9",
+      "truth/entities_not_exported.csv": "fefc709e50f55649b6e847dce2a8c946fb3b7d347a3f7e1d5c0d47d8ab01d6a6",
+      "truth/entity_groups.csv": "41f7c36816a24e02be242e96f698eef88dc039f2f0b7561a6a8252382f031265",
+      "truth/entity_matches.csv": "5307fea3e0f4221e4c159d294a84561d64b021286156f99947a45c2e71dd9efd",
+      "truth/firm.json": "d49964366b49f91249d3adf4daa67a001972093c360c8a5f8e5f35898860ff76",
+      "truth/mess_events.jsonl": "30fa7ec514ab0f1579f1cae2b74979b2cfa71bb998ce49c784bd439927c4be6f",
+      "truth/provenance.csv": "68d16ad2e5c1322e5fa0412bca60b9c3ab3228631faa4e54dab3ac169736c35c",
+      "truth/source_id_map.csv": "e818e26c6e74960846a445470db59346da12a50ac37a777f87c1b121a082188c",
+      "truth/summary.json": "fea2b9cb821ef2bffc5b13726c79f6990d6cc408e729e7b4a66406c7ffbdbf62"
+    }
   }
 }

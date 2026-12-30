@@ -18,8 +18,9 @@ dataset checksums recorded for each version are checked by the determinism tests
 |---|---|---|
 | `sample` | `onboardkit-gen generate --preset typical --size sample --seed 42` | Fast tests, screenshots, walkthroughs (15 households) |
 | `demo` | `onboardkit-gen generate --preset typical --size default --seed 42` | Realistic demonstration (300 households) |
+| `unfamiliar` | `onboardkit-gen generate --preset typical --size sample --seed 42 --unfamiliar believable` | Files the product does not recognize (15 households) |
 
-The SHA-256 of every file of both datasets is recorded per generator version in
+The SHA-256 of every file of these datasets is recorded per generator version in
 `tests/datagen/expected/standard_datasets.json`; `test_standard_datasets.py` compares against it on
 Linux and Windows in CI. When that test fails:
 
@@ -31,6 +32,15 @@ Linux and Windows in CI. When that test fails:
 
 Datasets made by different versions are not comparable: a result quoted against a dataset should
 name its `dataset_id` and `generator_version`.
+
+## 0.4.0
+
+Unfamiliar exports (milestone M2, epic E17), for trying column mapping on files the product has
+not seen. `onboardkit-gen generate --unfamiliar believable` (or `unclear`) renames and reorders the
+columns and adds one to three per table that mean nothing to the model; `column_mappings.csv` records
+every column as written, the added ones with the concept `none`. A third standard dataset,
+`unfamiliar`, is recorded. The files of the `sample` and `demo` datasets are byte for byte those of
+0.3.0; only the version in their manifests differs.
 
 ## 0.3.0
 

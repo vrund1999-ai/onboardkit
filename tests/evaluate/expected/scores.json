@@ -1096,5 +1096,1103 @@
         "wrong": 0
       }
     }
+  },
+  "0.4.0": {
+    "clean": {
+      "columns": {
+        "book_of_business/book_of_business.xlsx, AcctNo": {
+          "correct": 42,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "book_of_business/book_of_business.xlsx, Advisor": {
+          "correct": 42,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "book_of_business/book_of_business.xlsx, Balance": {
+          "correct": 42,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "book_of_business/book_of_business.xlsx, Household": {
+          "correct": 42,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "book_of_business/book_of_business.xlsx, Type": {
+          "correct": 42,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, advisor": {
+          "correct": 27,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, city": {
+          "correct": 27,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, client_since": {
+          "correct": 27,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, contact_id": {
+          "correct": 27,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, date_of_birth": {
+          "correct": 27,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, email": {
+          "correct": 22,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, first_name": {
+          "correct": 27,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, household_id": {
+          "correct": 27,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, household_name": {
+          "correct": 27,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, household_role": {
+          "correct": 27,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, last_name": {
+          "correct": 27,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, phone": {
+          "correct": 22,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, state": {
+          "correct": 27,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, street": {
+          "correct": 27,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, suffix": {
+          "correct": 1,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, zip": {
+          "correct": 27,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_linked_accounts.csv, account_number": {
+          "correct": 48,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_linked_accounts.csv, account_type": {
+          "correct": 48,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_linked_accounts.csv, contact_id": {
+          "correct": 48,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Account Title": {
+          "correct": 43,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Acct #": {
+          "correct": 43,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Acct Type": {
+          "correct": 43,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Mail Addr": {
+          "correct": 43,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Market Value": {
+          "correct": 43,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Open Date": {
+          "correct": 43,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Owner 1": {
+          "correct": 43,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Owner 2": {
+          "correct": 5,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Status": {
+          "correct": 43,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, TIN Last4": {
+          "correct": 43,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Value As Of": {
+          "correct": 43,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_positions.csv, Acct #": {
+          "correct": 337,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_positions.csv, Asset Class": {
+          "correct": 337,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_positions.csv, Market Value": {
+          "correct": 337,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_positions.csv, Price Date": {
+          "correct": 337,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_positions.csv, Quantity": {
+          "correct": 337,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_positions.csv, Security Description": {
+          "correct": 337,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_positions.csv, Symbol": {
+          "correct": 337,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        }
+      },
+      "lineage": {
+        "citations": 2899,
+        "facts": 2623,
+        "misplaced": 0,
+        "uncited": 0
+      },
+      "rows": {
+        "expected": 498,
+        "lost": 0,
+        "unknown": 0
+      },
+      "values": {
+        "correct": 3544,
+        "flagged": 0,
+        "not scored": 0,
+        "source differs": 0,
+        "wrong": 0
+      }
+    },
+    "demo": {
+      "columns": {
+        "book_of_business/book_of_business.xlsx, AcctNo": {
+          "correct": 498,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "book_of_business/book_of_business.xlsx, Advisor": {
+          "correct": 498,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "book_of_business/book_of_business.xlsx, Balance": {
+          "correct": 0,
+          "flagged": 19,
+          "source differs": 479,
+          "wrong": 0
+        },
+        "book_of_business/book_of_business.xlsx, Household": {
+          "correct": 452,
+          "flagged": 0,
+          "source differs": 45,
+          "wrong": 0
+        },
+        "book_of_business/book_of_business.xlsx, Type": {
+          "correct": 490,
+          "flagged": 2,
+          "source differs": 6,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, advisor": {
+          "correct": 575,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, city": {
+          "correct": 575,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, client_since": {
+          "correct": 571,
+          "flagged": 4,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, contact_id": {
+          "correct": 575,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, date_of_birth": {
+          "correct": 570,
+          "flagged": 5,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, email": {
+          "correct": 466,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, first_name": {
+          "correct": 504,
+          "flagged": 0,
+          "source differs": 71,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, household_id": {
+          "correct": 569,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, household_name": {
+          "correct": 555,
+          "flagged": 0,
+          "source differs": 14,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, household_role": {
+          "correct": 568,
+          "flagged": 0,
+          "source differs": 1,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, last_name": {
+          "correct": 551,
+          "flagged": 0,
+          "source differs": 24,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, phone": {
+          "correct": 466,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, state": {
+          "correct": 575,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, street": {
+          "correct": 575,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, suffix": {
+          "correct": 29,
+          "flagged": 0,
+          "source differs": 14,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, zip": {
+          "correct": 575,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_linked_accounts.csv, account_number": {
+          "correct": 770,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_linked_accounts.csv, account_type": {
+          "correct": 762,
+          "flagged": 0,
+          "source differs": 8,
+          "wrong": 0
+        },
+        "crm/crm_linked_accounts.csv, contact_id": {
+          "correct": 770,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Account Title": {
+          "correct": 711,
+          "flagged": 0,
+          "source differs": 44,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Acct #": {
+          "correct": 755,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Acct Type": {
+          "correct": 755,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Mail Addr": {
+          "correct": 755,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Market Value": {
+          "correct": 744,
+          "flagged": 0,
+          "source differs": 11,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Open Date": {
+          "correct": 745,
+          "flagged": 10,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Owner 1": {
+          "correct": 667,
+          "flagged": 1,
+          "source differs": 87,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Owner 2": {
+          "correct": 95,
+          "flagged": 0,
+          "source differs": 6,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Status": {
+          "correct": 755,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, TIN Last4": {
+          "correct": 755,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Value As Of": {
+          "correct": 744,
+          "flagged": 0,
+          "source differs": 11,
+          "wrong": 0
+        },
+        "custodian/custodian_positions.csv, Acct #": {
+          "correct": 5902,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_positions.csv, Asset Class": {
+          "correct": 5902,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_positions.csv, Market Value": {
+          "correct": 5902,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_positions.csv, Price Date": {
+          "correct": 5902,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_positions.csv, Quantity": {
+          "correct": 5902,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_positions.csv, Security Description": {
+          "correct": 5902,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_positions.csv, Symbol": {
+          "correct": 5902,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        }
+      },
+      "lineage": {
+        "citations": 48516,
+        "facts": 44482,
+        "misplaced": 0,
+        "uncited": 0
+      },
+      "rows": {
+        "expected": 8533,
+        "lost": 0,
+        "unknown": 0
+      },
+      "values": {
+        "correct": 61334,
+        "flagged": 41,
+        "not scored": 0,
+        "source differs": 821,
+        "wrong": 0
+      }
+    },
+    "nightmare": {
+      "columns": {
+        "book_of_business/book_of_business.xlsx, AcctNo": {
+          "correct": 20,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "book_of_business/book_of_business.xlsx, Advisor": {
+          "correct": 20,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "book_of_business/book_of_business.xlsx, Balance": {
+          "correct": 0,
+          "flagged": 1,
+          "source differs": 19,
+          "wrong": 0
+        },
+        "book_of_business/book_of_business.xlsx, Household": {
+          "correct": 20,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "book_of_business/book_of_business.xlsx, Type": {
+          "correct": 20,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, advisor": {
+          "correct": 28,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, city": {
+          "correct": 28,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, client_since": {
+          "correct": 27,
+          "flagged": 1,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, contact_id": {
+          "correct": 28,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, date_of_birth": {
+          "correct": 27,
+          "flagged": 1,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, email": {
+          "correct": 21,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, first_name": {
+          "correct": 19,
+          "flagged": 0,
+          "source differs": 9,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, household_id": {
+          "correct": 27,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, household_name": {
+          "correct": 23,
+          "flagged": 0,
+          "source differs": 4,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, household_role": {
+          "correct": 27,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, last_name": {
+          "correct": 24,
+          "flagged": 0,
+          "source differs": 4,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, phone": {
+          "correct": 21,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, state": {
+          "correct": 28,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, street": {
+          "correct": 28,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, suffix": {
+          "correct": 1,
+          "flagged": 0,
+          "source differs": 2,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, zip": {
+          "correct": 28,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_linked_accounts.csv, account_number": {
+          "correct": 36,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_linked_accounts.csv, account_type": {
+          "correct": 34,
+          "flagged": 0,
+          "source differs": 2,
+          "wrong": 0
+        },
+        "crm/crm_linked_accounts.csv, contact_id": {
+          "correct": 36,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Account Title": {
+          "correct": 36,
+          "flagged": 0,
+          "source differs": 6,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Acct #": {
+          "correct": 42,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Acct Type": {
+          "correct": 42,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Mail Addr": {
+          "correct": 42,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Market Value": {
+          "correct": 41,
+          "flagged": 0,
+          "source differs": 1,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Open Date": {
+          "correct": 40,
+          "flagged": 2,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Owner 1": {
+          "correct": 35,
+          "flagged": 0,
+          "source differs": 7,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Owner 2": {
+          "correct": 4,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Status": {
+          "correct": 42,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, TIN Last4": {
+          "correct": 42,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Value As Of": {
+          "correct": 41,
+          "flagged": 0,
+          "source differs": 1,
+          "wrong": 0
+        },
+        "custodian/custodian_positions.csv, Acct #": {
+          "correct": 332,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_positions.csv, Asset Class": {
+          "correct": 332,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_positions.csv, Market Value": {
+          "correct": 332,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_positions.csv, Price Date": {
+          "correct": 332,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_positions.csv, Quantity": {
+          "correct": 332,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_positions.csv, Security Description": {
+          "correct": 332,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_positions.csv, Symbol": {
+          "correct": 332,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        }
+      },
+      "lineage": {
+        "citations": 2704,
+        "facts": 2532,
+        "misplaced": 0,
+        "uncited": 0
+      },
+      "rows": {
+        "expected": 461,
+        "lost": 0,
+        "unknown": 0
+      },
+      "values": {
+        "correct": 3302,
+        "flagged": 5,
+        "not scored": 0,
+        "source differs": 55,
+        "wrong": 0
+      }
+    },
+    "typical": {
+      "columns": {
+        "book_of_business/book_of_business.xlsx, AcctNo": {
+          "correct": 30,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "book_of_business/book_of_business.xlsx, Advisor": {
+          "correct": 30,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "book_of_business/book_of_business.xlsx, Balance": {
+          "correct": 0,
+          "flagged": 2,
+          "source differs": 28,
+          "wrong": 0
+        },
+        "book_of_business/book_of_business.xlsx, Household": {
+          "correct": 23,
+          "flagged": 0,
+          "source differs": 7,
+          "wrong": 0
+        },
+        "book_of_business/book_of_business.xlsx, Type": {
+          "correct": 30,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, advisor": {
+          "correct": 27,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, city": {
+          "correct": 27,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, client_since": {
+          "correct": 27,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, contact_id": {
+          "correct": 27,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, date_of_birth": {
+          "correct": 27,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, email": {
+          "correct": 22,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, first_name": {
+          "correct": 25,
+          "flagged": 0,
+          "source differs": 2,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, household_id": {
+          "correct": 27,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, household_name": {
+          "correct": 26,
+          "flagged": 0,
+          "source differs": 1,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, household_role": {
+          "correct": 27,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, last_name": {
+          "correct": 26,
+          "flagged": 0,
+          "source differs": 1,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, phone": {
+          "correct": 22,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, state": {
+          "correct": 27,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, street": {
+          "correct": 27,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, suffix": {
+          "correct": 1,
+          "flagged": 0,
+          "source differs": 1,
+          "wrong": 0
+        },
+        "crm/crm_contacts.csv, zip": {
+          "correct": 27,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_linked_accounts.csv, account_number": {
+          "correct": 43,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "crm/crm_linked_accounts.csv, account_type": {
+          "correct": 42,
+          "flagged": 0,
+          "source differs": 1,
+          "wrong": 0
+        },
+        "crm/crm_linked_accounts.csv, contact_id": {
+          "correct": 43,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Account Title": {
+          "correct": 42,
+          "flagged": 0,
+          "source differs": 1,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Acct #": {
+          "correct": 43,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Acct Type": {
+          "correct": 43,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Mail Addr": {
+          "correct": 43,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Market Value": {
+          "correct": 41,
+          "flagged": 0,
+          "source differs": 2,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Open Date": {
+          "correct": 41,
+          "flagged": 2,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Owner 1": {
+          "correct": 36,
+          "flagged": 0,
+          "source differs": 7,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Owner 2": {
+          "correct": 5,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Status": {
+          "correct": 43,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, TIN Last4": {
+          "correct": 43,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_accounts.csv, Value As Of": {
+          "correct": 41,
+          "flagged": 0,
+          "source differs": 2,
+          "wrong": 0
+        },
+        "custodian/custodian_positions.csv, Acct #": {
+          "correct": 337,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_positions.csv, Asset Class": {
+          "correct": 337,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_positions.csv, Market Value": {
+          "correct": 337,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_positions.csv, Price Date": {
+          "correct": 337,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_positions.csv, Quantity": {
+          "correct": 337,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_positions.csv, Security Description": {
+          "correct": 337,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        },
+        "custodian/custodian_positions.csv, Symbol": {
+          "correct": 337,
+          "flagged": 0,
+          "source differs": 0,
+          "wrong": 0
+        }
+      },
+      "lineage": {
+        "citations": 2818,
+        "facts": 2590,
+        "misplaced": 0,
+        "uncited": 0
+      },
+      "rows": {
+        "expected": 482,
+        "lost": 0,
+        "unknown": 0
+      },
+      "values": {
+        "correct": 3413,
+        "flagged": 4,
+        "not scored": 0,
+        "source differs": 53,
+        "wrong": 0
+      }
+    }
   }
 }

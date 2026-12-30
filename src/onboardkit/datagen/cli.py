@@ -87,6 +87,7 @@ def build_config(
     mess: list[str],
     as_of: str | None,
     config_file: Path | None,
+    unfamiliar: str | None = None,
 ) -> DatasetConfig:
     """Defaults, then the config file, then explicit flags; each later layer wins."""
     file_data = _read_config_file(config_file) if config_file else {}
@@ -101,11 +102,14 @@ def build_config(
     )
     chosen_seed = seed if seed is not None else file_data.get("seed", DEFAULT_SEED)
     when = as_of or file_data.get("as_of_date")
+    overrides = {key: file_data[key] for key in CONFIG_SECTIONS if key in file_data}
+    if unfamiliar is not None:
+        overrides["unfamiliar"] = {"level": unfamiliar}
     config = resolve_config(
         preset or file_data.get("preset") or DEFAULT_PRESET,
         chosen_size,
         int(chosen_seed),
-        {key: file_data[key] for key in CONFIG_SECTIONS if key in file_data},
+        overrides,
         date.fromisoformat(str(when)) if when else None,
     )
     if mess:
@@ -137,6 +141,12 @@ def generate(
         Path | None,
         typer.Option(help="YAML file with settings; explicit flags override its values."),
     ] = None,
+    unfamiliar: Annotated[
+        str | None,
+        typer.Option(
+            help="Write headers and columns the product has not seen: believable or unclear."
+        ),
+    ] = None,
     out: Annotated[
         Path, typer.Option(help="Output root; the dataset goes in a folder named by its id.")
     ] = DEFAULT_OUT_ROOT,
@@ -151,7 +161,7 @@ def generate(
     """
 
     def run() -> None:
-        resolved = build_config(preset, size, seed, mess or [], as_of, config)
+        resolved = build_config(preset, size, seed, mess or [], as_of, config, unfamiliar)
         result = generate_dataset(resolved, out, overwrite=overwrite)
         if quiet:
             typer.echo(str(result.path))

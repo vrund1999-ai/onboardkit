@@ -1,6 +1,7 @@
-"""The two standard datasets and their recorded checksums.
+"""The standard datasets and their recorded checksums.
 
-``sample`` is for fast tests and walkthroughs; ``demo`` is the realistic firm for demonstrations.
+``sample`` is for fast tests and walkthroughs; ``demo`` is the realistic firm for demonstrations;
+``unfamiliar`` is ``sample`` with headers and columns the product has not seen (E17).
 Expected checksums live in ``tests/datagen/expected/standard_datasets.json``, keyed by generator
 version then dataset name. Regenerate them with ``scripts/update_expected_checksums.py`` when
 output changes on purpose (and bump the version first; see docs/datagen-changelog.md).
@@ -15,9 +16,11 @@ from pathlib import Path
 from onboardkit.datagen import GENERATOR_VERSION
 from onboardkit.datagen.config import DatasetConfig, resolve_config
 
-STANDARD_DATASETS: dict[str, tuple[str, str, int]] = {
-    "sample": ("typical", "sample", 42),
-    "demo": ("typical", "default", 42),
+# Name to (preset, size, seed, unfamiliar level).
+STANDARD_DATASETS: dict[str, tuple[str, str, int, str | None]] = {
+    "sample": ("typical", "sample", 42, None),
+    "demo": ("typical", "default", 42, None),
+    "unfamiliar": ("typical", "sample", 42, "believable"),
 }
 
 GUIDANCE = (
@@ -27,8 +30,8 @@ GUIDANCE = (
 
 
 def standard_config(name: str) -> DatasetConfig:
-    preset, size, seed = STANDARD_DATASETS[name]
-    return resolve_config(preset, size, seed)
+    preset, size, seed, level = STANDARD_DATASETS[name]
+    return resolve_config(preset, size, seed, {"unfamiliar": {"level": level}} if level else None)
 
 
 def file_checksums(root: Path) -> dict[str, str]:

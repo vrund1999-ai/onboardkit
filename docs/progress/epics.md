@@ -2,7 +2,7 @@
 
 Status of every epic. An epic's status and story counts are derived from its stories; update them whenever a story changes. See [how tracking works](README.md).
 
-**Last updated:** 2026-12-29
+**Last updated:** 2026-12-30
 
 ## M0: Foundation and realistic test data
 
@@ -40,7 +40,7 @@ Stories: [M2 story progress](stories/m2.md). Epic definitions: [M2 epics](../epi
 
 | Epic | Title | Stories done | Status | Notes |
 |---|---|---|---|---|
-| [E17](../epics/m2-mapping-and-matching-epics.md#e17-unfamiliar-files-in-the-test-data) | Unfamiliar files in the test data | 2 / 3 | In progress |  |
+| [E17](../epics/m2-mapping-and-matching-epics.md#e17-unfamiliar-files-in-the-test-data) | Unfamiliar files in the test data | 3 / 3 | Done |  |
 | [E18](../epics/m2-mapping-and-matching-epics.md#e18-a-safe-way-to-ask-the-ai-service) | A safe way to ask the AI service | 1 / 3 | In progress |  |
 | [E19](../epics/m2-mapping-and-matching-epics.md#e19-column-mapping-suggestions) | Column mapping suggestions | 0 / 0 | Not started | Stories not written yet |
 | [E20](../epics/m2-mapping-and-matching-epics.md#e20-matching-by-rules) | Matching by rules | 3 / 3 | Done |  |

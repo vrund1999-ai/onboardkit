@@ -18,7 +18,7 @@ from onboardkit.datagen.standard import (
 
 EXPECTED = Path(__file__).parent / "expected" / "standard_datasets.json"
 REPO = Path(__file__).resolve().parents[2]
-SECONDS = {"sample": 5, "demo": 60}
+SECONDS = {"sample": 5, "demo": 60, "unfamiliar": 5}
 
 
 @pytest.mark.parametrize(
@@ -37,21 +37,29 @@ def test_standard_dataset_matches_the_recorded_checksums(name: str, tmp_path: Pa
 
 def test_standard_definitions_match_the_documented_commands() -> None:
     assert STANDARD_DATASETS == {
-        "sample": ("typical", "sample", 42),
-        "demo": ("typical", "default", 42),
+        "sample": ("typical", "sample", 42, None),
+        "demo": ("typical", "default", 42, None),
+        "unfamiliar": ("typical", "sample", 42, "believable"),
     }
     assert standard_config("sample").size.households == 15
     assert standard_config("demo").size.households == 300
 
 
-def test_every_recorded_version_lists_both_standard_datasets() -> None:
+def test_every_recorded_version_lists_its_standard_datasets() -> None:
     recorded = json.loads(EXPECTED.read_text(encoding="utf-8"))
-    assert GENERATOR_VERSION in recorded
+    assert set(recorded[GENERATOR_VERSION]) == set(STANDARD_DATASETS)
     for entry in recorded.values():
-        assert set(entry) == set(STANDARD_DATASETS)
+        assert {"sample", "demo"} <= set(entry) <= set(STANDARD_DATASETS)
         for files in entry.values():
             assert files
             assert all(len(digest) == 64 for digest in files.values())
+
+
+def test_the_unfamiliar_release_changed_no_other_dataset() -> None:
+    """E17-S3: 0.4.0 adds a dataset and leaves the files of the others as 0.3.0 wrote them."""
+    recorded = json.loads(EXPECTED.read_text(encoding="utf-8"))
+    for name in ("sample", "demo"):
+        assert recorded["0.4.0"][name] == recorded["0.3.0"][name]
 
 
 def test_the_guard_fires_with_guidance_when_output_changes(tmp_path: Path) -> None:

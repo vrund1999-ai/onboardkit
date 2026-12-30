@@ -47,7 +47,7 @@ uv sync
 uv run onboardkit-gen generate --preset typical --size sample --seed 42
 ```
 
-This writes a small, messy, multi-source dataset (clients, households, accounts, balances, and holdings, with its answer key) under `data/generated/`. The same command always produces the same files. Then load it, clean it and see what needs a person:
+This writes a small, messy, multi-source dataset (clients, households, accounts, balances, and holdings, with its answer key) under `data/generated/`. The same command always produces the same files. Add `--unfamiliar believable` for files with headers the product does not know yet. Then load it, clean it and see what needs a person:
 
 ```bash
 docker compose up -d --wait db

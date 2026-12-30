@@ -1,6 +1,6 @@
 # Scores against the answer key
 
-How well onboardkit reads the synthetic datasets, whose right answers are known. Generator version 0.3.0, seed 42.
+How well onboardkit reads the synthetic datasets, whose right answers are known. Generator version 0.4.0, seed 42.
 
 `scripts/update_expected_scores.py` writes this page. Do not edit it by hand: a test compares it with the recorded scores, and another compares those with what the code does.
 
