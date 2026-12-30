@@ -111,7 +111,7 @@ def latest(connection: Connection, found: table.StoredFile) -> Any:
     """The newest mapping of a file that still stands, or None."""
     c = t.column_mapping.c
     return connection.execute(
-        select(c.id, c.layout, c.columns, c.origin, c.status)
+        select(c.id, c.layout, c.columns, c.origin, c.status, c.approved_by)
         .where(
             c.firm_id == found.firm_id,
             c.submission_file_id == found.file_id,
@@ -142,7 +142,9 @@ def _header_rows(rows: list[Row], names: Mapping[str, str]) -> list[Row]:
     return renamed
 
 
-def approve(engine: Engine, firm: str, submission_id: int, path: str) -> dict[str, int]:
+def approve(
+    engine: Engine, firm: str, submission_id: int, path: str, by: str = "person"
+) -> dict[str, int]:
     """Apply the waiting mapping of a file. Returns the number of rows of each role."""
     with engine.begin() as connection:
         found = table.stored_file(connection, firm, submission_id, path)
@@ -191,7 +193,7 @@ def approve(engine: Engine, firm: str, submission_id: int, path: str) -> dict[st
         connection.execute(
             update(t.column_mapping)
             .where(c.firm_id == found.firm_id, c.id == proposal.id)
-            .values(status="approved", decided_at=func.now())
+            .values(status="approved", decided_at=func.now(), approved_by=by)
         )
         connection.execute(
             update(t.submission_file)
@@ -234,5 +236,7 @@ def overview(engine: Engine, firm: str, submission_id: int) -> list[Mapped]:
                 continue
             newest = latest(connection, file)
             state = newest.status if newest else "unmapped"
+            if newest and newest.approved_by == "threshold":
+                state = "approved by threshold"
             found.append(Mapped(path, file.source, state, newest.layout if newest else None))
         return found

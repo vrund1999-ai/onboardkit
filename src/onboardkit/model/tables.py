@@ -420,6 +420,46 @@ match_decision = Table(
 )
 
 
+# What a firm lets happen without a person (E22-S3). Unset means nothing does.
+firm_setting = Table(
+    "firm_setting",
+    metadata,
+    _id(),
+    _firm_id(),
+    Column("mapping_threshold", Numeric(3, 2)),
+    Column("merge_threshold", Numeric(3, 2)),
+    _referable(),
+    UniqueConstraint("firm_id", name="uq_firm_setting_firm"),
+    CheckConstraint("mapping_threshold BETWEEN 0 AND 1", name="mapping"),
+    # A merge is harder to take back, so its threshold is never the lower one.
+    CheckConstraint(
+        "merge_threshold IS NULL OR (mapping_threshold IS NOT NULL "
+        "AND merge_threshold BETWEEN mapping_threshold AND 1)",
+        name="merge",
+    ),
+)
+
+
+# The pairs the last build of the model applied because of a threshold, not a person (E22-S3).
+threshold_merge = Table(
+    "threshold_merge",
+    metadata,
+    _id(),
+    _firm_id(),
+    Column("submission_id", BigInteger, nullable=False),
+    Column("left_record_id", BigInteger, nullable=False),
+    Column("left_slot", Text, nullable=False),
+    Column("right_record_id", BigInteger, nullable=False),
+    Column("right_slot", Text, nullable=False),
+    Column("confidence", Numeric(3, 2), nullable=False),
+    _referable(),
+    _reference("submission_id", "submission"),
+    _reference("left_record_id", "source_record"),
+    _reference("right_record_id", "source_record"),
+    Index(None, "firm_id", "submission_id"),
+)
+
+
 # Every exchange with the AI service (E18): what was asked, what came back, and what it cost.
 ai_exchange = Table(
     "ai_exchange",
@@ -454,6 +494,7 @@ column_mapping = Table(
     Column("status", Text, nullable=False),
     Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
     Column("decided_at", DateTime(timezone=True)),
+    Column("approved_by", Text),  # "person" or "threshold", once approved
     _referable(),
     _reference("submission_file_id", "submission_file"),
     CheckConstraint("origin IN ('hand', 'service')", name="origin"),

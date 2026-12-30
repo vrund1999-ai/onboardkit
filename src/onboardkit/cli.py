@@ -48,6 +48,7 @@ from onboardkit.matching.decide import (
 from onboardkit.matching.judge import DEFAULT_LIMIT, judge
 from onboardkit.matching.store import Listed, Stored, listed, run_match
 from onboardkit.model.tables import MATCH_KINDS, ROW_ROLES, VERDICTS
+from onboardkit.model.thresholds import Thresholds, change, shown
 from onboardkit.report.attention import MEANINGS, Attention, report_attention
 from onboardkit.report.page import render
 from onboardkit.report.rows import RowReport, by_source, counts, report_rows, row_ranges
@@ -78,6 +79,9 @@ app.add_typer(ai_app, name="ai")
 
 merge_app = typer.Typer(no_args_is_help=True, help="Say which matches are right.")
 app.add_typer(merge_app, name="merge")
+
+settings_app = typer.Typer(no_args_is_help=True, help="What a firm lets happen without a person.")
+app.add_typer(settings_app, name="settings")
 
 Firm = Annotated[str, typer.Option("--firm", help="The firm the files belong to.")]
 
@@ -324,7 +328,10 @@ def mapping_suggest_command(submission_id: SubmissionArgument, firm: Firm) -> No
         for each in asked:
             typer.echo(f"  {each.path}  {each.note}")
         if any(each.proposed for each in asked):
-            typer.echo("proposals change nothing; see each with `onboardkit mapping show --file`")
+            typer.echo(
+                "a proposal that is not approved changes nothing; "
+                "see each with `onboardkit mapping show --file`"
+            )
 
     _with_schema(run)
 
@@ -401,7 +408,8 @@ def _print_candidates(found: Listed) -> None:
             typer.echo(verdict)
         kept_apart = verdict == "match" and not pair.same_group
         note = "  (not grouped: another record of one conflicts)" if kept_apart else ""
-        tag = f"  [{pair.decision}]" if pair.decision else ""
+        how = pair.decision or ("applied by threshold" if pair.by_threshold else "")
+        tag = f"  [{how}]" if how else ""
         typer.echo(f"  #{pair.number} {pair.kind} {pair.confidence:.2f} {pair.rule}{note}{tag}")
         for side in (pair.left, pair.right):
             typer.echo(f"      {side.where}, {side.slot}: {side.name}")
@@ -535,6 +543,8 @@ def merge_apply_command(
             f"  {done.contacts_combined} contacts combined into another, "
             f"{done.owners_added} account owners added"
         )
+        if done.by_threshold:
+            typer.echo(f"  {len(done.by_threshold)} pairs applied by threshold")
         if done.left:
             typer.echo(
                 f"  {done.left} approved pairs not applied: households, people with no CRM "
@@ -558,6 +568,36 @@ def merge_decisions_command(firm: Firm, submission: SubmissionOption = None) -> 
             typer.echo(f"  {decision.decision} {decision.kind}")
             typer.echo(f"      {decision.left}")
             typer.echo(f"      {decision.right}")
+
+    _with_schema(run)
+
+
+def _print_thresholds(thresholds: Thresholds) -> None:
+    for name, value in (("mapping", thresholds.mapping), ("merge", thresholds.merge)):
+        said = "off: nothing without a person" if value is None else f"{value} or above"
+        typer.echo(f"{name}: {said}")
+
+
+@settings_app.command("show")
+def settings_show_command(firm: Firm) -> None:
+    """Show the firm's thresholds."""
+
+    def run(engine: Engine) -> None:
+        _print_thresholds(shown(engine, firm))
+
+    _with_schema(run)
+
+
+Threshold = Annotated[str | None, typer.Option(help="From 0 to 1, or off.")]
+
+
+@settings_app.command("set")
+def settings_set_command(firm: Firm, mapping: Threshold = None, merge: Threshold = None) -> None:
+    """Set how sure a suggestion must be to be applied without a person."""
+
+    def run(engine: Engine) -> None:
+        _print_thresholds(change(engine, firm, mapping, merge))
+        typer.echo("merges follow at the next `onboardkit merge apply`")
 
     _with_schema(run)
 

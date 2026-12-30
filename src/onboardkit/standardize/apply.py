@@ -17,12 +17,13 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 import yaml
-from sqlalchemy import Connection, Engine, bindparam, select, update
+from sqlalchemy import Connection, Engine, bindparam, delete, insert, select, update
 
 from onboardkit.ingest.files import SubmissionError
 from onboardkit.ingest.records import DataRow, data_rows
 from onboardkit.ingest.submit import find_firm, firm_and_submission
 from onboardkit.model import tables as t
+from onboardkit.model.thresholds import of_firm
 from onboardkit.standardize.amounts import parse_money, parse_quantity
 from onboardkit.standardize.build import (
     Decisions,
@@ -267,7 +268,67 @@ def _decisions(connection: Connection, firm_id: int, submission_id: int) -> Deci
     for row in connection.execute(query):
         pair = ((row.left_record_id, row.left_slot), (row.right_record_id, row.right_slot))
         said.setdefault(row.decision, []).append(pair)
-    return Decisions(said.get("approved", []), said.get("rejected", []))
+    decided = {frozenset(pair) for pairs in said.values() for pair in pairs}
+    confident = _confident(connection, firm_id, submission_id)
+    automatic = [pair for pair in confident if frozenset(pair) not in decided]
+    return Decisions(said.get("approved", []), said.get("rejected", []), automatic)
+
+
+def _confident(
+    connection: Connection, firm_id: int, submission_id: int
+) -> dict[tuple[tuple[int, str], tuple[int, str]], Decimal]:
+    """The person matches a threshold lets through, surest first, with their confidence.
+
+    A match the rules kept out of a group, because another record conflicts, is not one.
+    """
+    threshold = of_firm(connection, firm_id).merge
+    if threshold is None:
+        return {}
+    c = t.match_candidate.c
+    query = (
+        select(t.match_candidate)
+        .where(
+            c.firm_id == firm_id,
+            c.submission_id == submission_id,
+            c.kind == "person",
+            c.verdict == "match",
+            c.same_group,
+            c.confidence >= threshold,
+        )
+        .order_by(
+            c.confidence.desc(), c.left_record_id, c.left_slot, c.right_record_id, c.right_slot
+        )
+    )
+    return {
+        ((r.left_record_id, r.left_slot), (r.right_record_id, r.right_slot)): r.confidence
+        for r in connection.execute(query)
+    }
+
+
+def _record_automatic(
+    connection: Connection, firm_id: int, submission_id: int, model: Model
+) -> None:
+    """Keep which pairs a threshold applied, in place of what an earlier build kept."""
+    m = t.threshold_merge.c
+    connection.execute(delete(t.threshold_merge).where(m.firm_id == firm_id))
+    if not model.applied.by_threshold:
+        return
+    confidence = _confident(connection, firm_id, submission_id)
+    connection.execute(
+        insert(t.threshold_merge),
+        [
+            {
+                "firm_id": firm_id,
+                "submission_id": submission_id,
+                "left_record_id": left[0],
+                "left_slot": left[1],
+                "right_record_id": right[0],
+                "right_slot": right[1],
+                "confidence": confidence[left, right],
+            }
+            for left, right in model.applied.by_threshold
+        ],
+    )
 
 
 def _build(connection: Connection, firm_id: int, submission_id: int, files: list[Any]) -> Model:
@@ -279,6 +340,7 @@ def _build(connection: Connection, firm_id: int, submission_id: int, files: list
         for f in files
     ]
     model = build_model(connection, firm_id, built, _decisions(connection, firm_id, submission_id))
+    _record_automatic(connection, firm_id, submission_id, model)
     connection.execute(
         update(t.submission)
         .where(t.submission.c.firm_id == firm_id)
