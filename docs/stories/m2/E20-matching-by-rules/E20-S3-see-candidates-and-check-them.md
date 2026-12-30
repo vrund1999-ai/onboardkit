@@ -27,6 +27,8 @@ E22 will approve and apply candidates, so they need to be stored. Rebuilding the
 
 - Tables `match_candidate` and `match_evidence`, firm scoped, referring to source records. New migration.
 - Running again replaces the candidates of that submission.
+- Stored are matches, uncertain pairs and pairs kept apart by strong evidence. A pair with nothing in its favor is not a candidate.
+- A row whose name is filled down from a row above is counted at least as hard as that row.
 - `evaluate/matches.py` compares pairs of rows with `entity_matches.csv`; it is the only part that reads `truth/`. Command: `onboardkit score-matches DATASET_DIR --firm NAME`.
 
 ## Files to create or change
@@ -38,7 +40,7 @@ E22 will approve and apply candidates, so they need to be stored. Rebuilding the
 ## Acceptance criteria
 
 - [ ] Every listed candidate shows its evidence and where each row is.
-- [ ] On the `typical` sample, every `easy` expected pair is found.
+- [ ] On the `typical` sample, every `easy` expected pair is found, except where a row has no name to match on (an account link to a contact that is not in the contacts file).
 - [ ] Wrong matches are counted apart from missed ones, and a test proves none on the `typical` sample.
 - [ ] Two firms' candidates never mix, and the model's entities are unchanged by `match`.
 
