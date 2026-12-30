@@ -31,6 +31,8 @@ Mess makes names vary (nicknames, initials, typos, surname changes) and splits o
 - Strong evidence against (two different dates of birth, different suffixes such as Jr. and Sr.) keeps a pair out of `match` whatever else agrees.
 - A group is never formed through a pair that carries strong evidence against another member.
 - The same input gives the same pairs, order and confidences.
+- Two names written side by side on one row are two people, which is strong evidence against.
+- People are matched, then households, then people again, so that a shared household counts as evidence.
 
 ## Files to create or change
 
@@ -39,7 +41,7 @@ Mess makes names vary (nicknames, initials, typos, surname changes) and splits o
 
 ## Acceptance criteria
 
-- [ ] On the `clean` sample, every expected person and household pair is `match` and no other pair is.
+- [ ] On the `clean` sample, the groups are exactly the people and households of the truth. This is counted on mentions, not on the key's row pairs: a book row names the household's adults, who are not always the owners the key lists for that row.
 - [ ] Two family members who share address and surname are not matched.
 - [ ] Every verdict lists the evidence behind it.
 - [ ] No step calls the AI service.
