@@ -8,12 +8,14 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import date, timedelta
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal, Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from onboardkit.datagen.rng import derive_rng
 from onboardkit.datagen.sources.concepts import load_concepts
 from onboardkit.datagen.sources.formatters import FORMATTERS
 from onboardkit.datagen.truth.model import TruthFirm
@@ -94,6 +96,33 @@ class ColumnSpec(_Frozen):
     options: dict[str, Any] = Field(default_factory=dict)
 
 
+FillerKind = Literal["code", "flag", "initials", "sequence", "date"]
+_LETTERS = "ABCDEFGHJKLMNPRSTUVWXYZ"
+
+
+class FillerColumn(_Frozen):
+    """A column that means nothing to the model (E17-S2). It is not a concept."""
+
+    header: str
+    kind: FillerKind
+    position: int = Field(ge=0)  # 0-based place in the written file
+    seed: int
+    stream: str  # the file it is in, so that each file has its own values
+
+    def value(self, row_uid: str) -> str:
+        """The cell of one row, from a random stream no real value uses."""
+        rng = derive_rng(self.seed, "filler", self.stream, self.header, row_uid)
+        if self.kind == "code":
+            return f"{rng.choice(_LETTERS)}{rng.choice(_LETTERS)}-{rng.randrange(100, 1000)}"
+        if self.kind == "flag":
+            return rng.choice("YN")
+        if self.kind == "initials":
+            return rng.choice(_LETTERS) + rng.choice(_LETTERS)
+        if self.kind == "sequence":
+            return str(rng.randrange(10_000, 100_000))
+        return f"{date(2020, 1, 1) + timedelta(days=rng.randrange(2000)):%m/%d/%Y}"
+
+
 class TableSpec(_Frozen):
     name: str
     file_name: str
@@ -101,17 +130,25 @@ class TableSpec(_Frozen):
     columns: list[ColumnSpec] = Field(min_length=1)
     preamble: list[str] = Field(default_factory=list)  # raw lines before the header
     trailer: list[str] = Field(default_factory=list)  # raw lines after the last row
+    fillers: list[FillerColumn] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def _unique_columns(self) -> TableSpec:
         # A concept may appear twice only with different options (for example owner 1 and 2).
         keys = [(c.concept, repr(sorted(c.options.items()))) for c in self.columns]
-        headers = [c.header for c in self.columns]
+        headers = [c.header for c in self.layout()]
         if len(set(keys)) != len(keys):
             raise ValueError(f"table {self.name!r} repeats a concept with the same options")
         if len(set(headers)) != len(headers):
             raise ValueError(f"table {self.name!r} repeats a header")
         return self
+
+    def layout(self) -> list[ColumnSpec | FillerColumn]:
+        """Every column of the written file in its order, fillers among the real ones."""
+        found: list[ColumnSpec | FillerColumn] = list(self.columns)
+        for filler in sorted(self.fillers, key=lambda f: f.position):
+            found.insert(filler.position, filler)
+        return found
 
     @property
     def header_line(self) -> int:

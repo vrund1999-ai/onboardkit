@@ -15,12 +15,14 @@ from typing import Any
 
 from openpyxl import Workbook
 from openpyxl.styles import Font
+from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
 from onboardkit.datagen.config import BookOfBusinessConfig
 from onboardkit.datagen.rng import derive_rng
 from onboardkit.datagen.sources.base import (
     ColumnSpec,
+    FillerColumn,
     RawText,
     Restyle,
     RowLocator,
@@ -67,6 +69,7 @@ NOTE_PROBABILITY = 0.08
 REVIEW_WINDOW_DAYS = 540
 CURRENCY_FORMAT = '"$"#,##0.00'
 DATE_FORMAT = "d-mmm-yy"
+FILLER_WIDTH = 12
 COLUMN_WIDTHS = {  # by concept, so that a column keeps its width wherever it stands
     "household.name": 30,
     "household.advisor": 18,
@@ -291,13 +294,19 @@ class BookOfBusinessExporter:
         self, sheet: Worksheet, table: TableSpec, rows: list[SourceRow], second_line: str
     ) -> None:
         self._title_rows(sheet, second_line)
-        for index, column in enumerate(table.columns, start=1):
+        layout = table.layout()
+        for index, column in enumerate(layout, start=1):
             sheet.cell(row=HEADER_ROW, column=index, value=column.header).font = Font(bold=True)
-        for letter, column in zip("ABCDEFG", table.columns, strict=True):
-            sheet.column_dimensions[letter].width = COLUMN_WIDTHS[column.concept]
+            width = (
+                FILLER_WIDTH if isinstance(column, FillerColumn) else COLUMN_WIDTHS[column.concept]
+            )
+            sheet.column_dimensions[get_column_letter(index)].width = width
         for excel_row, row, first_in_block in self._layout(rows):
-            for index, column in enumerate(table.columns, start=1):
+            for index, column in enumerate(layout, start=1):
                 value = format_cell(column, row)
+                if isinstance(column, FillerColumn):
+                    sheet.cell(row=excel_row, column=index, value=value)
+                    continue
                 if column.concept == "household.name" and not first_in_block:
                     value = ""
                 if value == "":
