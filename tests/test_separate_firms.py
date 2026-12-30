@@ -142,10 +142,11 @@ def rows_to_trace(url: str, firm: str, submission: int) -> list[tuple[str, str |
 
 
 def load(cli: Cli, url: str, firm: str, exports: Path) -> str:
-    """Submit and standardize a folder, returning what both commands printed."""
+    """Submit, standardize and match a folder, returning what the commands printed."""
     printed = cli("ingest", str(exports), "--firm", firm)
     number = str(submissions(url, firm)[-1])
     printed += cli("standardize", number, "--firm", firm, "--as-of", AS_OF, "--show-flags")
+    printed += cli("match", number, "--firm", firm)
     return numbered(url, firm, printed)
 
 
@@ -165,6 +166,8 @@ def everything_shown(
     commands.append(("ingest", str(exports)))  # already submitted: only reports
     commands.append(("report", str(mine[-1]), "--rows"))
     commands.append(("score", str(mine[-1]), str(exports.parent)))
+    commands.append(("matches",))
+    commands.append(("score-matches", str(exports.parent)))
     for kind, wanted in asked.items():
         commands += [("trace", "value", kind, key) for key in wanted]
     for file, sheet, row in rows_to_trace(url, firm, mine[-1]):
@@ -243,6 +246,9 @@ def test_nothing_of_one_firm_reaches_the_other(url: str, tmp_path: Path) -> None
         ("standardize", theirs),
         ("report", theirs),
         ("score", theirs, str(exports[FIRST].parent)),
+        ("match", theirs),
+        ("matches", "--submission", theirs),
+        ("score-matches", str(exports[FIRST].parent), "--submission", theirs),
         ("trace", "row", contacts_file, "2", "--submission", theirs),
         ("trace", "value", "account", own_only),
     ):
