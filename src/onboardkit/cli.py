@@ -16,6 +16,7 @@ from onboardkit.db import migrate
 from onboardkit.db.engine import make_engine
 from onboardkit.db.settings import DATABASE_URL_VARIABLE, database_url, safe_url
 from onboardkit.evaluate.check import RowsAndLineage, check_rows_and_lineage
+from onboardkit.evaluate.matches import MatchScores, score_matches
 from onboardkit.evaluate.values import OUTCOMES, Values, score_values
 from onboardkit.ingest.files import SubmissionError
 from onboardkit.ingest.read import FALLBACK_ENCODING
@@ -28,7 +29,8 @@ from onboardkit.ingest.submit import (
 )
 from onboardkit.lineage.rows import RowTrace, place, trace_row
 from onboardkit.lineage.values import KINDS, Trace, trace_value
-from onboardkit.model.tables import ROW_ROLES
+from onboardkit.matching.store import Listed, Stored, listed, run_match
+from onboardkit.model.tables import MATCH_KINDS, ROW_ROLES, VERDICTS
 from onboardkit.report.attention import MEANINGS, Attention, report_attention
 from onboardkit.report.page import render
 from onboardkit.report.rows import RowReport, by_source, counts, report_rows, row_ranges
@@ -218,6 +220,94 @@ def standardize_command(
         _print_report(outcome, show_flags)
         if any(r.skipped for r in outcome.files):
             raise typer.Exit(EXIT_INCOMPLETE)
+
+    _with_schema(run)
+
+
+def _print_stored(stored: Stored) -> None:
+    typer.echo(f"submission {stored.submission_id} matched: {stored.mentions} mentions compared")
+    for kind in MATCH_KINDS:
+        counted = ", ".join(f"{stored.verdicts[kind, v]} {v}" for v in VERDICTS)
+        typer.echo(f"  {kind}: {counted}; {stored.groups[kind]} groups")
+
+
+@app.command(name="match")
+def match_command(submission_id: int, firm: Firm) -> None:
+    """Find which rows of a standardized submission speak of the same person or household."""
+
+    def run(engine: Engine) -> None:
+        _print_stored(run_match(engine, firm, submission_id))
+
+    _with_schema(run)
+
+
+def _print_candidates(found: Listed) -> None:
+    typer.echo(f"submission {found.submission_id} for {found.firm}: {len(found.pairs)} candidates")
+    verdict = ""
+    for pair in found.pairs:
+        if pair.verdict != verdict:
+            verdict = pair.verdict
+            typer.echo(verdict)
+        kept_apart = verdict == "match" and not pair.same_group
+        note = "  (not grouped: another record of one conflicts)" if kept_apart else ""
+        typer.echo(f"  {pair.kind} {pair.confidence:.2f} {pair.rule}{note}")
+        for side in (pair.left, pair.right):
+            typer.echo(f"      {side.where}, {side.slot}: {side.name}")
+        for label, supports in (("for", True), ("against", False)):
+            said = [f"{e.fact} {e.finding}" for e in pair.evidence if e.supports is supports]
+            if said:
+                typer.echo(f"      {label}: {', '.join(said)}")
+
+
+@app.command(name="matches")
+def matches_command(
+    firm: Firm,
+    submission: Annotated[int | None, typer.Option(help="Default: the latest matched.")] = None,
+    verdict: Annotated[str | None, typer.Option(help=" | ".join(VERDICTS))] = None,
+    kind: Annotated[str | None, typer.Option(help=" | ".join(MATCH_KINDS))] = None,
+) -> None:
+    """List the matching candidates by verdict, with their evidence and where each row is."""
+
+    def run(engine: Engine) -> None:
+        _print_candidates(listed(engine, firm, submission, verdict, kind))
+
+    _with_schema(run)
+
+
+def _print_match_scores(scores: MatchScores) -> None:
+    typer.echo(f"submission {scores.submission_id} for {scores.firm}, against the answer key")
+    for kind, counted in scores.kinds.items():
+        typer.echo(f"{kind}: pairs of rows by difficulty")
+        for level, of in counted.levels.items():
+            typer.echo(
+                f"  {level:8}  {of.expected:>6} expected  {of.found:>6} found  "
+                f"{of.missed:>6} missed  {of.wrong:>4} wrongly matched"
+            )
+            if of.initial or of.nameless:
+                typer.echo(
+                    f"            of those missed: {of.initial} with a first name as an initial, "
+                    f"{of.nameless} with a row whose name cannot be read"
+                )
+        if counted.unjudged:
+            typer.echo(
+                f"  {counted.unjudged} grouped pairs not judged: a name of the book fits nobody"
+            )
+        for line in counted.wrong_pairs:
+            typer.echo(f"  wrong: {line}")
+
+
+@app.command(name="score-matches")
+def score_matches_command(
+    dataset: Annotated[
+        Path, typer.Argument(help="The generated dataset whose exports/ was submitted.")
+    ],
+    firm: Firm,
+    submission: Annotated[int | None, typer.Option(help="Default: the latest matched.")] = None,
+) -> None:
+    """Count the expected pairs that matching found, missed and wrongly matched."""
+
+    def run(engine: Engine) -> None:
+        _print_match_scores(score_matches(engine, firm, dataset, submission))
 
     _with_schema(run)
 

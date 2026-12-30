@@ -2,7 +2,7 @@
 
 Toolkit for onboarding an advisor firm's messy CSV/Excel exports into one clean, reconciled data model, with AI-assisted column mapping, a human review step, and client-ready Excel output.
 
-> **Status:** milestones M0 and M1 are built: a reproducible synthetic data generator with ground truth, and a command line that loads a firm's exports into PostgreSQL, puts every value in one form, traces it back to its cell, reports what needs a person and [scores itself against the answer key](docs/scores.md). AI-assisted mapping and matching, review, reconciliation and the Excel output (M2 to M5) are planned. Progress is tracked in [docs/progress/](docs/progress/README.md). All data is synthetic.
+> **Status:** milestones M0 and M1 are built: a reproducible synthetic data generator with ground truth, and a command line that loads a firm's exports into PostgreSQL, puts every value in one form, traces it back to its cell, reports what needs a person and [scores itself against the answer key](docs/scores.md). Matching by rules, the first part of M2, is built too; AI-assisted mapping and judgment, review, reconciliation and the Excel output (M2 to M5) are planned. Progress is tracked in [docs/progress/](docs/progress/README.md). All data is synthetic.
 
 ## The problem
 

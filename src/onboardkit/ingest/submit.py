@@ -215,3 +215,15 @@ def list_firms(engine: Engine) -> list[tuple[str, int]]:
     )
     with engine.connect() as connection:
         return [(name, int(count)) for name, count in connection.execute(query)]
+
+
+def latest_matched(connection: Connection, firm: str) -> int:
+    """The firm's latest submission that has matching candidates."""
+    name = _firm_name(firm)
+    c = t.match_candidate.c
+    found = connection.execute(
+        select(func.max(c.submission_id)).where(c.firm_id == _firm_id(connection, name))
+    ).scalar()
+    if found is None:
+        raise SubmissionError(f"nothing has been matched for firm {name!r}; run `onboardkit match`")
+    return int(found)

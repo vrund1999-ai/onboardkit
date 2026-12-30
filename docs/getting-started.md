@@ -198,6 +198,16 @@ uv run onboardkit score 1 data/generated/typical-sample-s42-937ab0dd --firm "Lan
 
 Each value is correct, flagged for a person, different because the source says something else (a typo, a stale balance), or wrong. Only the last is a mistake of onboardkit's, and each is listed with its cell. It refuses a submission of other files than the dataset's. Real exports have no answer key, so this is for synthetic data only.
 
+To find which rows speak of the same person or household, match the standardized submission and list the candidates with their evidence:
+
+```console
+uv run onboardkit match 1 --firm "Lantern Ridge Wealth Partners"
+uv run onboardkit matches --firm "Lantern Ridge Wealth Partners" --verdict uncertain
+uv run onboardkit score-matches data/generated/typical-sample-s42-937ab0dd --firm "Lantern Ridge Wealth Partners"
+```
+
+Matching uses rules only and changes nothing in the model. Initials and nicknames are left `uncertain`. The last command counts, against a synthetic dataset's answer key, the pairs of rows found, missed and wrongly matched.
+
 ## Troubleshooting
 
 | Problem | Fix |

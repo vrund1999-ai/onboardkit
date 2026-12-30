@@ -45,6 +45,8 @@ FILE_OUTCOMES = ("pending", "loaded", "unrecognized", "unreadable")
 ROW_ROLES = ("preamble", "header", "data", "blank", "trailer", "ignored")
 ALIAS_TARGETS = ("household", "client", "account", "security")
 ORIGIN_TARGETS = ("household", "client", "account", "balance", "security", "holding")
+MATCH_KINDS = ("person", "household")
+VERDICTS = ("match", "uncertain", "different")
 
 MONEY = Numeric(18, 2)
 QUANTITY = Numeric(18, 6)
@@ -320,6 +322,49 @@ value_origin = Table(
     _exactly_one(ORIGIN_TARGETS),
     Index(None, "firm_id", "source_record_id"),
     *(Index(None, "firm_id", f"{target}_id") for target in ORIGIN_TARGETS),
+)
+
+
+# Pairs of mentions compared by matching (E20). A mention is a source record and a slot in its
+# row, never a model id: rebuilding the model replaces its entities.
+match_candidate = Table(
+    "match_candidate",
+    metadata,
+    _id(),
+    _firm_id(),
+    Column("submission_id", BigInteger, nullable=False),
+    Column("kind", Text, nullable=False),
+    Column("left_record_id", BigInteger, nullable=False),
+    Column("left_slot", Text, nullable=False),
+    Column("right_record_id", BigInteger, nullable=False),
+    Column("right_slot", Text, nullable=False),
+    Column("rule", Text, nullable=False),
+    Column("verdict", Text, nullable=False),
+    Column("confidence", Numeric(3, 2), nullable=False),
+    # Whether the two ended in one group; a match can be kept out by strong evidence elsewhere.
+    Column("same_group", Boolean, nullable=False),
+    _referable(),
+    _reference("submission_id", "submission"),
+    _reference("left_record_id", "source_record"),
+    _reference("right_record_id", "source_record"),
+    CheckConstraint(f"kind IN {MATCH_KINDS!r}", name="kind"),
+    CheckConstraint(f"verdict IN {VERDICTS!r}", name="verdict"),
+    Index(None, "firm_id", "submission_id"),
+)
+
+match_evidence = Table(
+    "match_evidence",
+    metadata,
+    _id(),
+    _firm_id(),
+    Column("candidate_id", BigInteger, nullable=False),
+    Column("fact", Text, nullable=False),
+    Column("finding", Text, nullable=False),
+    Column("supports", Boolean, nullable=False),
+    Column("strong", Boolean, nullable=False),
+    _referable(),
+    _reference("candidate_id", "match_candidate"),
+    Index(None, "firm_id", "candidate_id"),
 )
 
 
