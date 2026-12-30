@@ -116,7 +116,8 @@ def test_a_wrong_match_is_counted_apart_from_a_missed_one(
     run_match(engine, "First", load(engine, dataset, "First"))
     honest = score_matches(engine, "First", dataset).kinds["person"]
 
-    path = dataset / "truth" / "provenance.csv"
+    truth = dataset / "truth"
+    path = truth / "provenance.csv"
     lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
     header = lines[0].rstrip("\r\n").split(",")
     rows = [line.split(",") for line in lines[1:]]
@@ -127,6 +128,15 @@ def test_a_wrong_match_is_counted_apart_from_a_missed_one(
         first[at["person_ids"]],
     )
     path.write_text(lines[0] + "".join(",".join(r) for r in rows), encoding="utf-8", newline="")
+    # The pairs expected of those two trade with them.
+    traded = {first[at["person_ids"]]: other[at["person_ids"]]}
+    traded |= {new: old for old, new in traded.items()}
+    path = truth / "entity_matches.csv"
+    cells = [line.split(",") for line in path.read_text(encoding="utf-8").splitlines(keepends=True)]
+    for row in cells[1:]:
+        if row[0] == "person" and row[4] == "crm/crm_contacts.csv":
+            row[1] = traded.get(row[1], row[1])
+    path.write_text("".join(",".join(row) for row in cells), encoding="utf-8", newline="")
 
     altered = score_matches(engine, "First", dataset).kinds["person"]
     assert sum(level.wrong for level in altered.levels.values()) > 0

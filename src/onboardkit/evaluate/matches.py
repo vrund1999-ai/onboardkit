@@ -3,7 +3,7 @@
 A pair is two rows that speak of one person or household by the answer key. It is found when
 matching put the mentions of that one on both rows in one group. A pair of rows grouped for two
 different ones is wrongly matched. A pair is as hard as its harder row; a row whose name is
-filled down from a row above is at least as hard as that one.
+written on another row (filled down, or a contact's own) is at least as hard as that one.
 
 The key lists an account's owners for a row of the book, not the adults its household text
 names, so an adult's true person is taken from the members of the row's household by first name.
@@ -162,12 +162,14 @@ def score_matches(
             if m.kind == kind
         }
 
-        # A row shows the name written on another row when the name is filled down.
+        # A name filled down, or a contact's own for a row linking an account, is written elsewhere.
         written: dict[Place, set[Place]] = defaultdict(set)
         for mention in found:
             if mention.kind == kind:
                 names = (mention.facts.get(f) for f in ("first_name", "last_name", "name"))
-                written[at[mention.record_id]] |= {at[f.record_id] for f in names if f}
+                shown = {at[f.record_id] for f in names if f}
+                for record in (mention.record_id, *mention.linked):
+                    written[at[record]] |= shown
 
         def level(
             label: str,
@@ -180,7 +182,7 @@ def score_matches(
             said = [difficulty.get((kind, label, row), "easy") for row in rows]
             return max(said, key=LEVELS.index)
 
-        # Expected: pairs of rows of one true person, each with a mention of that person.
+        # Expected: the key's pairs of rows, where each row has a mention of that person.
         seen: dict[str, dict[Place, set[tuple[str, Key]]]] = defaultdict(lambda: defaultdict(set))
         said_by: dict[tuple[str, Key], Mention] = {
             (kind, key(m)): m for m in found if m.kind == kind
@@ -188,7 +190,8 @@ def score_matches(
         for node, rows in rows_of.items():
             if label := truth.get(node):
                 for row in rows:
-                    seen[label][row].add(root(node))
+                    if (kind, label, row) in difficulty:
+                        seen[label][row].add(root(node))
         levels = {name: Level() for name in LEVELS}
         for label, by_row in sorted(seen.items()):
             for a, b in combinations(sorted(by_row), 2):
