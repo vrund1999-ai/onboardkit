@@ -256,6 +256,7 @@ def test_nothing_of_one_firm_reaches_the_other(url: str, tmp_path: Path) -> None
         ("score-matches", str(exports[FIRST].parent), "--submission", theirs),
         ("trace", "row", contacts_file, "2", "--submission", theirs),
         ("trace", "value", "account", own_only),
+        ("judge", "--submission", theirs),
         ("mapping", "show", theirs),
         ("mapping", "suggest", theirs),
         ("mapping", "set", theirs, str(mapping)),

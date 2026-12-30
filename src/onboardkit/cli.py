@@ -37,6 +37,7 @@ from onboardkit.mapping import store as mapping_store
 from onboardkit.mapping.document import read as read_mapping
 from onboardkit.mapping.document import write as write_mapping
 from onboardkit.mapping.suggest import suggest_submission
+from onboardkit.matching.judge import DEFAULT_LIMIT, judge
 from onboardkit.matching.store import Listed, Stored, listed, run_match
 from onboardkit.model.tables import MATCH_KINDS, ROW_ROLES, VERDICTS
 from onboardkit.report.attention import MEANINGS, Attention, report_attention
@@ -396,6 +397,35 @@ def _print_candidates(found: Listed) -> None:
             said = [f"{e.fact} {e.finding}" for e in pair.evidence if e.supports is supports]
             if said:
                 typer.echo(f"      {label}: {', '.join(said)}")
+        if pair.note:
+            typer.echo(f"      service says {pair.note}")
+
+
+@app.command(name="judge")
+def judge_command(
+    firm: Firm,
+    submission: Annotated[int | None, typer.Option(help="Default: the latest matched.")] = None,
+    limit: Annotated[
+        int, typer.Option(min=1, help="At most this many pairs; each is a billed request.")
+    ] = DEFAULT_LIMIT,
+) -> None:
+    """Ask the AI service about uncertain pairs; off unless ONBOARDKIT_AI says otherwise."""
+
+    def run(engine: Engine) -> None:
+        try:
+            done = judge(engine, firm, submission, limit)
+        except (MissingRecordingError, ServiceError) as error:
+            typer.echo(f"error: {error}", err=True)
+            raise typer.Exit(EXIT_ERROR) from None
+        typer.echo(
+            f"{done.uncertain} uncertain pairs without an answer, {done.suggested} suggested"
+        )
+        if done.why_not:
+            typer.echo(f"stopped: {done.why_not}")
+        if done.suggested:
+            typer.echo("no verdict changed; read them with `onboardkit matches`")
+
+    _with_schema(run)
 
 
 @app.command(name="matches")
