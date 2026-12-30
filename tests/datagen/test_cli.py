@@ -274,3 +274,31 @@ def test_runs_as_a_module_from_any_directory(tmp_path: Path) -> None:
     )  # fmt: skip
     assert completed.returncode == 0, completed.stderr
     assert Path(completed.stdout.strip()).parent == out
+
+
+def test_an_unfamiliar_dataset_is_generated_with_the_option(tmp_path: Path) -> None:
+    result = runner.invoke(
+        app,
+        [
+            "generate",
+            "--size",
+            "sample",
+            "--unfamiliar",
+            "unclear",
+            "--out",
+            str(tmp_path),
+            "--quiet",
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    expected = resolve_config("typical", "sample", 42, {"unfamiliar": {"level": "unclear"}})
+    assert Path(result.stdout.strip()).name == dataset_id(expected)
+
+
+def test_an_unknown_unfamiliar_level_is_refused_naming_the_valid_ones(tmp_path: Path) -> None:
+    result = runner.invoke(
+        app, ["generate", "--size", "sample", "--unfamiliar", "strange", "--out", str(tmp_path)]
+    )
+    assert result.exit_code == 2
+    assert "believable" in result.stderr and "unclear" in result.stderr
+    assert list(tmp_path.iterdir()) == []

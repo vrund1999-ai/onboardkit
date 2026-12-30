@@ -103,6 +103,8 @@ rows.book_of_business: 32
 
 The same preset, size and seed always produce the same dataset id, so yours should match. Files land in `data/generated/`, which git ignores.
 
+To see what happens to files the product has not seen, add `--unfamiliar believable` (or `unclear`, with headers such as `FN` and `AN`). The columns are renamed and reordered and a few meaningless ones are added, so `onboardkit ingest` does not recognize the files and exits with code 3. `truth/column_mappings.csv` says what each column really is.
+
 ## Look at the result
 
 ```
