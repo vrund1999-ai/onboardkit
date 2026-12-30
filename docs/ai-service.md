@@ -1,6 +1,6 @@
 # What is sent to the AI service
 
-onboardkit asks the Claude API for two things: what the columns of an unfamiliar file mean, and whether two records are the same person or household. This page is the rule for what goes into those requests. No request is made yet: the rule comes first (E18-S1).
+onboardkit asks the Claude API for two things: what the columns of an unfamiliar file mean, and whether two records are the same person or household. This page is the rule for what goes into those requests.
 
 All data in this project is synthetic. The rule is written as a real firm would need it.
 
@@ -27,3 +27,12 @@ Names, email addresses and street names in words are sent as they are, including
 ## How it is enforced
 
 Requests are built only from the types in [`assist/payload.py`](../src/onboardkit/assist/payload.py), which refuse an unmasked digit. No other package may import the service's SDK, and a test checks it.
+
+## Asking the service
+
+There is one way to it, [`assist/client.py`](../src/onboardkit/assist/client.py). Each question gets an answer of a stated shape, checked before it is used, or one plain reason why not: no credential, no connection, rate limit, refusal, cut off, or an answer of the wrong shape.
+
+- **Credential.** The SDK finds it: `ant auth login` (a Claude Console account, separate from claude.ai) or `ANTHROPIC_API_KEY`. onboardkit never reads, prints or stores one.
+- **Model.** `claude-opus-5-6`, or `ONBOARDKIT_AI_MODEL`. Effort is `medium`. A request declined for policy reasons is retried on another model by the API.
+- **Retention.** The default model requires 30-day data retention, so an organization with zero data retention must set another model.
+- **Check.** `onboardkit ai check` asks one tiny question, which is billed, and says whether the service can be used.

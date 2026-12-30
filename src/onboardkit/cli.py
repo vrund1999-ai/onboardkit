@@ -12,6 +12,8 @@ import typer
 from sqlalchemy import Engine
 from sqlalchemy.exc import ArgumentError, OperationalError
 
+from onboardkit.assist.client import check as check_service
+from onboardkit.assist.errors import ServiceError
 from onboardkit.db import migrate
 from onboardkit.db.engine import make_engine
 from onboardkit.db.settings import DATABASE_URL_VARIABLE, database_url, safe_url
@@ -50,6 +52,9 @@ firms_app = typer.Typer(no_args_is_help=True, help="Look at the firms in the dat
 app.add_typer(firms_app, name="firms")
 trace_app = typer.Typer(no_args_is_help=True, help="Ask where the model's values came from.")
 app.add_typer(trace_app, name="trace")
+
+ai_app = typer.Typer(no_args_is_help=True, help="The AI service.")
+app.add_typer(ai_app, name="ai")
 
 Firm = Annotated[str, typer.Option("--firm", help="The firm the files belong to.")]
 
@@ -222,6 +227,17 @@ def standardize_command(
             raise typer.Exit(EXIT_INCOMPLETE)
 
     _with_schema(run)
+
+
+@ai_app.command("check")
+def ai_check_command() -> None:
+    """Ask the AI service one tiny question, which is billed, to see that it can be used."""
+    try:
+        model = check_service()
+    except ServiceError as error:
+        typer.echo(f"error: {error}", err=True)
+        raise typer.Exit(EXIT_ERROR) from None
+    typer.echo(f"the AI service can be used (model {model})")
 
 
 def _print_stored(stored: Stored) -> None:
