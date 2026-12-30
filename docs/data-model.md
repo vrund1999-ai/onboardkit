@@ -142,7 +142,7 @@ Every stored fact has at least one origin in `value_origin`: the source record (
 
 Intake records what arrived before anything is interpreted. A **submission** belongs to one firm; each of its files has a source (recognized from its header cells, or stated by the person) and an outcome.
 
-Two tables record suggestions and decisions and are not part of the model itself: `ai_exchange` (every request to the AI service and its answer) and `column_mapping` (what the columns of an unfamiliar file were proposed or approved to mean).
+Two tables record suggestions and decisions and are not part of the model itself: `ai_exchange` (every request to the AI service and its answer) `column_mapping` (what the columns of an unfamiliar file were proposed or approved to mean) and `match_suggestion` (what the service said about an uncertain pair).
 
 ## Where concepts land
 

@@ -65,6 +65,12 @@ def _remove(connection: Connection, firm_id: int, submission_id: int) -> None:
             e.firm_id == firm_id, e.candidate_id.in_(select(c.id).where(*of_submission))
         )
     )
+    said = t.match_suggestion.c
+    connection.execute(
+        delete(t.match_suggestion).where(
+            said.firm_id == firm_id, said.candidate_id.in_(select(c.id).where(*of_submission))
+        )
+    )
     connection.execute(delete(t.match_candidate).where(*of_submission))
 
 
@@ -146,6 +152,7 @@ class Pair:
     confidence: float
     same_group: bool
     evidence: tuple[Evidence, ...]
+    note: str = ""  # what the AI service said about it
 
 
 @dataclass(frozen=True)
@@ -196,6 +203,11 @@ def listed(
             evidence[row.candidate_id].append(
                 Evidence(row.fact, row.finding, row.supports, row.strong)
             )
+        said = t.match_suggestion.c
+        notes = {
+            row.candidate_id: f"{row.answer} {float(row.confidence):.2f}: {row.reason}"
+            for row in connection.execute(select(t.match_suggestion).where(said.firm_id == firm_id))
+        }
     pairs = [
         Pair(
             row.kind,
@@ -206,6 +218,7 @@ def listed(
             float(row.confidence),
             row.same_group,
             tuple(evidence[row.id]),
+            notes.get(row.id, ""),
         )
         for row in found
     ]

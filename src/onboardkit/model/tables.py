@@ -369,6 +369,24 @@ match_evidence = Table(
 )
 
 
+# What the AI service said about an uncertain pair (E21). A note for a person; it decides nothing.
+match_suggestion = Table(
+    "match_suggestion",
+    metadata,
+    _id(),
+    _firm_id(),
+    Column("candidate_id", BigInteger, nullable=False),
+    Column("answer", Text, nullable=False),
+    Column("confidence", Numeric(3, 2), nullable=False),
+    Column("reason", Text, nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    _referable(),
+    _reference("candidate_id", "match_candidate"),
+    CheckConstraint("answer IN ('same', 'different', 'unsure')", name="answer"),
+    Index(None, "firm_id", "candidate_id"),
+)
+
+
 # Every exchange with the AI service (E18): what was asked, what came back, and what it cost.
 ai_exchange = Table(
     "ai_exchange",

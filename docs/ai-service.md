@@ -55,3 +55,4 @@ Every exchange of a firm (`live`, `record` or `replay`) is stored in the databas
 ## Which steps ask
 
 - **Column mapping** (`onboardkit mapping suggest`, E19): one request for each unmatched file, holding its headers and masked samples. The answer is stored as a proposal for a person to approve.
+- **Uncertain matches** (`onboardkit judge`, E21): one request for each uncertain pair, up to a limit. The answer is kept as a note beside the candidate and changes no verdict.
