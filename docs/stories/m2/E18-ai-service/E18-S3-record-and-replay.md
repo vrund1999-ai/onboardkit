@@ -26,6 +26,7 @@ The [decision](../../../epics/m2-mapping-and-matching-epics.md#decisions): tests
 ## Technical design
 
 - A recording's key is the SHA-256 of the canonical request (model, instructions, schema, payload). A changed prompt has no recording, so replay fails loudly and names the request.
+- `onboardkit ai check --firm NAME` asks the check question the way a step does. It is the command that shows a step finishing without a suggestion until E19 and E21 add theirs.
 - Recordings are small JSON files under `tests/assist/recordings/`, holding only what `payload.py` allows and no headers.
 - Table `ai_exchange` (firm scoped): request, answer or error, model, request id, tokens, time. New migration.
 - The test suite forces `replay` and fails on any attempt to open a live client.

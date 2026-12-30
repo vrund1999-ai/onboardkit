@@ -36,3 +36,18 @@ There is one way to it, [`assist/client.py`](../src/onboardkit/assist/client.py)
 - **Model.** `claude-opus-5-6`, or `ONBOARDKIT_AI_MODEL`. Effort is `medium`. A request declined for policy reasons is retried on another model by the API.
 - **Retention.** The default model requires 30-day data retention, so an organization with zero data retention must set another model.
 - **Check.** `onboardkit ai check` asks one tiny question, which is billed, and says whether the service can be used.
+
+## When it is asked, and what is kept
+
+`ONBOARDKIT_AI` says what a step does:
+
+| Value | What happens |
+|---|---|
+| `off` (default) | Nothing is asked. The step reports that no suggestion was made. |
+| `live` | The service is asked, which is billed. |
+| `record` | As `live`, and the exchange is also written to the recordings folder. |
+| `replay` | Only recordings answer. A request never recorded fails; the service is not asked. |
+
+Every exchange of a firm (`live`, `record` or `replay`) is stored in the database with what was sent, the answer or the reason there is none, the model, the time and the tokens. A recording is named by the hash of the model, instructions, answer shape and payload, so a changed prompt has no recording. The folder is `tests/assist/recordings`, or `ONBOARDKIT_AI_RECORDINGS`.
+
+`onboardkit ai check` alone asks the service directly, whatever the value. With `--firm NAME` it asks the way a step does.

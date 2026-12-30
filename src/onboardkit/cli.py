@@ -14,6 +14,8 @@ from sqlalchemy.exc import ArgumentError, OperationalError
 
 from onboardkit.assist.client import check as check_service
 from onboardkit.assist.errors import ServiceError
+from onboardkit.assist.record import MissingRecordingError
+from onboardkit.assist.record import check as check_as_a_step
 from onboardkit.db import migrate
 from onboardkit.db.engine import make_engine
 from onboardkit.db.settings import DATABASE_URL_VARIABLE, database_url, safe_url
@@ -230,8 +232,28 @@ def standardize_command(
 
 
 @ai_app.command("check")
-def ai_check_command() -> None:
+def ai_check_command(
+    firm: Annotated[
+        str | None,
+        typer.Option(help="Ask as a step does for this firm: by ONBOARDKIT_AI, and kept."),
+    ] = None,
+) -> None:
     """Ask the AI service one tiny question, which is billed, to see that it can be used."""
+    if firm is not None:
+
+        def run(engine: Engine) -> None:
+            try:
+                said = check_as_a_step(engine, firm)
+            except (MissingRecordingError, ServiceError) as error:
+                typer.echo(f"error: {error}", err=True)
+                raise typer.Exit(EXIT_ERROR) from None
+            if said.answer is None:
+                typer.echo(f"no suggestion was made: {said.why_not}")
+            else:
+                typer.echo(f"a suggestion was made (ready: {str(said.answer.ready).lower()})")
+
+        _with_schema(run)
+        return
     try:
         model = check_service()
     except ServiceError as error:

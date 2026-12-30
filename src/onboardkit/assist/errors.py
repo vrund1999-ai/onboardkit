@@ -10,6 +10,11 @@ from __future__ import annotations
 class ServiceError(Exception):
     """No answer to use. The message says why in plain words."""
 
+    # Of a response that was received and not used, for the record of the exchange.
+    request_id: str | None = None
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+
 
 class NoCredentialsError(ServiceError):
     pass

@@ -7,6 +7,7 @@ import secrets
 from collections.abc import Iterator
 from pathlib import Path
 
+import anthropic
 import pytest
 from sqlalchemy import Connection, text
 from sqlalchemy.engine import make_url
@@ -50,6 +51,21 @@ def clean_dataset(tmp_path_factory: pytest.TempPathFactory) -> DatasetResult:
 def tmp_out_root(tmp_path: Path) -> Path:
     """An empty output root for tests that generate their own datasets."""
     return tmp_path / "out"
+
+
+# The SDK's own client, for the one test that shows what happens without a credential.
+REAL_CLIENT = anthropic.Anthropic
+
+
+@pytest.fixture(autouse=True)
+def never_call_the_ai_service(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tests answer from recordings (E18-S3); opening a live client fails the test."""
+
+    def refuse(*_: object, **__: object) -> None:
+        raise AssertionError("a test tried to open a live client of the AI service")
+
+    monkeypatch.setenv("ONBOARDKIT_AI", "replay")
+    monkeypatch.setattr(anthropic, "Anthropic", refuse)
 
 
 @pytest.fixture(autouse=True)
