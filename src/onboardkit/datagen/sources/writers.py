@@ -11,6 +11,7 @@ from typing import Any, Literal, TextIO
 
 from onboardkit.datagen.sources.base import (
     ColumnSpec,
+    FillerColumn,
     RawText,
     RowLocator,
     SourceProfile,
@@ -21,8 +22,10 @@ from onboardkit.datagen.sources.base import (
 from onboardkit.datagen.sources.formatters import Formatted, apply_formatter
 
 
-def format_cell(column: ColumnSpec, row: SourceRow) -> Formatted:
+def format_cell(column: ColumnSpec | FillerColumn, row: SourceRow) -> Formatted:
     """One cell: ``RawText`` is written verbatim, anything else goes through the formatter."""
+    if isinstance(column, FillerColumn):
+        return column.value(row.row_uid)
     value = row.values.get(column.concept)
     if isinstance(value, RawText):
         return value.text
@@ -31,7 +34,7 @@ def format_cell(column: ColumnSpec, row: SourceRow) -> Formatted:
 
 def format_row_native(table: TableSpec, row: SourceRow) -> list[Formatted]:
     """Format one row's values in column order, keeping dates and decimals as real values."""
-    return [format_cell(column, row) for column in table.columns]
+    return [format_cell(column, row) for column in table.layout()]
 
 
 def to_text(value: Formatted) -> str:
@@ -45,7 +48,7 @@ def to_text(value: Formatted) -> str:
 def format_row(table: TableSpec, row: SourceRow) -> list[str]:
     """Format one row as text for a CSV. Missing concepts become empty cells."""
     cells = [to_text(value) for value in format_row_native(table, row)]
-    for column, text in zip(table.columns, cells, strict=True):
+    for column, text in zip(table.layout(), cells, strict=True):
         if "\n" in text or "\r" in text:
             raise ValueError(f"{row.row_uid}: {column.header!r} contains a line break")
     return cells
@@ -83,7 +86,7 @@ def write_csv(
         )
         for line in table.preamble:
             _write_note(handle, writer, line, ending)
-        writer.writerow([c.header for c in table.columns])
+        writer.writerow([c.header for c in table.layout()])
         line_number = table.header_line
         for row in ordered:
             line_number += 1

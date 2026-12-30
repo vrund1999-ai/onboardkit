@@ -19,6 +19,7 @@ from onboardkit.datagen.manifest import Problem
 from onboardkit.datagen.pipeline import AnswerKeyContext
 from onboardkit.datagen.sources.base import (
     ColumnSpec,
+    FillerColumn,
     HasSheets,
     SourceProfile,
     TableSpec,
@@ -41,6 +42,7 @@ NO_CONCEPT = "none"
 SUMMARY_NOTE = "summary sheet: advisor totals, no concept"
 CONTINUATION_NOTE = "blank on continuation rows of a household block"
 CONTINUATION_CONCEPTS = {"household.name"}
+FILLER_NOTE = "filler column: nothing in the model"
 
 
 def describe_format(column: ColumnSpec) -> str:
@@ -76,10 +78,18 @@ def _table_rows(
 ) -> list[list[str]]:
     slices = _slices(table)
     rows = []
-    for position, column in enumerate(table.columns):
+    real = 0  # slices are counted over the real columns only
+    for position, column in enumerate(table.layout()):
         notes = []
         if header_row != 1:
             notes.append(f"header on row {header_row}")
+        if isinstance(column, FillerColumn):
+            notes.append(FILLER_NOTE)
+            found = [source, file, sheet, str(position + 1), column.header, NO_CONCEPT, "", ""]
+            rows.append([*found, "; ".join(notes)])
+            continue
+        slice_ = slices.get(real, "")
+        real += 1
         if xlsx and column.concept in CONTINUATION_CONCEPTS:
             notes.append(CONTINUATION_NOTE)
         rows.append(
@@ -90,7 +100,7 @@ def _table_rows(
                 str(position + 1),
                 column.header,
                 column.concept,
-                slices.get(position, ""),
+                slice_,
                 describe_format(column),
                 "; ".join(notes),
             ]
