@@ -210,6 +210,19 @@ uv run onboardkit score-matches data/generated/typical-sample-s42-937ab0dd --fir
 
 Matching uses rules only and changes nothing in the model. Initials and nicknames are left `uncertain`. The last command counts, against a synthetic dataset's answer key, the pairs of rows found, missed and wrongly matched.
 
+A file whose headers intake does not know is mapped by hand. Submit it saying whose export it is, then print its mapping, edit it, and approve it:
+
+```console
+uv run onboardkit-gen generate --preset typical --size sample --seed 42 --unfamiliar believable
+uv run onboardkit ingest <dataset>/exports --firm "New Firm" --source custodian/custodian_accounts.csv=custodian
+uv run onboardkit mapping show 2 --firm "New Firm" --file custodian/custodian_accounts.csv > mapping.yaml
+uv run onboardkit mapping set 2 mapping.yaml --firm "New Firm"
+uv run onboardkit mapping approve 2 --firm "New Firm" --file custodian/custodian_accounts.csv
+uv run onboardkit standardize 2 --firm "New Firm"
+```
+
+`<dataset>` is the folder the first command prints, and `2` the submission number `ingest` prints. Nothing changes before `approve`. In Windows PowerShell write the file with `| Out-File -Encoding utf8 mapping.yaml`.
+
 ## Troubleshooting
 
 | Problem | Fix |

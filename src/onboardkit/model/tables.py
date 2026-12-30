@@ -390,6 +390,27 @@ ai_exchange = Table(
 )
 
 
+# What the columns of a file no layout matched stand for (E19). Only an approved one is applied.
+column_mapping = Table(
+    "column_mapping",
+    metadata,
+    _id(),
+    _firm_id(),
+    Column("submission_file_id", BigInteger, nullable=False),
+    Column("layout", Text, nullable=False),
+    Column("columns", JSONB, nullable=False),
+    Column("origin", Text, nullable=False),
+    Column("status", Text, nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    Column("decided_at", DateTime(timezone=True)),
+    _referable(),
+    _reference("submission_file_id", "submission_file"),
+    CheckConstraint("origin IN ('hand', 'service')", name="origin"),
+    CheckConstraint("status IN ('proposed', 'approved', 'rejected', 'superseded')", name="status"),
+    Index(None, "firm_id", "submission_file_id"),
+)
+
+
 def _columns(entity: str, *facts: str) -> dict[tuple[str, str], tuple[str, str]]:
     return {(entity, fact): (entity, fact) for fact in facts}
 

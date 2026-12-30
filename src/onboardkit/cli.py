@@ -33,6 +33,9 @@ from onboardkit.ingest.submit import (
 )
 from onboardkit.lineage.rows import RowTrace, place, trace_row
 from onboardkit.lineage.values import KINDS, Trace, trace_value
+from onboardkit.mapping import store as mapping_store
+from onboardkit.mapping.document import read as read_mapping
+from onboardkit.mapping.document import write as write_mapping
 from onboardkit.matching.store import Listed, Stored, listed, run_match
 from onboardkit.model.tables import MATCH_KINDS, ROW_ROLES, VERDICTS
 from onboardkit.report.attention import MEANINGS, Attention, report_attention
@@ -54,6 +57,11 @@ firms_app = typer.Typer(no_args_is_help=True, help="Look at the firms in the dat
 app.add_typer(firms_app, name="firms")
 trace_app = typer.Typer(no_args_is_help=True, help="Ask where the model's values came from.")
 app.add_typer(trace_app, name="trace")
+
+mapping_app = typer.Typer(
+    no_args_is_help=True, help="Say what the columns of an unfamiliar file mean."
+)
+app.add_typer(mapping_app, name="mapping")
 
 ai_app = typer.Typer(no_args_is_help=True, help="The AI service.")
 app.add_typer(ai_app, name="ai")
@@ -260,6 +268,78 @@ def ai_check_command(
         typer.echo(f"error: {error}", err=True)
         raise typer.Exit(EXIT_ERROR) from None
     typer.echo(f"the AI service can be used (model {model})")
+
+
+SubmissionArgument = Annotated[int, typer.Argument(metavar="SUBMISSION")]
+MappedFile = Annotated[str, typer.Option("--file", help="A file of the submission.")]
+
+
+@mapping_app.command("show")
+def mapping_show_command(
+    submission_id: SubmissionArgument,
+    firm: Firm,
+    file: Annotated[str | None, typer.Option(help="Print this file's mapping, to edit.")] = None,
+) -> None:
+    """List the files no layout matched, or print one file's mapping with example values."""
+
+    def run(engine: Engine) -> None:
+        if file is not None:
+            typer.echo(write_mapping(engine, firm, submission_id, file), nl=False)
+            return
+        found = mapping_store.overview(engine, firm, submission_id)
+        if not found:
+            typer.echo("every file of this submission matched a known layout")
+        for each in found:
+            line = f"  {each.path}  {each.source or '-'}  {each.state}  {each.layout or ''}"
+            typer.echo(line.rstrip())
+
+    _with_schema(run)
+
+
+@mapping_app.command("set")
+def mapping_set_command(
+    submission_id: SubmissionArgument,
+    mapping_file: Annotated[Path, typer.Argument(help="Written from `mapping show --file`.")],
+    firm: Firm,
+) -> None:
+    """Propose a mapping written by hand. Nothing changes until it is approved."""
+
+    def run(engine: Engine) -> None:
+        path, layout, entries = read_mapping(mapping_file)
+        mapping_store.propose(engine, firm, submission_id, path, layout, entries)
+        carried = sum(e.to is not None for e in entries)
+        typer.echo(
+            f"proposed for {path}: {layout}, {carried} of {len(entries)} columns carried over; "
+            "waiting for `onboardkit mapping approve`"
+        )
+
+    _with_schema(run)
+
+
+@mapping_app.command("approve")
+def mapping_approve_command(
+    submission_id: SubmissionArgument, file: MappedFile, firm: Firm
+) -> None:
+    """Apply the mapping of a file that is waiting."""
+
+    def run(engine: Engine) -> None:
+        roles = mapping_store.approve(engine, firm, submission_id, file)
+        counted = ", ".join(f"{role} {roles[role]}" for role in ROW_ROLES if role in roles)
+        typer.echo(f"approved for {file}: {counted}")
+        typer.echo(f"run `onboardkit standardize {submission_id}` to build the model with it")
+
+    _with_schema(run)
+
+
+@mapping_app.command("reject")
+def mapping_reject_command(submission_id: SubmissionArgument, file: MappedFile, firm: Firm) -> None:
+    """Turn down the mapping of a file that is waiting."""
+
+    def run(engine: Engine) -> None:
+        mapping_store.reject(engine, firm, submission_id, file)
+        typer.echo(f"rejected the mapping of {file}")
+
+    _with_schema(run)
 
 
 def _print_stored(stored: Stored) -> None:

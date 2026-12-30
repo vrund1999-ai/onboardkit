@@ -241,6 +241,11 @@ def test_nothing_of_one_firm_reaches_the_other(url: str, tmp_path: Path) -> None
     theirs = str(submissions(url, FIRST)[0])
     own_only = min(first_keys["account"] - second_keys["account"])
     contacts_file = "crm/crm_contacts.csv"
+    mapping = tmp_path / "mapping.yaml"
+    mapping.write_text(
+        f"file: {contacts_file}\nlayout: crm_contacts\ncolumns: {{contact_id: contact_id}}\n",
+        encoding="utf-8",
+    )
     for command in (
         ("submissions", "show", theirs),
         ("standardize", theirs),
@@ -251,6 +256,10 @@ def test_nothing_of_one_firm_reaches_the_other(url: str, tmp_path: Path) -> None
         ("score-matches", str(exports[FIRST].parent), "--submission", theirs),
         ("trace", "row", contacts_file, "2", "--submission", theirs),
         ("trace", "value", "account", own_only),
+        ("mapping", "show", theirs),
+        ("mapping", "set", theirs, str(mapping)),
+        ("mapping", "approve", theirs, "--file", contacts_file),
+        ("mapping", "reject", theirs, "--file", contacts_file),
     ):
         cli(*command, "--firm", SECOND, code=1)
     assert every_stored_row(url, FIRST) == first_stored
