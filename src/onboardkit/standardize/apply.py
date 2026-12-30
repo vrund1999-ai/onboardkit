@@ -21,10 +21,15 @@ from sqlalchemy import Connection, Engine, bindparam, select, update
 
 from onboardkit.ingest.files import SubmissionError
 from onboardkit.ingest.records import DataRow, data_rows
-from onboardkit.ingest.submit import firm_and_submission
+from onboardkit.ingest.submit import find_firm, firm_and_submission
 from onboardkit.model import tables as t
 from onboardkit.standardize.amounts import parse_money, parse_quantity
-from onboardkit.standardize.build import Model, SubmittedFileRows, build_model
+from onboardkit.standardize.build import (
+    Decisions,
+    Model,
+    SubmittedFileRows,
+    build_model,
+)
 from onboardkit.standardize.categories import category
 from onboardkit.standardize.contact import address_line, phone, postal_code, state
 from onboardkit.standardize.dates import parse_date
@@ -247,15 +252,84 @@ def standardize(
             context = Context(reference, shape)
             report = _standardize_file(connection, rows[f.id], columns[f.layout], context, f.path)
             reports.append(report)
-        built = [
-            SubmittedFileRows(f.id, f.path, f.layout, f.source_system_id, dates[f.id])
-            for f in found
-            if f.id in rows
-        ]
-        model = build_model(connection, firm_id, built)
-        connection.execute(
-            update(t.submission)
-            .where(t.submission.c.firm_id == firm_id)
-            .values(in_model=t.submission.c.id == submission_id)
-        )
+        model = _build(connection, firm_id, submission_id, [f for f in found if f.id in rows])
         return Outcome(reports, model)
+
+
+def _decisions(connection: Connection, firm_id: int, submission_id: int) -> Decisions:
+    d = t.match_decision.c
+    query = (
+        select(t.match_decision)
+        .where(d.firm_id == firm_id, d.submission_id == submission_id)
+        .order_by(d.decided_at, d.id)
+    )
+    said: dict[str, list[tuple[tuple[int, str], tuple[int, str]]]] = {}
+    for row in connection.execute(query):
+        pair = ((row.left_record_id, row.left_slot), (row.right_record_id, row.right_slot))
+        said.setdefault(row.decision, []).append(pair)
+    return Decisions(said.get("approved", []), said.get("rejected", []))
+
+
+def _build(connection: Connection, firm_id: int, submission_id: int, files: list[Any]) -> Model:
+    """Build the model from the submission's standardized files and its decisions."""
+    built = [
+        SubmittedFileRows(
+            f.id, f.path, f.layout, f.source_system_id, _report_date(connection, firm_id, f.id)
+        )
+        for f in files
+    ]
+    model = build_model(connection, firm_id, built, _decisions(connection, firm_id, submission_id))
+    connection.execute(
+        update(t.submission)
+        .where(t.submission.c.firm_id == firm_id)
+        .values(in_model=t.submission.c.id == submission_id)
+    )
+    return model
+
+
+def rebuild(engine: Engine, firm: str, submission_id: int | None = None) -> tuple[int, Model]:
+    """Build the model again from stored values, so that decisions take effect (E22-S2).
+
+    ``submission_id`` defaults to the submission the model holds.
+    """
+    with engine.begin() as connection:
+        firm_id = find_firm(connection, firm)
+        # As in ``standardize``: one rebuild of a firm at a time.
+        connection.execute(
+            select(t.firm.c.id).where(t.firm.c.id == firm_id).with_for_update(key_share=True)
+        )
+        if submission_id is None:
+            held = select(t.submission.c.id).where(
+                t.submission.c.firm_id == firm_id, t.submission.c.in_model
+            )
+            submission_id = connection.execute(held).scalar()
+            if submission_id is None:
+                raise SubmissionError(
+                    f"firm {firm!r} has no model yet; run `onboardkit standardize` first"
+                )
+        firm_and_submission(connection, firm, submission_id)
+        files = t.submission_file.c
+        columns = column_map()
+        query = (
+            select(files.id, files.path, files.layout, files.source_system_id)
+            .where(
+                files.firm_id == firm_id,
+                files.submission_id == submission_id,
+                files.outcome == "loaded",
+                files.layout.in_(columns),
+            )
+            .order_by(files.path)
+        )
+        found = list(connection.execute(query))
+        r = t.source_record.c
+        done = select(r.id).where(
+            r.firm_id == firm_id,
+            r.submission_file_id.in_([f.id for f in found]),
+            r.standardized.is_not(None),
+        )
+        if not connection.execute(done.limit(1)).first():
+            raise SubmissionError(
+                f"submission {submission_id} is not standardized; run "
+                "`onboardkit standardize` first"
+            )
+        return submission_id, _build(connection, firm_id, submission_id, found)

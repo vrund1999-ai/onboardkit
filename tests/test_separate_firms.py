@@ -265,6 +265,7 @@ def test_nothing_of_one_firm_reaches_the_other(url: str, tmp_path: Path) -> None
         ("merge", "same", "a:2:contact", "b:2:contact", "--submission", theirs),
         ("merge", "different", "a:2:contact", "b:2:contact", "--submission", theirs),
         ("merge", "approve", "1"),
+        ("merge", "apply", "--submission", theirs),
         ("merge", "reject", "1"),
         ("mapping", "show", theirs),
         ("mapping", "suggest", theirs),

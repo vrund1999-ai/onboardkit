@@ -219,7 +219,13 @@ uv run onboardkit merge reject 3 --firm "Lantern Ridge Wealth Partners"
 uv run onboardkit merge decisions --firm "Lantern Ridge Wealth Partners"
 ```
 
-Use the numbers `merge waiting` printed. `merge same` and `merge different` decide on any two mentions, named `file:row:slot` (for example `crm/crm_contacts.csv:2:contact`). Decisions are kept when you match again. They change nothing in the model yet.
+Use the numbers `merge waiting` printed. `merge same` and `merge different` decide on any two mentions, named `file:row:slot` (for example `crm/crm_contacts.csv:2:contact`). Decisions are kept when you match again, and change the model only when you apply them:
+
+```console
+uv run onboardkit merge apply --firm "Lantern Ridge Wealth Partners"
+```
+
+Two CRM contacts approved as one person become one client that answers to both ids, and an approved custodian owner makes the client an owner of that account (a book adult adds no ownership: being named on a household line does not say they own the account). To take a merge apart, reject the pair and apply again. `standardize` applies the decisions too. Household decisions are not applied.
 
 A file whose headers intake does not know is mapped by hand. Submit it saying whose export it is, then print its mapping, edit it, and approve it:
 

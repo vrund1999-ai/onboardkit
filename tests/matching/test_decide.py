@@ -105,7 +105,7 @@ def test_one_unknown_number_decides_nothing_and_another_firm_cannot_decide(
 
     result = CliRunner().invoke(app, ["merge", "approve", str(first), "--firm", "Firm"])
     assert result.exit_code == 0, result.output
-    assert "approved 1 candidate; nothing in the model changed" in result.output
+    assert "approved 1 candidate; `onboardkit merge apply`" in result.output
     shown = CliRunner().invoke(app, ["merge", "waiting", "--firm", "Firm"]).output
     assert not re.search(rf"#{first}\b", shown)
     assert "[approved]" in CliRunner().invoke(app, ["matches", "--firm", "Firm"]).output

@@ -162,7 +162,9 @@ def _origins(connection: Connection, firm_id: int, kind: str, entity_id: int) ->
         )
         for row in connection.execute(query):
             if row.fact == "owners":
-                value = client_name(contacts[row.original_value.strip()])
+                # An approved match cites the name as written, not a contact id (E22-S2).
+                said = row.original_value.strip()
+                value = client_name(contacts[said]) if said in contacts else said
             elif row.fact == "household":
                 value = households[entity.household_id].name or ""
             elif row.fact == "account":
