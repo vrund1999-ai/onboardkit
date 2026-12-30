@@ -11,14 +11,14 @@ from pathlib import Path
 from onboardkit.datagen.answer_keys.writer import read_table
 from onboardkit.ingest.files import SubmissionError
 
-# The kind of thing each identifying column of an export names.
+# The kind of thing each identifying column names, by what the column means: an unfamiliar export
+# gives it another header.
 KEY_KINDS = {
-    "contact_id": "client",
-    "household_id": "household",
-    "account_number": "account",
-    "Acct #": "account",
-    "AcctNo": "account",
-    "Symbol": "security",
+    "person.source_id": "client",
+    "household.source_id": "household",
+    "account.number": "account",
+    "holding.account_number": "account",
+    "holding.security_symbol": "security",
 }
 ARCHIVE_TABLE = "archive"  # rows the pipeline is meant to ignore
 STALE = "stale:"  # an account a source lists that the firm no longer holds there
@@ -54,13 +54,24 @@ def _digest(path: Path) -> str:
         return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
-def _keys_of(record: dict[str, str]) -> list[tuple[str, str]]:
+def _key_columns(truth: Path) -> dict[tuple[str, str, str], str]:
+    """(file, sheet, header) of each identifying column, to the kind of thing it names."""
+    return {
+        (row["file"], row["sheet"], row["header"]): KEY_KINDS[row["concept"]]
+        for row in read_table(truth / "column_mappings.csv")
+        if row["concept"] in KEY_KINDS
+    }
+
+
+def _keys_of(
+    record: dict[str, str], kinds: dict[tuple[str, str, str], str]
+) -> list[tuple[str, str]]:
     """The kind and text of each identifying cell of a provenance record."""
     pairs = []
     for part in record["source_keys"].split("|"):
         column, _, text = part.partition("=")
-        if column in KEY_KINDS:
-            pairs.append((KEY_KINDS[column], text.strip()))
+        if kind := kinds.get((record["file"], record["sheet"], column)):
+            pairs.append((kind, text.strip()))
     return pairs
 
 
@@ -73,10 +84,11 @@ def read_answer_key(dataset: Path) -> AnswerKey:
     account_of = {h["holding_id"]: h["account_id"] for h in firm["holdings"]}
     owners = {a["account_id"]: frozenset(a["owner_ids"]) for a in firm["accounts"]}
 
+    key_columns = _key_columns(truth)
     rows: dict[Place, Row] = {}
     keys: defaultdict[tuple[str, str, str], set[str]] = defaultdict(set)
     for record in read_table(truth / "provenance.csv"):
-        named = _keys_of(record)
+        named = _keys_of(record, key_columns)
         account = record["account_id"] or account_of.get(record["holding_id"], "")
         if not account:
             account = next((STALE + text for kind, text in named if kind == "account"), "")

@@ -23,6 +23,7 @@ from onboardkit.evaluate.expected import (
     matches,
     reads_as_said,
 )
+from onboardkit.ingest.mapped import approved_names
 from onboardkit.ingest.records import data_rows
 from onboardkit.lineage.rows import place
 from onboardkit.model import tables as t
@@ -118,12 +119,17 @@ def score_values(engine: Engine, firm: str, submission_id: int, dataset: Path) -
                 r.firm_id == firm_id, r.submission_file_id == file_id
             )
             results = dict(connection.execute(query).all())
+            # The key knows a mapped column by the header the file gives it.
+            mapped = approved_names(connection, firm_id, file_id) or {}
+            written_as = {to: header for header, to in mapped.items()}
             for data in data_rows(connection, firm_id, file_id):
                 row = key.rows.get((path, data.sheet or "", data.row_number))
                 if row is None:  # reported by the row check
                     continue
                 for column, original in data.values.items():
-                    concept, owner = expected.columns.get((path, data.sheet or "", column), ("", 0))
+                    concept, owner = expected.columns.get(
+                        (path, data.sheet or "", written_as.get(column, column)), ("", 0)
+                    )
                     if not concept or concept in NOT_FACTS or not original.strip():
                         continue
                     result = (results[data.record_id] or {}).get(column) or {

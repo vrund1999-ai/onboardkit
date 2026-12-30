@@ -48,6 +48,7 @@ Under `src/onboardkit/`, beside the generator.
 | `evaluate/` | Checking the pipeline against a dataset's answer key; the only product code that reads `truth/`, and no pipeline package imports it |
 | `ingest/` | File intake: finding, recognizing, reading and loading a submission's files |
 | `lineage/` | Answering where the model's values came from |
+| `mapping/` | What the columns of a file no layout matched mean: proposing, approving and applying |
 | `matching/` | What each row says about a person or household, and the rules that match and group them |
 | `model/` | The common data model: entities, the concept map and the table definitions |
 | `report/` | What was loaded from a submission, what was not used, and why |

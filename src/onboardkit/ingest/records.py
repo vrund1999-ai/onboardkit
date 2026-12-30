@@ -7,6 +7,7 @@ from typing import NamedTuple
 
 from sqlalchemy import Connection, select
 
+from onboardkit.ingest.mapped import approved_names, translated
 from onboardkit.model import tables as t
 
 
@@ -35,9 +36,10 @@ def data_rows(connection: Connection, firm_id: int, submission_file_id: int) -> 
     )
     headers: dict[str | None, list[str]] = {}
     found = []
+    mapped = approved_names(connection, firm_id, submission_file_id)
     for record_id, sheet, number, role, text, filled in connection.execute(query):
         if role == "header":
-            headers[sheet] = [cell.strip() for cell in json.loads(text)]
+            headers[sheet] = translated([cell.strip() for cell in json.loads(text)], mapped)
         elif role == "data":
             names = headers[sheet]
             cells = json.loads(text)
