@@ -153,6 +153,7 @@ def load(cli: Cli, url: str, firm: str, exports: Path) -> str:
 def numbered(url: str, firm: str, printed: str) -> str:
     """Count the firm's submissions from 1, so runs beside another firm compare with runs alone."""
     own = {number: place for place, number in enumerate(submissions(url, firm), 1)}
+    printed = re.sub(r"(?m)^  #\d+ ", "  #n ", printed)  # candidate numbers span the firms
     return re.sub(r"submission (\d+)", lambda m: f"submission #{own[int(m[1])]}", printed)
 
 
@@ -167,6 +168,8 @@ def everything_shown(
     commands.append(("report", str(mine[-1]), "--rows"))
     commands.append(("score", str(mine[-1]), str(exports.parent)))
     commands.append(("matches",))
+    commands.append(("merge", "waiting"))
+    commands.append(("merge", "decisions"))
     commands.append(("score-matches", str(exports.parent)))
     for kind, wanted in asked.items():
         commands += [("trace", "value", kind, key) for key in wanted]
@@ -257,6 +260,12 @@ def test_nothing_of_one_firm_reaches_the_other(url: str, tmp_path: Path) -> None
         ("trace", "row", contacts_file, "2", "--submission", theirs),
         ("trace", "value", "account", own_only),
         ("judge", "--submission", theirs),
+        ("merge", "waiting", "--submission", theirs),
+        ("merge", "decisions", "--submission", theirs),
+        ("merge", "same", "a:2:contact", "b:2:contact", "--submission", theirs),
+        ("merge", "different", "a:2:contact", "b:2:contact", "--submission", theirs),
+        ("merge", "approve", "1"),
+        ("merge", "reject", "1"),
         ("mapping", "show", theirs),
         ("mapping", "suggest", theirs),
         ("mapping", "set", theirs, str(mapping)),
