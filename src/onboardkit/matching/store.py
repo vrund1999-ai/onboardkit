@@ -7,7 +7,7 @@ kept apart by strong evidence. A pair with nothing in its favor is not a candida
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from sqlalchemy import Connection, Engine, delete, func, insert, select
 
@@ -153,7 +153,7 @@ class Pair:
     same_group: bool
     evidence: tuple[Evidence, ...]
     note: str = ""  # what the AI service said about it
-    number: int = 0  # the candidate's, to decide on it
+    number: int = field(default=0, compare=False)  # the candidate's; a re-match changes it
     decision: str = ""  # what a person said: approved, rejected or nothing yet
 
 
