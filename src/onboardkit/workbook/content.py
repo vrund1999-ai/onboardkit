@@ -15,9 +15,11 @@ from sqlalchemy import Engine, select
 
 from onboardkit.ingest.submit import find_firm
 from onboardkit.model import tables as t
-from onboardkit.reconcile.find import latest_built
+from onboardkit.reconcile.find import MISSING, STALE, Finding, latest_built
 from onboardkit.reconcile.rules import order_of
 from onboardkit.reconcile.sheets import CLOSED
+from onboardkit.reconcile.work import HIGH, Item, worklist
+from onboardkit.review.progress import progress
 
 
 @dataclass(frozen=True)
@@ -38,12 +40,21 @@ class Account:
 
 
 @dataclass(frozen=True)
+class Concern:
+    """A high-severity exception still open, in words."""
+
+    account: str
+    said: str
+
+
+@dataclass(frozen=True)
 class Household:
     name: str
     advisor: str
     members: tuple[Member, ...]
     accounts: tuple[Account, ...]  # open ones, by number
     closed: tuple[Account, ...]
+    concerns: tuple[Concern, ...] = ()
 
     @property
     def total(self) -> Decimal:
@@ -59,6 +70,8 @@ class Summary:
     firm: str
     households: tuple[Household, ...]
     unassigned: Household  # accounts no household's member is linked to
+    submission: int = 0  # the latest one, whose review ``pending`` is about
+    pending: tuple[str, ...] = ()  # what still waits; empty when the review is complete
 
     @property
     def total(self) -> Decimal:
@@ -73,8 +86,43 @@ def _full_name(*parts: str | None) -> str:
     return " ".join(part for part in parts if part)
 
 
+def _source(kind: str) -> str:
+    return {"custodian": "the custodian", "crm": "the CRM"}.get(kind, "the book of business")
+
+
+def described(finding: Finding) -> str:
+    """One exception as a sentence an advisor can read."""
+    source, believed = _source(finding.source), _source(finding.believed)
+    if finding.kind == MISSING:
+        return f"Not found in {source}; {believed} has it"
+    if finding.kind == STALE:
+        return f"Only {source} still lists it"
+    ours, theirs = finding.believed_value, finding.value
+    if finding.field == "balance":
+        ours, theirs = f"{Decimal(ours):,.2f}", f"{Decimal(theirs):,.2f}"
+    ours_said, theirs_said = ours.replace("_", " "), theirs.replace("_", " ")
+    return (
+        f"{finding.field.capitalize()} differs: {believed} says {ours_said}, "
+        f"{source} says {theirs_said}"
+    )
+
+
+def _concerns(items: list[Item]) -> dict[str, list[Concern]]:
+    """The open high-severity exceptions, by account number."""
+    found: dict[str, list[Concern]] = defaultdict(list)
+    for item in items:
+        if item.severity == HIGH and item.status == "open":
+            number = item.finding.account_number
+            found[number].append(Concern(number, described(item.finding)))
+    return found
+
+
 def _household(
-    name: str, advisor: str, members: list[Member], accounts: list[Account]
+    name: str,
+    advisor: str,
+    members: list[Member],
+    accounts: list[Account],
+    concerns: dict[str, list[Concern]],
 ) -> Household:
     accounts = sorted(accounts, key=lambda a: a.number)
     return Household(
@@ -83,12 +131,15 @@ def _household(
         tuple(sorted(members, key=lambda m: (m.name.casefold(), m.role))),
         tuple(a for a in accounts if a.status != CLOSED),
         tuple(a for a in accounts if a.status == CLOSED),
+        tuple(concern for a in accounts for concern in concerns.get(a.number, ())),
     )
 
 
 def summarize(engine: Engine, firm: str) -> Summary:
     h, c, a, o = t.household.c, t.client.c, t.account.c, t.account_owner.c
     b, s = t.balance.c, t.source_system.c
+    review = progress(engine, firm)
+    concerns = _concerns(worklist(engine, firm))
     with engine.connect() as connection:
         firm_id = find_firm(connection, firm)
         latest_built(connection, firm_id, firm)  # refuses a firm with no model
@@ -153,8 +204,16 @@ def summarize(engine: Engine, firm: str) -> Summary:
                 )
             )
     found_households = [
-        _household(row.name or "Unnamed household", row.advisor or "", members[i], held[i])
+        _household(
+            row.name or "Unnamed household", row.advisor or "", members[i], held[i], concerns
+        )
         for i, row in households.items()
     ]
     found_households.sort(key=lambda x: (x.name.casefold(), x.advisor, [m.name for m in x.members]))
-    return Summary(name, tuple(found_households), _household("No household", "", [], held[None]))
+    return Summary(
+        name,
+        tuple(found_households),
+        _household("No household", "", [], held[None], concerns),
+        review.submission_id,
+        review.blockers,
+    )

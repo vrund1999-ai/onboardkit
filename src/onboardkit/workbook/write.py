@@ -15,7 +15,7 @@ from pathlib import Path
 
 from openpyxl import Workbook
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
-from openpyxl.styles import Font
+from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
@@ -25,6 +25,7 @@ from onboardkit.workbook.content import Account, Household, Summary
 OVERVIEW = "Overview"
 AMOUNT = "#,##0.00"
 WIDEST = 60
+WARNING = PatternFill("solid", fgColor="FFF2CC")
 # Written into the file in place of the time, so that it does not change the file.
 FIXED = datetime(2000, 1, 1)
 STAMP = re.compile(rb"(<dcterms:(created|modified)[^>]*>)[^<]*(</dcterms:\2>)")
@@ -62,13 +63,36 @@ def _row(sheet: Worksheet, values: Sequence[object], bold: bool = False) -> None
             cell.font = Font(bold=True)
 
 
-def _fit(sheet: Worksheet) -> None:
-    for number, column in enumerate(sheet.iter_cols(), 1):
+def _fit(sheet: Worksheet, skip: int) -> None:
+    """Widths from the cells below the status lines, which run across the columns."""
+    for number, column in enumerate(sheet.iter_cols(min_row=skip + 1), 1):
         longest = max(
             len(f"{c.value:,.2f}" if isinstance(c.value, Decimal) else str(c.value or ""))
             for c in column
         )
         sheet.column_dimensions[get_column_letter(number)].width = min(longest + 2, WIDEST)
+
+
+def status_lines(summary: Summary) -> tuple[str, ...]:
+    """What the top of every sheet says about how far the figures can be relied on."""
+    if summary.pending:
+        return (
+            "DRAFT, NOT FINAL: review is not complete",
+            f"Still waiting: {'; '.join(summary.pending)}",
+        )
+    return (f"Nothing waits for review (submission {summary.submission})",)
+
+
+def _banner(sheet: Worksheet, summary: Summary) -> None:
+    """The status, above everything, and in the header of each printed page."""
+    for line in status_lines(summary):
+        _row(sheet, (line,), bold=True)
+        if summary.pending:
+            sheet.cell(sheet.max_row, 1).fill = WARNING
+    _row(sheet, (None,))
+    header = sheet.oddHeader
+    assert header is not None and header.center is not None
+    header.center.text = "DRAFT - NOT FINAL" if summary.pending else ""
 
 
 def sheet_names(names: Sequence[str]) -> list[str]:
@@ -119,6 +143,12 @@ def _household(sheet: Worksheet, household: Household) -> None:
     _row(sheet, ("Total", None, None, None, household.total), bold=True)
     if household.without_balance:
         _row(sheet, (f"No balance for: {', '.join(household.without_balance)}",))
+    if household.concerns:
+        _row(sheet, (None,))
+        _row(sheet, ("Open high-severity exceptions",), bold=True)
+        _row(sheet, ("Account", "What disagrees"), bold=True)
+        for concern in household.concerns:
+            _row(sheet, (concern.account, concern.said))
     if household.closed:
         _row(sheet, (None,))
         _row(sheet, ("Closed accounts, not in the total",), bold=True)
@@ -126,9 +156,18 @@ def _household(sheet: Worksheet, household: Household) -> None:
 
 
 def _overview(sheet: Worksheet, summary: Summary, names: Sequence[str]) -> None:
+    _banner(sheet, summary)
     _row(sheet, (summary.firm,), bold=True)
     _row(sheet, (None,))
-    headings = ("Household", "Sheet", "Advisor", "Open accounts", "Without a balance", "Total")
+    headings = (
+        "Household",
+        "Sheet",
+        "Advisor",
+        "Open accounts",
+        "Without a balance",
+        "Total",
+        "High-severity exceptions",
+    )
     _row(sheet, headings, bold=True)
     homes = [*summary.households]
     if summary.unassigned.accounts or summary.unassigned.closed:
@@ -143,6 +182,7 @@ def _overview(sheet: Worksheet, summary: Summary, names: Sequence[str]) -> None:
                 len(home.accounts),
                 len(home.without_balance),
                 home.total,
+                len(home.concerns),
             ),
         )
     _row(
@@ -154,6 +194,7 @@ def _overview(sheet: Worksheet, summary: Summary, names: Sequence[str]) -> None:
             sum(len(h.accounts) for h in homes),
             sum(len(h.without_balance) for h in homes),
             summary.total,
+            sum(len(h.concerns) for h in homes),
         ),
         bold=True,
     )
@@ -183,11 +224,13 @@ def render(summary: Summary) -> bytes:
     assert first is not None
     first.title = OVERVIEW
     _overview(first, summary, names)
-    _fit(first)
+    skip = len(status_lines(summary))
+    _fit(first, skip)
     for home, name in zip(homes, names, strict=True):
         sheet = book.create_sheet(name)
+        _banner(sheet, summary)
         _household(sheet, home)
-        _fit(sheet)
+        _fit(sheet, skip)
     book.properties.created = FIXED
     buffer = io.BytesIO()
     book.save(buffer)
