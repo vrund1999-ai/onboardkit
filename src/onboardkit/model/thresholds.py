@@ -10,6 +10,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from onboardkit.ingest.files import SubmissionError
 from onboardkit.ingest.submit import find_firm
+from onboardkit.model import log
 from onboardkit.model import tables as t
 
 OFF = "off"
@@ -45,7 +46,12 @@ def _value(option: str, text: str | None, current: Decimal | None) -> Decimal | 
 
 
 def change(
-    engine: Engine, firm: str, mapping: str | None = None, merge: str | None = None
+    engine: Engine,
+    firm: str,
+    mapping: str | None = None,
+    merge: str | None = None,
+    who: str | None = None,
+    why: str | None = None,
 ) -> Thresholds:
     """Set the thresholds given, keep the others, and return what now holds."""
     with engine.begin() as connection:
@@ -68,7 +74,16 @@ def change(
             .values(firm_id=firm_id, **values)
             .on_conflict_do_update(constraint="uq_firm_setting_firm", set_=values)
         )
+        if new != current:
+            subject = f"thresholds: {_said(new)}"
+            log.record(
+                connection, firm_id, "thresholds set", [(subject, None, _said(current))], who, why
+            )
     return new
+
+
+def _said(thresholds: Thresholds) -> str:
+    return f"mapping {thresholds.mapping or OFF}, merge {thresholds.merge or OFF}"
 
 
 def shown(engine: Engine, firm: str) -> Thresholds:

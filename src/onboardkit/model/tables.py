@@ -389,6 +389,24 @@ match_suggestion = Table(
 
 # What a person said about two mentions (E22). It names them by row and slot, which stay the same
 # when a submission is matched again; candidates do not.
+decision_log = Table(
+    "decision_log",
+    metadata,
+    _id(),
+    _firm_id(),
+    Column("submission_id", BigInteger),
+    Column("decided_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    Column("reviewer", Text, nullable=False),
+    Column("action", Text, nullable=False),
+    Column("subject", Text, nullable=False),
+    Column("reason", Text),
+    Column("previous", Text),  # the decision this one replaced
+    _referable(),
+    _reference("submission_id", "submission"),
+    Index(None, "firm_id", "id"),
+)
+
+
 match_decision = Table(
     "match_decision",
     metadata,

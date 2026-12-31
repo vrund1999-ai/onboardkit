@@ -49,6 +49,18 @@ Stories: [M2 story progress](stories/m2.md). Epic definitions: [M2 epics](../epi
 | [E23](../epics/m2-mapping-and-matching-epics.md#e23-remembering-confirmed-mappings) | Remembering confirmed mappings | 1 / 1 | Done |  |
 | [E24](../epics/m2-mapping-and-matching-epics.md#e24-measuring-suggestion-quality) | Measuring suggestion quality | 1 / 3 | Blocked | Recording the AI service's answers is a billed run by a person |
 
-## M3 to M6
+## M3: Human review and audit trail
+
+| Epic | Title | Stories done | Status | Notes |
+|---|---|---|---|---|
+| [E25](../epics/m3-review-and-audit-epics.md#e25-the-record-of-decisions) | The record of decisions | 0 / 2 | In progress |  |
+| [E26](../epics/m3-review-and-audit-epics.md#e26-the-review-queue-and-its-evidence) | The review queue and its evidence | 0 / 0 | Not started | Stories not written yet |
+| [E27](../epics/m3-review-and-audit-epics.md#e27-correcting-bulk-decisions-and-undo) | Correcting, bulk decisions and undo | 0 / 0 | Not started | Stories not written yet |
+| [E28](../epics/m3-review-and-audit-epics.md#e28-conflicting-decisions) | Conflicting decisions | 0 / 0 | Not started | Stories not written yet |
+| [E29](../epics/m3-review-and-audit-epics.md#e29-the-backend-api) | The backend API | 0 / 0 | Not started | Stories not written yet |
+| [E30](../epics/m3-review-and-audit-epics.md#e30-the-review-screen) | The review screen | 0 / 0 | Not started | Stories not written yet |
+| [E31](../epics/m3-review-and-audit-epics.md#e31-progress-and-tracing) | Progress and tracing | 0 / 0 | Not started | Stories not written yet |
+
+## M4 to M6
 
 Epics have not been defined yet. Add a section here, a `docs/epics/mN-*.md` file, and a `stories/mN.md` progress file when a milestone is broken down.

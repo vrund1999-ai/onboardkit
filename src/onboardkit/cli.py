@@ -47,6 +47,7 @@ from onboardkit.matching.decide import (
 )
 from onboardkit.matching.judge import DEFAULT_LIMIT, judge
 from onboardkit.matching.store import Listed, Stored, listed, run_match
+from onboardkit.model.log import history
 from onboardkit.model.tables import MATCH_KINDS, ROW_ROLES, VERDICTS
 from onboardkit.model.thresholds import Thresholds, change, shown
 from onboardkit.report.attention import MEANINGS, Attention, report_attention
@@ -287,6 +288,15 @@ def ai_check_command(
     typer.echo(f"the AI service can be used (model {model})")
 
 
+Who = Annotated[
+    str | None,
+    typer.Option(
+        "--by",
+        envvar="ONBOARDKIT_REVIEWER",
+        help="Who is deciding. Default: the account you are signed in as.",
+    ),
+]
+Why = Annotated[str | None, typer.Option("--why", help="Why, for the record.")]
 SubmissionArgument = Annotated[int, typer.Argument(metavar="SUBMISSION")]
 MappedFile = Annotated[str, typer.Option("--file", help="A file of the submission.")]
 
@@ -341,12 +351,14 @@ def mapping_set_command(
     submission_id: SubmissionArgument,
     mapping_file: Annotated[Path, typer.Argument(help="Written from `mapping show --file`.")],
     firm: Firm,
+    who: Who = None,
+    why: Why = None,
 ) -> None:
     """Propose a mapping written by hand. Nothing changes until it is approved."""
 
     def run(engine: Engine) -> None:
         path, layout, entries = read_mapping(mapping_file)
-        mapping_store.propose(engine, firm, submission_id, path, layout, entries)
+        mapping_store.propose(engine, firm, submission_id, path, layout, entries, who=who, why=why)
         carried = sum(e.to is not None for e in entries)
         typer.echo(
             f"proposed for {path}: {layout}, {carried} of {len(entries)} columns carried over; "
@@ -358,12 +370,16 @@ def mapping_set_command(
 
 @mapping_app.command("approve")
 def mapping_approve_command(
-    submission_id: SubmissionArgument, file: MappedFile, firm: Firm
+    submission_id: SubmissionArgument,
+    file: MappedFile,
+    firm: Firm,
+    who: Who = None,
+    why: Why = None,
 ) -> None:
     """Apply the mapping of a file that is waiting."""
 
     def run(engine: Engine) -> None:
-        roles = mapping_store.approve(engine, firm, submission_id, file)
+        roles = mapping_store.approve(engine, firm, submission_id, file, who=who, why=why)
         counted = ", ".join(f"{role} {roles[role]}" for role in ROW_ROLES if role in roles)
         typer.echo(f"approved for {file}: {counted}")
         typer.echo(f"run `onboardkit standardize {submission_id}` to build the model with it")
@@ -372,11 +388,17 @@ def mapping_approve_command(
 
 
 @mapping_app.command("reject")
-def mapping_reject_command(submission_id: SubmissionArgument, file: MappedFile, firm: Firm) -> None:
+def mapping_reject_command(
+    submission_id: SubmissionArgument,
+    file: MappedFile,
+    firm: Firm,
+    who: Who = None,
+    why: Why = None,
+) -> None:
     """Turn down the mapping of a file that is waiting."""
 
     def run(engine: Engine) -> None:
-        mapping_store.reject(engine, firm, submission_id, file)
+        mapping_store.reject(engine, firm, submission_id, file, who=who, why=why)
         typer.echo(f"rejected the mapping of {file}")
 
     _with_schema(run)
@@ -483,9 +505,9 @@ def merge_waiting_command(
     _with_schema(run)
 
 
-def _decide(firm: str, numbers: list[int], decision: str) -> None:
+def _decide(firm: str, numbers: list[int], decision: str, who: str | None, why: str | None) -> None:
     def run(engine: Engine) -> None:
-        count = decide(engine, firm, numbers, decision)
+        count = decide(engine, firm, numbers, decision, who, why)
         noun = "candidate" if count == 1 else "candidates"
         typer.echo(f"{decision} {count} {noun}; {APPLY_NEXT}")
 
@@ -493,20 +515,28 @@ def _decide(firm: str, numbers: list[int], decision: str) -> None:
 
 
 @merge_app.command("approve")
-def merge_approve_command(numbers: Numbers, firm: Firm) -> None:
+def merge_approve_command(numbers: Numbers, firm: Firm, who: Who = None, why: Why = None) -> None:
     """Say that the two sides of each candidate are the same."""
-    _decide(firm, numbers, APPROVED)
+    _decide(firm, numbers, APPROVED, who, why)
 
 
 @merge_app.command("reject")
-def merge_reject_command(numbers: Numbers, firm: Firm) -> None:
+def merge_reject_command(numbers: Numbers, firm: Firm, who: Who = None, why: Why = None) -> None:
     """Say that the two sides of each candidate are different."""
-    _decide(firm, numbers, REJECTED)
+    _decide(firm, numbers, REJECTED, who, why)
 
 
-def _by_hand(firm: str, left: str, right: str, submission: int | None, decision: str) -> None:
+def _by_hand(
+    firm: str,
+    left: str,
+    right: str,
+    submission: int | None,
+    decision: str,
+    who: str | None,
+    why: str | None,
+) -> None:
     def run(engine: Engine) -> None:
-        decide_by_hand(engine, firm, left, right, decision, submission)
+        decide_by_hand(engine, firm, left, right, decision, submission, who, why)
         typer.echo(f"{decision} {left} and {right}; {APPLY_NEXT}")
 
     _with_schema(run)
@@ -514,18 +544,28 @@ def _by_hand(firm: str, left: str, right: str, submission: int | None, decision:
 
 @merge_app.command("same")
 def merge_same_command(
-    left: Mentioned, right: Mentioned, firm: Firm, submission: SubmissionOption = None
+    left: Mentioned,
+    right: Mentioned,
+    firm: Firm,
+    submission: SubmissionOption = None,
+    who: Who = None,
+    why: Why = None,
 ) -> None:
     """Say that two mentions are the same, whether or not matching paired them."""
-    _by_hand(firm, left, right, submission, APPROVED)
+    _by_hand(firm, left, right, submission, APPROVED, who, why)
 
 
 @merge_app.command("different")
 def merge_different_command(
-    left: Mentioned, right: Mentioned, firm: Firm, submission: SubmissionOption = None
+    left: Mentioned,
+    right: Mentioned,
+    firm: Firm,
+    submission: SubmissionOption = None,
+    who: Who = None,
+    why: Why = None,
 ) -> None:
     """Say that two mentions are different."""
-    _by_hand(firm, left, right, submission, REJECTED)
+    _by_hand(firm, left, right, submission, REJECTED, who, why)
 
 
 @merge_app.command("apply")
@@ -592,12 +632,41 @@ Threshold = Annotated[str | None, typer.Option(help="From 0 to 1, or off.")]
 
 
 @settings_app.command("set")
-def settings_set_command(firm: Firm, mapping: Threshold = None, merge: Threshold = None) -> None:
+def settings_set_command(
+    firm: Firm,
+    mapping: Threshold = None,
+    merge: Threshold = None,
+    who: Who = None,
+    why: Why = None,
+) -> None:
     """Set how sure a suggestion must be to be applied without a person."""
 
     def run(engine: Engine) -> None:
-        _print_thresholds(change(engine, firm, mapping, merge))
+        _print_thresholds(change(engine, firm, mapping, merge, who, why))
         typer.echo("merges follow at the next `onboardkit merge apply`")
+
+    _with_schema(run)
+
+
+@app.command(name="history")
+def history_command(
+    firm: Firm,
+    about: Annotated[
+        str | None, typer.Option(help="Only entries naming this: a file, a mention.")
+    ] = None,
+) -> None:
+    """Show who decided what, when and why, oldest first."""
+
+    def run(engine: Engine) -> None:
+        found = history(engine, firm, about)
+        typer.echo(f"{len(found)} {'entry' if len(found) == 1 else 'entries'}")
+        for entry in found:
+            typer.echo(f"  {entry.at:%Y-%m-%d %H:%M}  {entry.who}  {entry.action}")
+            typer.echo(f"      {entry.subject}")
+            if entry.was:
+                typer.echo(f"      was: {entry.was}")
+            if entry.why:
+                typer.echo(f"      why: {entry.why}")
 
     _with_schema(run)
 

@@ -237,6 +237,14 @@ uv run onboardkit settings show --firm "Lantern Ridge Wealth Partners"
 
 `merge apply` then also applies the rules' person matches at or above it, never one the rules kept apart because another record conflicts, and never one you rejected. `merge decisions` shows which pairs were applied by the threshold, and `settings set --merge off` followed by `merge apply` takes them back. A suggested mapping whose every column reaches the mapping threshold is approved as it is suggested. The AI service's opinion on a pair never applies anything.
 
+Every decision is kept, with who made it, when and why. Give your name with `--by` (or set `ONBOARDKIT_REVIEWER`) and a reason with `--why`:
+
+```console
+uv run onboardkit history --firm "Lantern Ridge Wealth Partners"
+```
+
+`--about` narrows it to entries naming a file or a mention. An entry can never be changed or deleted.
+
 A file whose headers intake does not know is mapped by hand. Submit it saying whose export it is, then print its mapping, edit it, and approve it:
 
 ```console
