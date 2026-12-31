@@ -277,6 +277,7 @@ def test_nothing_of_one_firm_reaches_the_other(url: str, tmp_path: Path) -> None
         ("mapping", "reject", theirs, "--file", contacts_file),
         ("mapping", "withdraw", theirs, "--file", contacts_file),
         ("review", "show", "1"),
+        ("review", "split", "a:2:contact", "--submission", theirs),
         ("review", "patterns", "--submission", theirs),
         ("review", "approve-all", "--rule", "name_alone", "--submission", theirs),
         ("review", "reject-all", "--rule", "name_alone", "--submission", theirs),

@@ -41,14 +41,14 @@ def waiting(
     return replace(found, pairs=pairs)
 
 
-def _lock(connection: Connection, firm_id: int) -> None:
+def lock(connection: Connection, firm_id: int) -> None:
     # One change of a firm at a time, as when its model is rebuilt (E14-S1).
     connection.execute(
         select(t.firm.c.id).where(t.firm.c.id == firm_id).with_for_update(key_share=True)
     )
 
 
-def _keep(
+def keep(
     connection: Connection,
     firm_id: int,
     submission_id: int,
@@ -109,7 +109,7 @@ def decide(
     c = t.match_candidate.c
     with engine.begin() as connection:
         firm_id = find_firm(connection, firm)
-        _lock(connection, firm_id)
+        lock(connection, firm_id)
         query = select(t.match_candidate).where(c.firm_id == firm_id, c.id.in_(numbers))
         found = {row.id: row for row in connection.execute(query)}
         if missing := sorted(set(numbers) - found.keys()):
@@ -123,7 +123,7 @@ def decide(
         }
         for _, row in sorted(found.items()):
             pair = ((row.left_record_id, row.left_slot), (row.right_record_id, row.right_slot))
-            _keep(
+            keep(
                 connection,
                 firm_id,
                 row.submission_id,
@@ -152,7 +152,7 @@ def decide_by_hand(
         if submission_id is None:
             submission_id = latest_matched(connection, firm)
         firm_id = firm_and_submission(connection, firm, submission_id)
-        _lock(connection, firm_id)
+        lock(connection, firm_id)
         by_name = {reference(m): m for m in mentions(connection, firm, submission_id)}
         for name in (left, right):
             if name not in by_name:
@@ -165,7 +165,7 @@ def decide_by_hand(
             raise SubmissionError("a decision needs two different mentions")
         if first.kind != second.kind:
             raise SubmissionError(f"a {first.kind} cannot be matched with a {second.kind}")
-        _keep(
+        keep(
             connection,
             firm_id,
             submission_id,
@@ -225,7 +225,7 @@ def undo(
     c = t.match_candidate.c
     with engine.begin() as connection:
         firm_id = find_firm(connection, firm)
-        _lock(connection, firm_id)
+        lock(connection, firm_id)
         query = select(t.match_candidate).where(c.firm_id == firm_id, c.id.in_(numbers))
         found = {row.id: row for row in connection.execute(query)}
         if missing := sorted(set(numbers) - found.keys()):
@@ -266,7 +266,7 @@ def undo_by_hand(
         if submission_id is None:
             submission_id = latest_matched(connection, firm)
         firm_id = firm_and_submission(connection, firm, submission_id)
-        _lock(connection, firm_id)
+        lock(connection, firm_id)
         by_name = {reference(m): m for m in mentions(connection, firm, submission_id)}
         for name in (left, right):
             if name not in by_name:
