@@ -22,6 +22,7 @@ from onboardkit.db import migrate
 from onboardkit.db.engine import make_engine
 from onboardkit.db.settings import DATABASE_URL_VARIABLE, database_url, safe_url
 from onboardkit.evaluate.check import RowsAndLineage, check_rows_and_lineage
+from onboardkit.evaluate.exceptions import ExceptionScores, score_exceptions
 from onboardkit.evaluate.matches import MatchScores, at_or_above, score_matches
 from onboardkit.evaluate.values import OUTCOMES, Values, score_values
 from onboardkit.ingest.files import SubmissionError
@@ -54,6 +55,18 @@ from onboardkit.matching.store import Listed, Stored, listed, run_match
 from onboardkit.model.log import history
 from onboardkit.model.tables import MATCH_KINDS, ROW_ROLES, VERDICTS
 from onboardkit.model.thresholds import Thresholds, change, shown
+from onboardkit.reconcile.find import MISSING, Finding
+from onboardkit.reconcile.work import (
+    ACCEPTED,
+    ASSIGNED,
+    FIXED,
+    NOTED,
+    REOPENED,
+    Item,
+    record,
+    worklist,
+)
+from onboardkit.reconcile.work import history as exception_history
 from onboardkit.report.attention import MEANINGS, Attention, report_attention
 from onboardkit.report.page import render
 from onboardkit.report.rows import RowReport, by_source, counts, report_rows, row_ranges
@@ -99,6 +112,9 @@ app.add_typer(settings_app, name="settings")
 
 review_app = typer.Typer(no_args_is_help=True, help="Work through what waits for a person.")
 app.add_typer(review_app, name="review")
+
+reconcile_app = typer.Typer(no_args_is_help=True, help="Where a firm's sources disagree.")
+app.add_typer(reconcile_app, name="reconcile")
 
 Firm = Annotated[str, typer.Option("--firm", help="The firm the files belong to.")]
 
@@ -1018,6 +1034,158 @@ def score_matches_command(
 
     def run(engine: Engine) -> None:
         _print_match_scores(score_matches(engine, firm, dataset, submission))
+
+    _with_schema(run)
+
+
+def _described(finding: Finding) -> str:
+    believed = finding.believed.replace("_", " ")
+    source = finding.source.replace("_", " ")
+    if finding.kind == MISSING:
+        return f"not in {source}; {believed} has it at {finding.where}"
+    note = "" if finding.material else "  (within tolerance)"
+    return (
+        f"{finding.field}: {believed} {finding.believed_value}, "
+        f"{source} {finding.value}{note}  {finding.where}"
+    )
+
+
+def _listed(item: Item) -> str:
+    said = [f"[{item.severity}] {item.key}  {_described(item.finding)}"]
+    if item.status != "open":
+        said.append(f"    {item.status}")
+    if item.reopened:
+        said.append("    open again: closed before, and the data still differs")
+    if item.assignee:
+        said.append(f"    assigned to {item.assignee}")
+    if item.note:
+        said.append(f"    note: {item.note}")
+    return "\n".join(said)
+
+
+@reconcile_app.command("show")
+def reconcile_show_command(
+    firm: Firm,
+    material: Annotated[
+        bool, typer.Option("--material", help="Leave out what is within tolerance.")
+    ] = False,
+    every: Annotated[bool, typer.Option("--all", help="Include what is closed.")] = False,
+) -> None:
+    """List the open exceptions, the most severe first."""
+
+    def run(engine: Engine) -> None:
+        items = [i for i in worklist(engine, firm) if i.finding.material or not material]
+        shown = [i for i in items if every or i.status == "open"]
+        closed = sum(i.status != "open" for i in items)
+        note = f", {closed} closed" if closed else ""
+        typer.echo(
+            f"{len(items) - closed} open exception{'' if len(items) - closed == 1 else 's'}{note}"
+        )
+        for item in shown:
+            typer.echo(_listed(item))
+
+    _with_schema(run)
+
+
+ExceptionKey = Annotated[str, typer.Argument(help="As `reconcile show` names it.")]
+By = Annotated[str, typer.Option("--by", help="Who is doing this.")]
+
+
+def _record(firm: str, key: str, action: str, who: str, detail: str | None) -> None:
+    def run(engine: Engine) -> None:
+        record(engine, firm, key, action, who, detail)
+        typer.echo(f"{key} {action}")
+
+    _with_schema(run)
+
+
+@reconcile_app.command("assign")
+def reconcile_assign_command(
+    key: ExceptionKey,
+    firm: Firm,
+    to: Annotated[str, typer.Option("--to", help="Who is to look into it.")],
+    who: By,
+) -> None:
+    """Give an exception to someone."""
+    _record(firm, key, ASSIGNED, who, to)
+
+
+@reconcile_app.command("note")
+def reconcile_note_command(
+    key: ExceptionKey,
+    firm: Firm,
+    why: Annotated[str, typer.Option("--why", help="What explains it.")],
+    who: By,
+) -> None:
+    """Explain an exception; it stays open."""
+    _record(firm, key, NOTED, who, why)
+
+
+@reconcile_app.command("accept")
+def reconcile_accept_command(
+    key: ExceptionKey,
+    firm: Firm,
+    why: Annotated[str, typer.Option("--why", help="Why it can stay as it is.")],
+    who: By,
+) -> None:
+    """Close an exception as acceptable while its two values stay the same."""
+    _record(firm, key, ACCEPTED, who, why)
+
+
+@reconcile_app.command("fixed")
+def reconcile_fixed_command(key: ExceptionKey, firm: Firm, who: By, why: Why = None) -> None:
+    """Close an exception as corrected; a later submission that still shows it reopens it."""
+    _record(firm, key, FIXED, who, why)
+
+
+@reconcile_app.command("reopen")
+def reconcile_reopen_command(key: ExceptionKey, firm: Firm, who: By, why: Why = None) -> None:
+    """Take a closed exception up again."""
+    _record(firm, key, REOPENED, who, why)
+
+
+@reconcile_app.command("history")
+def reconcile_history_command(key: ExceptionKey, firm: Firm) -> None:
+    """Everything that was done about an exception."""
+
+    def run(engine: Engine) -> None:
+        entries = exception_history(engine, firm, key)
+        if not entries:
+            typer.echo("nothing has been recorded")
+        for entry in entries:
+            detail = f": {entry.detail}" if entry.detail else ""
+            typer.echo(
+                f"{entry.made_at:%Y-%m-%d %H:%M}  {entry.reviewer} {entry.action}{detail}"
+                f"  (submission {entry.submission_id})"
+            )
+
+    _with_schema(run)
+
+
+def _print_exception_scores(scores: ExceptionScores) -> None:
+    for kind in scores.kinds:
+        typer.echo(
+            f"{kind.name}: {kind.found} of {kind.expected} found, "
+            f"{len(kind.extra)} not in the answer key"
+        )
+        for account, _, source in kind.missed:
+            typer.echo(f"  missed: {account} {source}")
+        for account, _, source in kind.extra:
+            typer.echo(f"  extra: {account} {source}")
+    typer.echo(f"{scores.not_looked_for} entries of the answer key are not looked for")
+
+
+@app.command(name="score-exceptions")
+def score_exceptions_command(
+    dataset: Annotated[
+        Path, typer.Argument(help="The generated dataset whose exports/ was submitted.")
+    ],
+    firm: Firm,
+) -> None:
+    """Count the dataset's discrepancies that reconciliation found and missed."""
+
+    def run(engine: Engine) -> None:
+        _print_exception_scores(score_exceptions(engine, firm, dataset))
 
     _with_schema(run)
 

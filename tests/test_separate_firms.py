@@ -173,6 +173,8 @@ def everything_shown(
     commands.append(("settings", "show"))
     commands.append(("history",))
     commands.append(("review", "list"))
+    commands.append(("reconcile", "show"))
+    commands.append(("score-exceptions", str(exports.parent)))
     commands.append(("score-matches", str(exports.parent)))
     for kind, wanted in asked.items():
         commands += [("trace", "value", kind, key) for key in wanted]
@@ -286,6 +288,17 @@ def test_nothing_of_one_firm_reaches_the_other(url: str, tmp_path: Path) -> None
         ("merge", "undo-pair", "a:2:contact", "b:2:contact", "--submission", theirs),
     ):
         cli(*command, "--firm", SECOND, code=1)
+    # An exception is only recorded against a firm that has it, and its history is that firm's.
+    unknown = "MC000000:balance:crm"
+    for command in (
+        ("assign", unknown, "--to", "Sam", "--by", "Sam"),
+        ("note", unknown, "--why", "w", "--by", "Sam"),
+        ("accept", unknown, "--why", "w", "--by", "Sam"),
+        ("fixed", unknown, "--by", "Sam"),
+        ("reopen", unknown, "--by", "Sam"),
+    ):
+        cli("reconcile", *command, "--firm", SECOND, code=1)
+    assert cli("reconcile", "history", unknown, "--firm", SECOND) == "nothing has been recorded\n"
     assert cli("review", "conflicts", "--firm", SECOND) == "0 disagreements wait for a lead\n"
     assert "submission" in cli("review", "progress", "--firm", SECOND)
     cli("settings", "set", "--mapping", "0.9", "--firm", SECOND)

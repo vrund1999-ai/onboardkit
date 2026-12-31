@@ -16,6 +16,7 @@ PIPELINE = (
     "mapping",
     "matching",
     "model",
+    "reconcile",
     "report",
     "review",
     "standardize",

@@ -53,6 +53,7 @@ Under `src/onboardkit/`, beside the generator.
 | `model/` | The common data model: entities, the concept map and the table definitions |
 | `report/` | What was loaded from a submission, what was not used, and why |
 | `api/` | The review work over HTTP, on this machine only; it calls the same code as the command line |
+| `reconcile/` | Where the sources disagree: accounts one lacks, and facts two state differently |
 | `review/` | What waits for a person, what matters most first, and what they need to decide it |
 | `screen/` | The review screen (Streamlit); it does everything through the API |
 | `standardize/` | Converters from source text to clean values, and applying them to a submission; see [standardization](standardization.md) |
