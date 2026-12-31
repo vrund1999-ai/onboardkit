@@ -53,6 +53,7 @@ from onboardkit.model.thresholds import Thresholds, change, shown
 from onboardkit.report.attention import MEANINGS, Attention, report_attention
 from onboardkit.report.page import render
 from onboardkit.report.rows import RowReport, by_source, counts, report_rows, row_ranges
+from onboardkit.review.evidence import show
 from onboardkit.review.queue import DEFAULT_LIMIT as QUEUE_LIMIT
 from onboardkit.review.queue import review_queue
 from onboardkit.standardize.apply import Outcome, rebuild, standardize
@@ -682,6 +683,40 @@ def review_list_command(
                 )
                 for side in (pair.left, pair.right):
                     typer.echo(f"      {side.where}, {side.slot}: {side.name}")
+
+    _with_schema(run)
+
+
+@review_app.command("show")
+def review_show_command(
+    number: Annotated[int, typer.Argument(help="A pair's number, as `review list` shows it.")],
+    firm: Firm,
+) -> None:
+    """Show both records of a pair side by side, and everything known about them."""
+
+    def run(engine: Engine) -> None:
+        found = show(engine, firm, number)
+        pair = found.pair
+        typer.echo(f"#{pair.number}  {pair.kind}  {pair.verdict} {pair.confidence:.2f} {pair.rule}")
+        for label, supports in (("for", True), ("against", False)):
+            said = [f"{e.fact} {e.finding}" for e in pair.evidence if e.supports is supports]
+            if said:
+                typer.echo(f"  {label}: {', '.join(said)}")
+        if pair.note:
+            typer.echo(f"  the AI service says {pair.note}")
+        for side in found.sides:
+            typer.echo(f"\n{side.name}")
+            for row in side.rows:
+                typer.echo(f"  {row.where}")
+                width = max((len(header) for header, _ in row.values), default=0)
+                for header, value in row.values:
+                    mark = "  (from a row above)" if header in row.filled else ""
+                    typer.echo(f"    {header:{width}}  {value}{mark}")
+        if found.earlier:
+            typer.echo("\ndecided before")
+            for entry in found.earlier:
+                why = f": {entry.why}" if entry.why else ""
+                typer.echo(f"  {entry.at:%Y-%m-%d %H:%M}  {entry.who}  {entry.action}{why}")
 
     _with_schema(run)
 
