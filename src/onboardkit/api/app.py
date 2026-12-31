@@ -12,7 +12,9 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import Engine
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from onboardkit.api import matches
+from onboardkit.api import mappings, matches
+from onboardkit.assist.errors import ServiceError
+from onboardkit.assist.record import MissingRecordingError
 from onboardkit.ingest.files import SubmissionError
 from onboardkit.ingest.submit import list_firms
 from onboardkit.matching.decide import decisions, waiting
@@ -35,6 +37,11 @@ def create_app(engine: Engine) -> FastAPI:
     @app.exception_handler(SubmissionError)
     def refused(_: Request, error: SubmissionError) -> JSONResponse:
         return JSONResponse({"error": str(error)}, status_code=400)
+
+    @app.exception_handler(ServiceError)
+    @app.exception_handler(MissingRecordingError)
+    def unavailable(_: Request, error: Exception) -> JSONResponse:
+        return JSONResponse({"error": str(error)}, status_code=503)
 
     @app.get("/firms")
     def firms() -> Any:
@@ -75,4 +82,5 @@ def create_app(engine: Engine) -> FastAPI:
         return history(engine, firm, about)
 
     app.include_router(matches.routes(engine))
+    app.include_router(mappings.routes(engine))
     return app
