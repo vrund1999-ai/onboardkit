@@ -52,6 +52,7 @@ Under `src/onboardkit/`, beside the generator.
 | `matching/` | What each row says about a person or household, and the rules that match and group them |
 | `model/` | The common data model: entities, the concept map and the table definitions |
 | `report/` | What was loaded from a submission, what was not used, and why |
+| `review/` | What waits for a person, what matters most first, and what they need to decide it |
 | `standardize/` | Converters from source text to clean values, and applying them to a submission; see [standardization](standardization.md) |
 | `cli.py` | The `onboardkit` command line (`db`, `ingest`, `submissions`, `standardize`, `trace`, `firms`, `report`, `score`) |
 

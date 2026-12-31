@@ -210,6 +210,8 @@ uv run onboardkit score-matches data/generated/typical-sample-s42-937ab0dd --fir
 
 Matching uses rules only and changes nothing in the model. Initials and nicknames are left `uncertain`; with `ONBOARDKIT_AI=live` (billed), `uv run onboardkit judge --firm "Lantern Ridge Wealth Partners"` asks the AI service about them and `matches` shows its answer beside the pair. The last command counts, against a synthetic dataset's answer key, the pairs of rows found, missed and wrongly matched, and how many matches each merge threshold would let through and how many of those are wrong.
 
+`uv run onboardkit review list --firm "Lantern Ridge Wealth Partners"` shows everything that waits for you, what matters most first: files that need a mapping, then person pairs by the money in the accounts they name.
+
 Say which matches are right. `merge waiting` lists what nobody has decided on, each with a number:
 
 ```console
