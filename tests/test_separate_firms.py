@@ -173,6 +173,8 @@ def everything_shown(
     commands.append(("settings", "show"))
     commands.append(("history",))
     commands.append(("review", "list"))
+    commands.append(("reconcile", "show"))
+    commands.append(("score-exceptions", str(exports.parent)))
     commands.append(("score-matches", str(exports.parent)))
     for kind, wanted in asked.items():
         commands += [("trace", "value", kind, key) for key in wanted]
