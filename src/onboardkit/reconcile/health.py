@@ -40,6 +40,8 @@ def summarize(
 ) -> tuple[int, list[dict[str, Any]]]:
     """(accounts that agree, what stands against each source)."""
     # An account only the book lists is not one of the model's, so it takes none away.
+    # People and households that are missing are listed, not counted against an account.
+    findings = [f for f in findings if f.field not in ("person", "household")]
     doubted = {f.account_number for f in findings if f.material and f.kind != STALE}
     sources = [
         {

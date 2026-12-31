@@ -1,8 +1,9 @@
 """Compare the exceptions found with the discrepancies the dataset holds (E32-S3).
 
 A pair here is an account and either a source that lacks it, a fact and a source that states
-it differently, or a book that alone still lists it. The key's people and households are not
-compared, so what it holds about them is counted apart, not as missed.
+it differently, or a book that alone still lists it; or a person or household and a source that
+lacks them. The key names those by its own ids, so what was reported is turned into them by the
+accounts that showed it.
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ import json
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy import Engine
 
@@ -18,9 +20,11 @@ from onboardkit.datagen.answer_keys.writer import read_table
 from onboardkit.evaluate.answers import read_answer_key
 from onboardkit.evaluate.check import require_exports_of
 from onboardkit.ingest.submit import find_firm
-from onboardkit.reconcile.find import COMPARED, MISSING, STALE, find, latest_built
+from onboardkit.matching.names import Like
+from onboardkit.matching.names import compare as compare_names
+from onboardkit.reconcile.find import COMPARED, MISSING, STALE, Finding, find, latest_built
 
-KINDS = ("missing", "stale", *COMPARED)
+KINDS = ("missing", "stale", *COMPARED, "person", "household")
 NO_LINK = "crm=no link for "
 
 Item = tuple[str, str, str]  # account number, field (empty unless it differs), source
@@ -63,6 +67,9 @@ def expected_items(truth: Path) -> tuple[dict[str, set[Item]], int]:
             wanted[field].update((account, field, v.split("=", 1)[0]) for v in others)
         elif row["kind"] == "stale_extra":
             wanted["stale"].add((others[0].split("=", 1)[1], "", row["sources"]))
+        elif row["kind"] == "missing_in_source" and row["entity_type"] in ("person", "household"):
+            kind = row["entity_type"]
+            wanted[kind].add((row["truth_id"], kind, row["sources"]))
         else:
             other += 1
     for account, count in unlinked.items():
@@ -73,6 +80,25 @@ def expected_items(truth: Path) -> tuple[dict[str, set[Item]], int]:
     return wanted, other
 
 
+def truth_item(finding: Finding, firm: dict[str, Any]) -> Item:
+    """A reported person or household under the answer key's id, or by name when it has none."""
+    accounts = [a for a in firm["accounts"] if a["account_number"] in finding.accounts]
+    if finding.field == "household":
+        ids = {a["household_id"] for a in accounts}
+    else:
+        owners = {owner for a in accounts for owner in a["owner_ids"]}
+        first, _, last = finding.account_number.partition(" ")
+        ids = {
+            p["person_id"]
+            for p in firm["people"]
+            if p["person_id"] in owners
+            and compare_names(first, p["first_name"]) != Like.DIFFERENT
+            and compare_names(last, p["last_name"]) != Like.DIFFERENT
+        }
+    name = min(ids) if ids else finding.account_number
+    return (name, finding.field, finding.source)
+
+
 def score_exceptions(engine: Engine, firm: str, dataset: Path) -> ExceptionScores:
     answers = read_answer_key(dataset)
     with engine.connect() as connection:
@@ -81,9 +107,13 @@ def score_exceptions(engine: Engine, firm: str, dataset: Path) -> ExceptionScore
         require_exports_of(connection, firm_id, submission, answers, dataset)
     wanted, other = expected_items(dataset / "truth")
     reported: dict[str, set[Item]] = {kind: set() for kind in KINDS}
+    facts = json.loads((dataset / "truth" / "firm.json").read_text(encoding="utf-8"))
     for finding in find(engine, firm):
-        kind = {MISSING: "missing", STALE: "stale"}.get(finding.kind, finding.field)
-        reported[kind].add((finding.account_number, finding.field, finding.source))
+        kind = finding.field or {MISSING: "missing", STALE: "stale"}[finding.kind]
+        if kind in ("person", "household"):
+            reported[kind].add(truth_item(finding, facts))
+        else:
+            reported[kind].add((finding.account_number, finding.field, finding.source))
     return ExceptionScores(
         tuple(
             Kind(

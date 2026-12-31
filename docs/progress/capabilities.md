@@ -80,8 +80,8 @@ Status of every capability in the [roadmap](../../ROADMAP.md), rolled up into mi
 
 | Capability | Delivered by | Status | Notes |
 |---|---|---|---|
-| Detect missing records across systems | [E32](../epics/m4-reconciliation-and-exceptions-epics.md#e32-finding-disagreements), [E35](../epics/m4-reconciliation-and-exceptions-epics.md#e35-the-rest-of-the-comparisons) | In progress | Accounts only; people and households are E35-S4 |
-| Detect value disagreements | [E32](../epics/m4-reconciliation-and-exceptions-epics.md#e32-finding-disagreements), [E35](../epics/m4-reconciliation-and-exceptions-epics.md#e35-the-rest-of-the-comparisons) | In progress | Status, registration and ownership are in review |
+| Detect missing records across systems | [E32](../epics/m4-reconciliation-and-exceptions-epics.md#e32-finding-disagreements), [E35](../epics/m4-reconciliation-and-exceptions-epics.md#e35-the-rest-of-the-comparisons) | In progress | People and households are in review |
+| Detect value disagreements | [E32](../epics/m4-reconciliation-and-exceptions-epics.md#e32-finding-disagreements), [E35](../epics/m4-reconciliation-and-exceptions-epics.md#e35-the-rest-of-the-comparisons) | In progress | Built; closes with its epic |
 | Apply tolerances sensibly | [E32](../epics/m4-reconciliation-and-exceptions-epics.md#e32-finding-disagreements) | Done | Balance rounding; dates of the figures are not compared |
 | Classify and prioritize exceptions | [E33](../epics/m4-reconciliation-and-exceptions-epics.md#e33-working-the-exceptions) | Done |  |
 | Manage exception resolution | [E33](../epics/m4-reconciliation-and-exceptions-epics.md#e33-working-the-exceptions) | Done |  |

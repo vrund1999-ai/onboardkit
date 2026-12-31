@@ -16,6 +16,7 @@ from onboardkit.ingest.files import SubmissionError
 from onboardkit.ingest.submit import find_firm
 from onboardkit.model import tables as t
 from onboardkit.reconcile import sheets
+from onboardkit.reconcile.people import gaps
 from onboardkit.reconcile.rules import DEFAULT, order_of
 from onboardkit.reconcile.sheets import BOOK, CLOSED, Stated
 
@@ -34,14 +35,15 @@ STALE = "stale"  # only the book has it, and the book says it is closed
 @dataclass(frozen=True)
 class Finding:
     kind: str  # MISSING, DIFFERS or STALE
-    account_number: str
-    field: str  # empty unless DIFFERS
+    account_number: str  # for a missing person or household, their name
+    field: str  # what differs; for MISSING empty, or person or household
     source: str  # the source that lacks the account, or disagrees
     believed: str  # the source whose word is taken
     believed_value: str = ""
     value: str = ""
     material: bool = True
     where: str = ""  # the disagreeing cell; for a missing account, where the believed source has it
+    accounts: tuple[str, ...] = ()  # for a missing person or household, what shows they exist
 
 
 def is_material(field: str, believed: str, other: str) -> bool:
@@ -214,6 +216,18 @@ def find_in(connection: Connection, firm_id: int, submission_id: int) -> list[Fi
         _add_statements(facts, read, number)
         closed = status == CLOSED and not read.has_archive
         found += compare(number, delivered, here, facts, closed, order)
+    found += [
+        Finding(
+            MISSING,
+            gap.subject,
+            gap.kind,
+            gap.source,
+            gap.believed,
+            where=gap.where,
+            accounts=gap.accounts,
+        )
+        for gap in gaps(read, delivered)
+    ]
     return sorted(found, key=lambda f: (f.account_number, f.kind, f.field, f.source))
 
 

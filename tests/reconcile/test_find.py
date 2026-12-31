@@ -20,7 +20,8 @@ from onboardkit.reconcile.find import (
     find,
     is_material,
 )
-from onboardkit.reconcile.sheets import book_status
+from onboardkit.reconcile.people import gaps
+from onboardkit.reconcile.sheets import Contact, Person, Sheets, book_status
 from onboardkit.standardize.apply import standardize
 from tests.review.test_queue import engine
 
@@ -136,3 +137,25 @@ def test_a_book_says_an_account_is_closed_by_its_note_or_its_sheet() -> None:
     assert book_status("Active - do not close", archived=True) == "open"
     assert book_status("", archived=True) == "closed"
     assert book_status("Sole owner: A", archived=False) == "open"
+
+
+def test_people_and_households_the_crm_or_book_lacks_are_listed() -> None:
+    jo = Contact("Joshua", "Ray", "1 Elm St", "H1", "Ray Household", "crm row 2")
+    read = Sheets(
+        contacts={"C1": jo},
+        linked={"A1": {"C1": "crm row 9"}},
+        named={
+            # a shortened or swapped name is the same person; Amy Poe is nobody the CRM has
+            "A1": ([Person("Josh", "Ray")], "c2"),
+            "A2": ([Person("Ray", "Joshua")], "c3"),
+            "A3": ([Person("Amy", "Poe")], "c4"),
+        },
+        streets={"A1": "1 Elm St, X", "A2": "1 Elm St, X", "A3": "9 Oak Rd, Y"},
+        listed={"A3": "book row 4"},
+    )
+    found = gaps(read, frozenset({"custodian", "crm", "book_of_business"}))
+    assert {(g.kind, g.source, g.accounts) for g in found} == {
+        ("person", "crm", ("A3",)),
+        ("household", "crm", ("A3",)),
+        ("household", "book_of_business", ("A1", "A2")),
+    }
