@@ -26,6 +26,7 @@ from onboardkit.matching.mentions import mentions, reference
 from onboardkit.model import log
 from onboardkit.model import tables as t
 from onboardkit.model.thresholds import of_firm
+from onboardkit.reconcile.health import measure
 from onboardkit.standardize.amounts import parse_money, parse_quantity
 from onboardkit.standardize.build import (
     Decisions,
@@ -410,6 +411,7 @@ def _build(connection: Connection, firm_id: int, submission_id: int, files: list
         .where(t.submission.c.firm_id == firm_id)
         .values(in_model=t.submission.c.id == submission_id)
     )
+    measure(connection, firm_id, submission_id)
     return model
 
 

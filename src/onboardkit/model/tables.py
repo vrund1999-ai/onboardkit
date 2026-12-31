@@ -471,6 +471,8 @@ firm_setting = Table(
     _firm_id(),
     Column("mapping_threshold", Numeric(3, 2)),
     Column("merge_threshold", Numeric(3, 2)),
+    # Whom to believe, first to last, comma separated; empty means the default (E34-S1).
+    Column("source_order", Text),
     _referable(),
     UniqueConstraint("firm_id", name="uq_firm_setting_firm"),
     CheckConstraint("mapping_threshold BETWEEN 0 AND 1", name="mapping"),
@@ -480,6 +482,24 @@ firm_setting = Table(
         "AND merge_threshold BETWEEN mapping_threshold AND 1)",
         name="merge",
     ),
+)
+
+
+# How well the sources agreed the last time the model was built from each submission (E34-S2).
+source_health = Table(
+    "source_health",
+    metadata,
+    _id(),
+    _firm_id(),
+    Column("submission_id", BigInteger, nullable=False),
+    Column("measured_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    Column("source_order", Text, nullable=False),
+    Column("accounts", Integer, nullable=False),
+    Column("agreeing", Integer, nullable=False),
+    Column("sources", JSONB, nullable=False),
+    _referable(),
+    UniqueConstraint("firm_id", "submission_id", name="uq_source_health_submission"),
+    _reference("submission_id", "submission"),
 )
 
 

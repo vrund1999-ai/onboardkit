@@ -233,6 +233,8 @@ Two CRM contacts approved as one person become one client that answers to both i
 
 The list is ordered by severity and names each exception, for example `MC143753:balance:book_of_business`. `reconcile assign`, `note`, `accept`, `fixed` and `reopen` take that name and `--by`, and `reconcile history` lists what was done. The record is kept through a rebuild; a changed value reopens what was accepted, and a later submission that still shows what was marked fixed reopens it.
 
+A firm can change whom it believes with `reconcile rules set --order crm,custodian,book_of_business` (`default` restores it). This changes the list, not the values the model holds. `reconcile health` shows, for each submission the model was built from, how many accounts agree and what stands against each source.
+
 ```console
 uv run onboardkit reconcile show --firm "Lantern Ridge Wealth Partners"
 uv run onboardkit score-exceptions data/generated/typical-sample-s42-937ab0dd --firm "Lantern Ridge Wealth Partners"

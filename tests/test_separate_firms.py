@@ -174,6 +174,8 @@ def everything_shown(
     commands.append(("history",))
     commands.append(("review", "list"))
     commands.append(("reconcile", "show"))
+    commands.append(("reconcile", "rules", "show"))
+    commands.append(("reconcile", "health"))
     commands.append(("score-exceptions", str(exports.parent)))
     commands.append(("score-matches", str(exports.parent)))
     for kind, wanted in asked.items():
@@ -299,6 +301,7 @@ def test_nothing_of_one_firm_reaches_the_other(url: str, tmp_path: Path) -> None
     ):
         cli("reconcile", *command, "--firm", SECOND, code=1)
     assert cli("reconcile", "history", unknown, "--firm", SECOND) == "nothing has been recorded\n"
+    cli("reconcile", "rules", "set", "--order", "crm,custodian,book_of_business", "--firm", SECOND)
     assert cli("review", "conflicts", "--firm", SECOND) == "0 disagreements wait for a lead\n"
     assert "submission" in cli("review", "progress", "--firm", SECOND)
     cli("settings", "set", "--mapping", "0.9", "--firm", SECOND)

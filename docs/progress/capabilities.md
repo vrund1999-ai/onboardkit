@@ -2,7 +2,7 @@
 
 Status of every capability in the [roadmap](../../ROADMAP.md), rolled up into milestones. A capability's status is derived from the epics that deliver it. See [how tracking works](README.md).
 
-**Last updated:** 2026-12-30
+**Last updated:** 2026-12-31
 
 ## Milestones
 
@@ -11,7 +11,7 @@ Status of every capability in the [roadmap](../../ROADMAP.md), rolled up into mi
 | M0 | Foundation and realistic test data | 6 / 6 | Done | Epics and stories defined |
 | M1 | Ingestion and a single clean data model | 7 / 7 | Done | Epics and stories defined. Measured against the answer key (E16): see [scores](../scores.md) |
 | M2 | AI-assisted mapping and entity matching | 3 / 8 | In progress | Stories written for E17 to E24 |
-| M3 | Human review and audit trail | 7 / 9 | In progress | The review screen (E30) remains |
+| M3 | Human review and audit trail | 9 / 9 | Done | Epics and stories defined |
 | M4 | Reconciliation and exceptions | 4 / 8 | In progress | Disagreements are found (E32); worked (E33) |
 | M5 | Client-ready reporting | 0 / 8 | Not started | Not broken down yet |
 | M6 | Operating at scale and sharing the story | 0 / 6 | Not started | Not broken down yet |
@@ -64,9 +64,9 @@ Status of every capability in the [roadmap](../../ROADMAP.md), rolled up into mi
 
 | Capability | Delivered by | Status | Notes |
 |---|---|---|---|
-| Review queue of pending decisions | [E26](../epics/m3-review-and-audit-epics.md#e26-the-review-queue-and-its-evidence), [E29](../epics/m3-review-and-audit-epics.md#e29-the-backend-api), [E30](../epics/m3-review-and-audit-epics.md#e30-the-review-screen) | In progress |  |
+| Review queue of pending decisions | [E26](../epics/m3-review-and-audit-epics.md#e26-the-review-queue-and-its-evidence), [E29](../epics/m3-review-and-audit-epics.md#e29-the-backend-api), [E30](../epics/m3-review-and-audit-epics.md#e30-the-review-screen) | Done |  |
 | Accept, correct, or reject a suggestion | [E27](../epics/m3-review-and-audit-epics.md#e27-correcting-bulk-decisions-and-undo) | Done |  |
-| See the evidence behind a suggestion | [E26](../epics/m3-review-and-audit-epics.md#e26-the-review-queue-and-its-evidence), [E30](../epics/m3-review-and-audit-epics.md#e30-the-review-screen) | In progress |  |
+| See the evidence behind a suggestion | [E26](../epics/m3-review-and-audit-epics.md#e26-the-review-queue-and-its-evidence), [E30](../epics/m3-review-and-audit-epics.md#e30-the-review-screen) | Done |  |
 | Resolve many similar items at once | [E27](../epics/m3-review-and-audit-epics.md#e27-correcting-bulk-decisions-and-undo) | Done |  |
 | Record every decision | [E25](../epics/m3-review-and-audit-epics.md#e25-the-record-of-decisions) | Done |  |
 | Undo and revisit decisions | [E27](../epics/m3-review-and-audit-epics.md#e27-correcting-bulk-decisions-and-undo) | Done |  |
@@ -85,8 +85,8 @@ Status of every capability in the [roadmap](../../ROADMAP.md), rolled up into mi
 | Apply tolerances sensibly | [E32](../epics/m4-reconciliation-and-exceptions-epics.md#e32-finding-disagreements) | Done | Balance rounding; dates of the figures are not compared |
 | Classify and prioritize exceptions | [E33](../epics/m4-reconciliation-and-exceptions-epics.md#e33-working-the-exceptions) | Done |  |
 | Manage exception resolution | [E33](../epics/m4-reconciliation-and-exceptions-epics.md#e33-working-the-exceptions) | Done |  |
-| Define which source wins | [E34](../epics/m4-reconciliation-and-exceptions-epics.md#e34-source-rules-and-health) | Not started |  |
-| Summarize reconciliation health | [E34](../epics/m4-reconciliation-and-exceptions-epics.md#e34-source-rules-and-health) | Not started |  |
+| Define which source wins | [E34](../epics/m4-reconciliation-and-exceptions-epics.md#e34-source-rules-and-health) | In progress | Account figures only; people data is not compared yet |
+| Summarize reconciliation health | [E34](../epics/m4-reconciliation-and-exceptions-epics.md#e34-source-rules-and-health) | In progress |  |
 | Re-run after corrections | [E33](../epics/m4-reconciliation-and-exceptions-epics.md#e33-working-the-exceptions) | Done |  |
 
 ## M5: Client-ready reporting
