@@ -67,7 +67,7 @@ Status of every capability in the [roadmap](../../ROADMAP.md), rolled up into mi
 | Review queue of pending decisions | [E26](../epics/m3-review-and-audit-epics.md#e26-the-review-queue-and-its-evidence), [E29](../epics/m3-review-and-audit-epics.md#e29-the-backend-api), [E30](../epics/m3-review-and-audit-epics.md#e30-the-review-screen) | In progress |  |
 | Accept, correct, or reject a suggestion | [E27](../epics/m3-review-and-audit-epics.md#e27-correcting-bulk-decisions-and-undo) | In progress |  |
 | See the evidence behind a suggestion | [E26](../epics/m3-review-and-audit-epics.md#e26-the-review-queue-and-its-evidence), [E30](../epics/m3-review-and-audit-epics.md#e30-the-review-screen) | In progress |  |
-| Resolve many similar items at once | [E27](../epics/m3-review-and-audit-epics.md#e27-correcting-bulk-decisions-and-undo) | In progress |  |
+| Resolve many similar items at once | [E27](../epics/m3-review-and-audit-epics.md#e27-correcting-bulk-decisions-and-undo) | Done |  |
 | Record every decision | [E25](../epics/m3-review-and-audit-epics.md#e25-the-record-of-decisions) | Done |  |
 | Undo and revisit decisions | [E27](../epics/m3-review-and-audit-epics.md#e27-correcting-bulk-decisions-and-undo) | In progress |  |
 | Handle conflicting decisions | [E28](../epics/m3-review-and-audit-epics.md#e28-conflicting-decisions) | Not started |  |

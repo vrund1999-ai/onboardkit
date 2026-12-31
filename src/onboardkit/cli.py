@@ -59,6 +59,7 @@ from onboardkit.review.evidence import show
 from onboardkit.review.patterns import decide_all, patterns, select
 from onboardkit.review.queue import DEFAULT_LIMIT as QUEUE_LIMIT
 from onboardkit.review.queue import review_queue
+from onboardkit.review.split import split
 from onboardkit.standardize.apply import Outcome, rebuild, standardize
 from onboardkit.standardize.contact import Address
 from onboardkit.standardize.names import Name
@@ -839,6 +840,27 @@ def review_reject_all_command(
 ) -> None:
     """Reject every waiting person pair that one rule made."""
     _bulk(REJECTED, "reject", firm, rule, yes, submission, who, why)
+
+
+@review_app.command("split")
+def review_split_command(
+    mention: Annotated[str, typer.Argument(help="A record, as `merge decisions` names it.")],
+    firm: Firm,
+    submission: SubmissionOption = None,
+    who: Who = None,
+    why: Why = None,
+) -> None:
+    """Keep one record apart from everything it is grouped with."""
+
+    def run(engine: Engine) -> None:
+        found = split(engine, firm, mention, submission, who, why)
+        for other in found.apart_from:
+            typer.echo(f"  kept apart from {other}")
+        for left, right in found.joined:
+            typer.echo(f"  approved, to keep them together: {left} = {right}")
+        typer.echo(APPLY_NEXT)
+
+    _with_schema(run)
 
 
 @app.command(name="history")

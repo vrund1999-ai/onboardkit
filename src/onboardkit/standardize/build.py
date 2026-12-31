@@ -10,7 +10,7 @@ entities.
 
 from __future__ import annotations
 
-from collections.abc import Hashable, Sequence
+from collections.abc import Collection, Hashable, Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -77,6 +77,25 @@ class Decisions:
     rejected: Sequence[tuple[Mention, Mention]] = ()
     # Matches at or above the firm's threshold, surest first. Joined after every approval.
     automatic: Sequence[tuple[Mention, Mention]] = ()
+
+
+def grouped[Node: Hashable](
+    pairs: Iterable[tuple[Node, Node]], apart: Collection[frozenset[Node]]
+) -> dict[Node, list[Node]]:
+    """Each paired node to the group it ends up in, joining the pairs in the order given.
+
+    Two groups are not joined when ``apart`` holds any pair across them.
+    """
+    groups: dict[Node, list[Node]] = {}
+    for left, right in pairs:
+        first = groups.setdefault(left, [left])
+        second = groups.setdefault(right, [right])
+        if first is second or any(frozenset((a, b)) in apart for a in first for b in second):
+            continue
+        first += second
+        for node in second:
+            groups[node] = first
+    return groups
 
 
 @dataclass(frozen=True)
@@ -380,19 +399,11 @@ class _Builder:
         apart = {
             frozenset((self._node(left), self._node(right))) for left, right in decisions.rejected
         }
-        groups: dict[Hashable, list[Any]] = {}  # node to the group it shares with others
         given = [*decisions.approved, *decisions.automatic]
         pairs = [(self._node(left), self._node(right)) for left, right in given]
-        for left, right in pairs:
-            if left is None or right is None:
-                continue
-            first = groups.setdefault(left, [left])
-            second = groups.setdefault(right, [right])
-            if first is second or any(frozenset((a, b)) in apart for a in first for b in second):
-                continue
-            first += second
-            for node in second:
-                groups[node] = first
+        groups: dict[Any, list[Any]] = grouped(
+            [(a, b) for a, b in pairs if a is not None and b is not None], apart
+        )
 
         order = {contact: place for place, contact in enumerate(self.clients)}
         into: dict[str, str] = {}  # a contact to the client it became part of

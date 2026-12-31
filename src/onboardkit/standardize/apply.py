@@ -259,7 +259,7 @@ def standardize(
         return Outcome(reports, model)
 
 
-def _decisions(connection: Connection, firm_id: int, submission_id: int) -> Decisions:
+def decisions_for(connection: Connection, firm_id: int, submission_id: int) -> Decisions:
     d = t.match_decision.c
     query = (
         select(t.match_decision)
@@ -401,7 +401,9 @@ def _build(connection: Connection, firm_id: int, submission_id: int, files: list
         )
         for f in files
     ]
-    model = build_model(connection, firm_id, built, _decisions(connection, firm_id, submission_id))
+    model = build_model(
+        connection, firm_id, built, decisions_for(connection, firm_id, submission_id)
+    )
     _record_automatic(connection, firm_id, submission_id, model)
     connection.execute(
         update(t.submission)
