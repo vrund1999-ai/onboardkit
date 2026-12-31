@@ -48,8 +48,8 @@ def test_health_counts_what_stands_against_each_source() -> None:
     agreeing, sources = summarize(findings, frozenset({"crm", "custodian"}), DEFAULT, 5)
     assert agreeing == 3  # A3 differs only by rounding
     assert sources == [
-        {"source": "custodian", "lacks": 0, "differs": 0, "rounding": 0},
-        {"source": "crm", "lacks": 1, "differs": 1, "rounding": 1},
+        {"source": "custodian", "lacks": 0, "differs": 0, "rounding": 0, "stale": 0},
+        {"source": "crm", "lacks": 1, "differs": 1, "rounding": 1, "stale": 0},
     ]
 
 

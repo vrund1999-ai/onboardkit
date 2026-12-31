@@ -14,7 +14,14 @@ from sqlalchemy.dialects.postgresql import insert
 
 from onboardkit.ingest.submit import find_firm
 from onboardkit.model import tables as t
-from onboardkit.reconcile.find import MISSING, Finding, delivered_sources, find_in
+from onboardkit.reconcile.find import (
+    DIFFERS,
+    MISSING,
+    STALE,
+    Finding,
+    delivered_sources,
+    find_in,
+)
 from onboardkit.reconcile.rules import order_of
 
 
@@ -24,7 +31,7 @@ class Health:
     order: tuple[str, ...]
     accounts: int
     agreeing: int  # accounts with nothing material against them
-    # for each delivered source, in the order of belief: lacks, differs, rounding
+    # for each delivered source, in the order of belief: lacks, differs, rounding, stale
     sources: list[dict[str, Any]]
 
 
@@ -32,15 +39,17 @@ def summarize(
     findings: Sequence[Finding], delivered: frozenset[str], order: Sequence[str], accounts: int
 ) -> tuple[int, list[dict[str, Any]]]:
     """(accounts that agree, what stands against each source)."""
-    doubted = {f.account_number for f in findings if f.material}
+    # An account only the book lists is not one of the model's, so it takes none away.
+    doubted = {f.account_number for f in findings if f.material and f.kind != STALE}
     sources = [
         {
             "source": source,
             "lacks": sum(f.kind == MISSING and f.source == source for f in findings),
             "differs": sum(
-                f.kind != MISSING and f.source == source and f.material for f in findings
+                f.kind == DIFFERS and f.source == source and f.material for f in findings
             ),
             "rounding": sum(f.source == source and not f.material for f in findings),
+            "stale": sum(f.kind == STALE and f.source == source for f in findings),
         }
         for source in order
         if source in delivered

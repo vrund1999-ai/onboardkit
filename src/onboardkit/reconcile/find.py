@@ -15,34 +15,27 @@ from sqlalchemy import Connection, Engine, select
 from onboardkit.ingest.files import SubmissionError
 from onboardkit.ingest.submit import find_firm
 from onboardkit.model import tables as t
+from onboardkit.reconcile import sheets
 from onboardkit.reconcile.rules import DEFAULT, order_of
+from onboardkit.reconcile.sheets import BOOK, CLOSED, Stated
 
-COMPARED = ("balance", "type")
+COMPARED = ("balance", "type", "status", "registration", "ownership")
 ABSOLUTE = Decimal("1.00")
 SHARE = Decimal("0.001")
 
 # A book of business often writes only "IRA". That says less than the kind of IRA, not otherwise.
 BROADER = {"ira": frozenset({"traditional_ira", "rollover_ira"})}
-CLOSED = "closed"
 
 MISSING = "missing"
 DIFFERS = "differs"
-
-
-@dataclass(frozen=True)
-class Stated:
-    """What one source says about one fact, and where it says it."""
-
-    value: str
-    written: str  # the text of the cell
-    where: str  # file, sheet and row
+STALE = "stale"  # only the book has it, and the book says it is closed
 
 
 @dataclass(frozen=True)
 class Finding:
-    kind: str  # MISSING or DIFFERS
+    kind: str  # MISSING, DIFFERS or STALE
     account_number: str
-    field: str  # empty for a missing account
+    field: str  # empty unless DIFFERS
     source: str  # the source that lacks the account, or disagrees
     believed: str  # the source whose word is taken
     believed_value: str = ""
@@ -60,6 +53,8 @@ def is_material(field: str, believed: str, other: str) -> bool:
 
 
 def agrees(field: str, believed: str, other: str) -> bool:
+    if field == "status":  # a book only ever says open or closed, so "restricted" is open to it
+        return (believed == CLOSED) == (other == CLOSED)
     if field != "type":
         return believed == other
     return (
@@ -82,11 +77,16 @@ def compare(
     ``delivered`` is the kinds of source the firm sent, ``present`` where each of them has the
     account, and ``stated`` what each says, by field and then by source. ``order`` is whom to
     believe, first to last. A ``closed`` account is not
-    missed in the book of business: it keeps those on an archive sheet, which is not read.
+    missed in the book of business when its book sent no archive sheet, where those are kept.
     """
     holders = [source for source in order if source in present]
     if not holders:
         return []
+    # Only the book has it. While the book shows it open, the others are missing it; once the
+    # book itself marks it closed, what is left over is the book's own.
+    book = stated.get("status", {}).get(BOOK)
+    if holders == [BOOK] and "custodian" in delivered and book and book.value == CLOSED:
+        return [Finding(STALE, account_number, "", BOOK, "custodian", where=present[BOOK])]
     found = [
         Finding(MISSING, account_number, "", source, holders[0], where=present[holders[0]])
         for source in order
@@ -154,6 +154,7 @@ def find_in(connection: Connection, firm_id: int, submission_id: int) -> list[Fi
     s = t.source_system.c
     delivered = delivered_sources(connection, firm_id, submission_id)
     order = order_of(connection, firm_id)
+    read = sheets.read(connection, firm_id, submission_id)
     accounts = connection.execute(
         select(a.id, a.account_number, a.status).where(a.firm_id == firm_id)
     ).all()
@@ -199,16 +200,37 @@ def find_in(connection: Connection, firm_id: int, submission_id: int) -> list[Fi
             field, value = "type", str(row.standardized[row.column_name]["value"])
         said = stated.setdefault(account_id, {}).setdefault(field, {})
         said.setdefault(row.kind, Stated(value, row.original_value, where))
-    found = [
-        finding
+    by_number = {
+        number: (present.get(account_id, {}), stated.get(account_id, {}), status)
         for account_id, number, status in accounts
-        for finding in compare(
-            number,
-            delivered,
-            present.get(account_id, {}),
-            stated.get(account_id, {}),
-            status == CLOSED,
-            order,
-        )
-    ]
+    }
+    for number, where in read.listed.items():
+        here, _, _ = by_number.setdefault(number, ({}, {}, None))
+        here.setdefault(BOOK, where)
+    found = []
+    for number, (here, facts, status) in by_number.items():
+        for field, archived in read.archived.get(number, {}).items():
+            facts.setdefault(field, {}).setdefault(BOOK, archived)
+        _add_statements(facts, read, number)
+        closed = status == CLOSED and not read.has_archive
+        found += compare(number, delivered, here, facts, closed, order)
     return sorted(found, key=lambda f: (f.account_number, f.kind, f.field, f.source))
+
+
+def _add_statements(said: dict[str, dict[str, Stated]], read: sheets.Sheets, number: str) -> None:
+    """Add status, and registration and ownership where they disagree with the custodian."""
+    if number in read.status:
+        said["status"] = read.status[number]
+    owners, where = read.owners.get(number, ([], ""))
+    if len(owners) < 2:
+        return
+    names = " & ".join(owners)
+    if sole := read.sole_owner.get(number):
+        said["registration"] = {"custodian": Stated(names, names, where), BOOK: sole}
+    linked = read.linked.get(number, {})
+    if 0 < len(linked) < len(owners):
+        count = f"{len(linked)} of {len(owners)} linked"
+        said["ownership"] = {
+            "custodian": Stated(f"{len(owners)} owners", names, where),
+            "crm": Stated(count, count, next(iter(linked.values()))),
+        }

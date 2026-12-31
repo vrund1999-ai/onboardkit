@@ -1,13 +1,14 @@
 """Compare the exceptions found with the discrepancies the dataset holds (E32-S3).
 
-A pair here is an account and either a source that lacks it, or a fact and a source that states
-it differently. Only accounts and their balance and type are looked for, so what the key holds
-about anything else is counted apart, not as missed.
+A pair here is an account and either a source that lacks it, a fact and a source that states
+it differently, or a book that alone still lists it. The key's people and households are not
+compared, so what it holds about them is counted apart, not as missed.
 """
 
 from __future__ import annotations
 
 import json
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -17,12 +18,12 @@ from onboardkit.datagen.answer_keys.writer import read_table
 from onboardkit.evaluate.answers import read_answer_key
 from onboardkit.evaluate.check import require_exports_of
 from onboardkit.ingest.submit import find_firm
-from onboardkit.reconcile.find import COMPARED, MISSING, find, latest_built
+from onboardkit.reconcile.find import COMPARED, MISSING, STALE, find, latest_built
 
-KINDS = ("missing", *COMPARED)
+KINDS = ("missing", "stale", *COMPARED)
 NO_LINK = "crm=no link for "
 
-Item = tuple[str, str, str]  # account number, field (empty when missing), source
+Item = tuple[str, str, str]  # account number, field (empty unless it differs), source
 
 
 @dataclass(frozen=True)
@@ -47,20 +48,28 @@ def expected_items(truth: Path) -> tuple[dict[str, set[Item]], int]:
     owners = {a["account_id"]: len(a["owner_ids"]) for a in firm["accounts"]}
     wanted: dict[str, set[Item]] = {kind: set() for kind in KINDS}
     other = 0
+    unlinked: Counter[str] = Counter()
     for row in read_table(truth / "discrepancies.csv"):
         field = row["concept"].removeprefix("account.")
         others = row["other_values"].split("|")
         if row["kind"] == "missing_in_source" and row["entity_type"] == "account":
             # A missing link for one of several owners is not the account missing from the CRM.
             if others[0].startswith(NO_LINK) and owners[row["truth_id"]] > 1:
-                other += 1
+                unlinked[row["truth_id"]] += 1
             else:
                 wanted["missing"].add((number[row["truth_id"]], "", row["sources"]))
         elif row["kind"] == "value_conflict" and field in COMPARED:
             account = number[row["truth_id"]]
             wanted[field].update((account, field, v.split("=", 1)[0]) for v in others)
+        elif row["kind"] == "stale_extra":
+            wanted["stale"].add((others[0].split("=", 1)[1], "", row["sources"]))
         else:
             other += 1
+    for account, count in unlinked.items():
+        if count < owners[account]:
+            wanted["ownership"].add((number[account], "ownership", "crm"))
+        else:  # no owner is linked at all
+            wanted["missing"].add((number[account], "", "crm"))
     return wanted, other
 
 
@@ -73,7 +82,7 @@ def score_exceptions(engine: Engine, firm: str, dataset: Path) -> ExceptionScore
     wanted, other = expected_items(dataset / "truth")
     reported: dict[str, set[Item]] = {kind: set() for kind in KINDS}
     for finding in find(engine, firm):
-        kind = "missing" if finding.kind == MISSING else finding.field
+        kind = {MISSING: "missing", STALE: "stale"}.get(finding.kind, finding.field)
         reported[kind].add((finding.account_number, finding.field, finding.source))
     return ExceptionScores(
         tuple(
