@@ -29,6 +29,7 @@ from onboardkit.ingest.files import SubmissionError
 from onboardkit.ingest.read import FALLBACK_ENCODING
 from onboardkit.ingest.submit import (
     Submission,
+    find_firm,
     list_firms,
     list_submissions,
     show_submission,
@@ -56,6 +57,9 @@ from onboardkit.model.log import history
 from onboardkit.model.tables import MATCH_KINDS, ROW_ROLES, VERDICTS
 from onboardkit.model.thresholds import Thresholds, change, shown
 from onboardkit.reconcile.find import MISSING, Finding
+from onboardkit.reconcile.health import measure_current, trend
+from onboardkit.reconcile.rules import change as change_order
+from onboardkit.reconcile.rules import shown as shown_order
 from onboardkit.reconcile.work import (
     ACCEPTED,
     ASSIGNED,
@@ -1069,6 +1073,66 @@ def reconcile_show_command(
         )
         for item in shown:
             typer.echo(_listed(item))
+
+    _with_schema(run)
+
+
+rules_app = typer.Typer(no_args_is_help=True, help="Whom the firm believes.")
+reconcile_app.add_typer(rules_app, name="rules")
+
+
+@rules_app.command("show")
+def reconcile_rules_show_command(firm: Firm) -> None:
+    """Show whom the firm believes, first to last."""
+
+    def run(engine: Engine) -> None:
+        typer.echo(f"believed, first to last: {', '.join(shown_order(engine, firm))}")
+
+    _with_schema(run)
+
+
+@rules_app.command("set")
+def reconcile_rules_set_command(
+    firm: Firm,
+    order: Annotated[
+        str,
+        typer.Option(
+            "--order", help="custodian, crm and book_of_business, first to last; or default."
+        ),
+    ],
+    who: Annotated[str | None, typer.Option("--by", help="Who is doing this.")] = None,
+    why: Why = None,
+) -> None:
+    """Change whom the firm believes about account figures."""
+
+    def run(engine: Engine) -> None:
+        now = change_order(engine, firm, order, who, why)
+        with engine.begin() as connection:
+            measure_current(connection, find_firm(connection, firm))
+        typer.echo(f"believed, first to last: {', '.join(now)}")
+
+    _with_schema(run)
+
+
+@reconcile_app.command("health")
+def reconcile_health_command(firm: Firm) -> None:
+    """How well the sources agree, for each submission the model was built from."""
+
+    def run(engine: Engine) -> None:
+        figures = trend(engine, firm)
+        if not figures:
+            typer.echo("nothing has been measured; standardize a submission first")
+        for one in figures:
+            share = f" ({one.agreeing / one.accounts:.1%})" if one.accounts else ""
+            typer.echo(
+                f"submission {one.submission_id}: {one.agreeing} of {one.accounts} accounts "
+                f"agree{share}; believed: {', '.join(one.order)}"
+            )
+            for source in one.sources:
+                typer.echo(
+                    f"  {source['source']:<17} lacks {source['lacks']}, "
+                    f"differs {source['differs']}, within rounding {source['rounding']}"
+                )
 
     _with_schema(run)
 

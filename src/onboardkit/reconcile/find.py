@@ -6,7 +6,7 @@ building the model again changes the list with it.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -15,9 +15,8 @@ from sqlalchemy import Connection, Engine, select
 from onboardkit.ingest.files import SubmissionError
 from onboardkit.ingest.submit import find_firm
 from onboardkit.model import tables as t
+from onboardkit.reconcile.rules import DEFAULT, order_of
 
-# Who is believed about an account, first to last (the roadmap's default for money data).
-AUTHORITY = ("custodian", "crm", "book_of_business")
 COMPARED = ("balance", "type")
 ABSOLUTE = Decimal("1.00")
 SHARE = Decimal("0.001")
@@ -76,26 +75,28 @@ def compare(
     present: Mapping[str, str],
     stated: Mapping[str, Mapping[str, Stated]],
     closed: bool = False,
+    order: Sequence[str] = DEFAULT,
 ) -> list[Finding]:
     """The exceptions of one account.
 
     ``delivered`` is the kinds of source the firm sent, ``present`` where each of them has the
-    account, and ``stated`` what each says, by field and then by source. A ``closed`` account is
-    not missed in the book of business: it keeps those on an archive sheet, which is not read.
+    account, and ``stated`` what each says, by field and then by source. ``order`` is whom to
+    believe, first to last. A ``closed`` account is not
+    missed in the book of business: it keeps those on an archive sheet, which is not read.
     """
-    holders = [source for source in AUTHORITY if source in present]
+    holders = [source for source in order if source in present]
     if not holders:
         return []
     found = [
         Finding(MISSING, account_number, "", source, holders[0], where=present[holders[0]])
-        for source in AUTHORITY
+        for source in order
         if source in delivered
         and source not in present
         and not (closed and source == "book_of_business")
     ]
     for field in COMPARED:
         said = stated.get(field, {})
-        sources = [source for source in AUTHORITY if source in said]
+        sources = [source for source in order if source in said]
         if len(sources) < 2:
             continue
         believed = said[sources[0]]
@@ -129,7 +130,7 @@ def latest_built(connection: Connection, firm_id: int, firm: str) -> int:
     return int(built)
 
 
-def _delivered(connection: Connection, firm_id: int, submission_id: int) -> frozenset[str]:
+def delivered_sources(connection: Connection, firm_id: int, submission_id: int) -> frozenset[str]:
     f, s = t.submission_file.c, t.source_system.c
     query = (
         select(s.kind)
@@ -141,56 +142,63 @@ def _delivered(connection: Connection, firm_id: int, submission_id: int) -> froz
 
 def find(engine: Engine, firm: str) -> list[Finding]:
     """Every exception in the firm's model, by account, then field, then source."""
-    o, r, a, b = t.value_origin.c, t.source_record.c, t.account.c, t.balance.c
-    s = t.source_system.c
     with engine.connect() as connection:
         firm_id = find_firm(connection, firm)
-        delivered = _delivered(connection, firm_id, latest_built(connection, firm_id, firm))
-        accounts = connection.execute(
-            select(a.id, a.account_number, a.status).where(a.firm_id == firm_id)
-        ).all()
-        balances = {
-            row.id: (row.account_id, row.amount)
-            for row in connection.execute(
-                select(b.id, b.account_id, b.amount).where(b.firm_id == firm_id)
-            )
-        }
-        origins = (
-            select(
-                o.account_id,
-                o.balance_id,
-                o.fact,
-                o.column_name,
-                o.original_value,
-                r.standardized,
-                r.file,
-                r.sheet,
-                r.row_number,
-                s.kind,
-            )
-            .join(t.source_record, r.id == o.source_record_id)
-            .join(t.source_system, s.id == r.source_system_id)
-            .where(o.firm_id == firm_id, o.fact.in_(("account_number", "type", "amount")))
-            .order_by(o.id)
+        submission_id = latest_built(connection, firm_id, firm)
+        return find_in(connection, firm_id, submission_id)
+
+
+def find_in(connection: Connection, firm_id: int, submission_id: int) -> list[Finding]:
+    """The same, in the caller's work, for the model built from this submission."""
+    o, r, a, b = t.value_origin.c, t.source_record.c, t.account.c, t.balance.c
+    s = t.source_system.c
+    delivered = delivered_sources(connection, firm_id, submission_id)
+    order = order_of(connection, firm_id)
+    accounts = connection.execute(
+        select(a.id, a.account_number, a.status).where(a.firm_id == firm_id)
+    ).all()
+    present: dict[int, dict[str, str]] = {}
+    stated: dict[int, dict[str, dict[str, Stated]]] = {}
+    balances = {
+        row.id: (row.account_id, row.amount)
+        for row in connection.execute(
+            select(b.id, b.account_id, b.amount).where(b.firm_id == firm_id)
         )
-        present: dict[int, dict[str, str]] = {}
-        stated: dict[int, dict[str, dict[str, Stated]]] = {}
-        for row in connection.execute(origins):
-            sheet = f" [{row.sheet}]" if row.sheet else ""
-            where = f"{row.file}{sheet} row {row.row_number}"
-            if row.fact == "amount":
-                account_id, amount = balances[row.balance_id]
-                field, value = "balance", f"{amount:.2f}"
-            elif row.account_id is None:
+    }
+    origins = (
+        select(
+            o.account_id,
+            o.balance_id,
+            o.fact,
+            o.column_name,
+            o.original_value,
+            r.standardized,
+            r.file,
+            r.sheet,
+            r.row_number,
+            s.kind,
+        )
+        .join(t.source_record, r.id == o.source_record_id)
+        .join(t.source_system, s.id == r.source_system_id)
+        .where(o.firm_id == firm_id, o.fact.in_(("account_number", "type", "amount")))
+        .order_by(o.id)
+    )
+    for row in connection.execute(origins):
+        sheet = f" [{row.sheet}]" if row.sheet else ""
+        where = f"{row.file}{sheet} row {row.row_number}"
+        if row.fact == "amount":
+            account_id, amount = balances[row.balance_id]
+            field, value = "balance", f"{amount:.2f}"
+        elif row.account_id is None:
+            continue
+        else:
+            account_id = row.account_id
+            if row.fact == "account_number":
+                present.setdefault(account_id, {}).setdefault(row.kind, where)
                 continue
-            else:
-                account_id = row.account_id
-                if row.fact == "account_number":
-                    present.setdefault(account_id, {}).setdefault(row.kind, where)
-                    continue
-                field, value = "type", str(row.standardized[row.column_name]["value"])
-            said = stated.setdefault(account_id, {}).setdefault(field, {})
-            said.setdefault(row.kind, Stated(value, row.original_value, where))
+            field, value = "type", str(row.standardized[row.column_name]["value"])
+        said = stated.setdefault(account_id, {}).setdefault(field, {})
+        said.setdefault(row.kind, Stated(value, row.original_value, where))
     found = [
         finding
         for account_id, number, status in accounts
@@ -200,6 +208,7 @@ def find(engine: Engine, firm: str) -> list[Finding]:
             present.get(account_id, {}),
             stated.get(account_id, {}),
             status == CLOSED,
+            order,
         )
     ]
     return sorted(found, key=lambda f: (f.account_number, f.kind, f.field, f.source))
