@@ -56,6 +56,7 @@ from onboardkit.report.attention import MEANINGS, Attention, report_attention
 from onboardkit.report.page import render
 from onboardkit.report.rows import RowReport, by_source, counts, report_rows, row_ranges
 from onboardkit.review.evidence import show
+from onboardkit.review.patterns import decide_all, patterns, select
 from onboardkit.review.queue import DEFAULT_LIMIT as QUEUE_LIMIT
 from onboardkit.review.queue import review_queue
 from onboardkit.standardize.apply import Outcome, rebuild, standardize
@@ -771,6 +772,73 @@ def review_show_command(
                 typer.echo(f"  {entry.at:%Y-%m-%d %H:%M}  {entry.who}  {entry.action}{why}")
 
     _with_schema(run)
+
+
+@review_app.command("patterns")
+def review_patterns_command(firm: Firm, submission: SubmissionOption = None) -> None:
+    """The reasons person pairs are waiting, and how many wait for each."""
+
+    def run(engine: Engine) -> None:
+        for p in patterns(engine, firm, submission):
+            typer.echo(f"  {p.rule:26} {p.verdict:9} {p.confidence:.2f}  {p.pairs} pairs")
+
+    _with_schema(run)
+
+
+Rule = Annotated[str, typer.Option(help="A rule, as `review patterns` names it.")]
+Yes = Annotated[bool, typer.Option("--yes", help="Decide them; without it, only show them.")]
+
+
+def _bulk(
+    decision: str,
+    verb: str,
+    firm: str,
+    rule: str,
+    yes: bool,
+    submission: int | None,
+    who: str | None,
+    why: str | None,
+) -> None:
+    def run(engine: Engine) -> None:
+        found = select(engine, firm, rule, decision, submission)
+        for pair in found.chosen:
+            typer.echo(f"  #{pair.number}  {pair.left.where}  =  {pair.right.where}")
+        if found.held:
+            numbers = ", ".join(f"#{p.number}" for p in found.held)
+            typer.echo(f"left for one at a time, another record conflicts: {numbers}")
+        if not yes:
+            typer.echo(f"would {verb} {len(found.chosen)} pairs; nothing was decided (--yes does)")
+            return
+        count = decide_all(engine, firm, found, decision, who, why)
+        typer.echo(f"{decision} {count} pairs; {APPLY_NEXT}")
+
+    _with_schema(run)
+
+
+@review_app.command("approve-all")
+def review_approve_all_command(
+    rule: Rule,
+    firm: Firm,
+    yes: Yes = False,
+    submission: SubmissionOption = None,
+    who: Who = None,
+    why: Why = None,
+) -> None:
+    """Approve every waiting person pair that one rule made."""
+    _bulk(APPROVED, "approve", firm, rule, yes, submission, who, why)
+
+
+@review_app.command("reject-all")
+def review_reject_all_command(
+    rule: Rule,
+    firm: Firm,
+    yes: Yes = False,
+    submission: SubmissionOption = None,
+    who: Who = None,
+    why: Why = None,
+) -> None:
+    """Reject every waiting person pair that one rule made."""
+    _bulk(REJECTED, "reject", firm, rule, yes, submission, who, why)
 
 
 @app.command(name="history")
