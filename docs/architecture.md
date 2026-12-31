@@ -55,6 +55,7 @@ Under `src/onboardkit/`, beside the generator.
 | `api/` | The review work over HTTP, on this machine only; it calls the same code as the command line |
 | `reconcile/` | Where the sources disagree: accounts one lacks, and facts two state differently |
 | `review/` | What waits for a person, what matters most first, and what they need to decide it |
+| `screen/` | The review screen (Streamlit); it does everything through the API |
 | `standardize/` | Converters from source text to clean values, and applying them to a submission; see [standardization](standardization.md) |
 | `cli.py` | The `onboardkit` command line (`db`, `ingest`, `submissions`, `standardize`, `trace`, `firms`, `report`, `score`) |
 

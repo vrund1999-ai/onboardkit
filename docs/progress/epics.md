@@ -58,7 +58,7 @@ Stories: [M2 story progress](stories/m2.md). Epic definitions: [M2 epics](../epi
 | [E27](../epics/m3-review-and-audit-epics.md#e27-correcting-bulk-decisions-and-undo) | Correcting, bulk decisions and undo | 4 / 4 | Done |  |
 | [E28](../epics/m3-review-and-audit-epics.md#e28-conflicting-decisions) | Conflicting decisions | 1 / 1 | Done |  |
 | [E29](../epics/m3-review-and-audit-epics.md#e29-the-backend-api) | The backend API | 3 / 3 | Done |  |
-| [E30](../epics/m3-review-and-audit-epics.md#e30-the-review-screen) | The review screen | 0 / 0 | Not started | Stories not written yet |
+| [E30](../epics/m3-review-and-audit-epics.md#e30-the-review-screen) | The review screen | 0 / 2 | In progress |  |
 | [E31](../epics/m3-review-and-audit-epics.md#e31-progress-and-tracing) | Progress and tracing | 2 / 2 | Done |  |
 
 ## M4: Reconciliation and exceptions
@@ -66,7 +66,7 @@ Stories: [M2 story progress](stories/m2.md). Epic definitions: [M2 epics](../epi
 | Epic | Title | Stories done | Status | Notes |
 |---|---|---|---|---|
 | [E32](../epics/m4-reconciliation-and-exceptions-epics.md#e32-finding-disagreements) | Finding disagreements | 3 / 3 | Done |  |
-| [E33](../epics/m4-reconciliation-and-exceptions-epics.md#e33-working-the-exceptions) | Working the exceptions | 0 / 2 | In progress |  |
+| [E33](../epics/m4-reconciliation-and-exceptions-epics.md#e33-working-the-exceptions) | Working the exceptions | 2 / 2 | Done |  |
 | [E34](../epics/m4-reconciliation-and-exceptions-epics.md#e34-source-rules-and-health) | Source rules and health | 0 / 0 | Not started | Stories not written yet |
 | [E35](../epics/m4-reconciliation-and-exceptions-epics.md#e35-the-rest-of-the-comparisons) | The rest of the comparisons | 0 / 0 | Not started | Stories not written yet |
 
