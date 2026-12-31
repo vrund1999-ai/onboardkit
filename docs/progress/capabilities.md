@@ -12,8 +12,8 @@ Status of every capability in the [roadmap](../../ROADMAP.md), rolled up into mi
 | M1 | Ingestion and a single clean data model | 7 / 7 | Done | Epics and stories defined. Measured against the answer key (E16): see [scores](../scores.md) |
 | M2 | AI-assisted mapping and entity matching | 3 / 8 | In progress | Stories written for E17 to E24 |
 | M3 | Human review and audit trail | 9 / 9 | Done | Epics and stories defined |
-| M4 | Reconciliation and exceptions | 6 / 8 | In progress | The rest of the comparisons (E35) remain |
-| M5 | Client-ready reporting | 0 / 8 | Not started | Not broken down yet |
+| M4 | Reconciliation and exceptions | 8 / 8 | Done | Epics and stories defined |
+| M5 | Client-ready reporting | 0 / 8 | Not started | Epics defined; stories for E36 |
 | M6 | Operating at scale and sharing the story | 0 / 6 | Not started | Not broken down yet |
 
 ## M0: Foundation and realistic test data
@@ -80,8 +80,8 @@ Status of every capability in the [roadmap](../../ROADMAP.md), rolled up into mi
 
 | Capability | Delivered by | Status | Notes |
 |---|---|---|---|
-| Detect missing records across systems | [E32](../epics/m4-reconciliation-and-exceptions-epics.md#e32-finding-disagreements), [E35](../epics/m4-reconciliation-and-exceptions-epics.md#e35-the-rest-of-the-comparisons) | In progress | People and households are in review |
-| Detect value disagreements | [E32](../epics/m4-reconciliation-and-exceptions-epics.md#e32-finding-disagreements), [E35](../epics/m4-reconciliation-and-exceptions-epics.md#e35-the-rest-of-the-comparisons) | In progress | Built; closes with its epic |
+| Detect missing records across systems | [E32](../epics/m4-reconciliation-and-exceptions-epics.md#e32-finding-disagreements), [E35](../epics/m4-reconciliation-and-exceptions-epics.md#e35-the-rest-of-the-comparisons) | Done |  |
+| Detect value disagreements | [E32](../epics/m4-reconciliation-and-exceptions-epics.md#e32-finding-disagreements), [E35](../epics/m4-reconciliation-and-exceptions-epics.md#e35-the-rest-of-the-comparisons) | Done |  |
 | Apply tolerances sensibly | [E32](../epics/m4-reconciliation-and-exceptions-epics.md#e32-finding-disagreements) | Done | Balance rounding; dates of the figures are not compared |
 | Classify and prioritize exceptions | [E33](../epics/m4-reconciliation-and-exceptions-epics.md#e33-working-the-exceptions) | Done |  |
 | Manage exception resolution | [E33](../epics/m4-reconciliation-and-exceptions-epics.md#e33-working-the-exceptions) | Done |  |
@@ -95,14 +95,14 @@ Status of every capability in the [roadmap](../../ROADMAP.md), rolled up into mi
 
 | Capability | Delivered by | Status | Notes |
 |---|---|---|---|
-| Household summary workbook | Not broken down yet | Not started |  |
-| Client-ready minimum | Not broken down yet | Not started |  |
-| Exceptions view | Not broken down yet | Not started |  |
-| "What changed" view | Not broken down yet | Not started |  |
-| Professional presentation | Not broken down yet | Not started |  |
-| Firm-specific branding and labels | Not broken down yet | Not started |  |
-| Reproducible reports | Not broken down yet | Not started |  |
-| Clear status of the data | Not broken down yet | Not started |  |
+| Household summary workbook | [E36](../epics/m5-client-ready-reporting-epics.md#e36-the-household-summary-workbook) | Not started |  |
+| Client-ready minimum | [E37](../epics/m5-client-ready-reporting-epics.md#e37-what-a-first-client-conversation-needs) | Not started |  |
+| Exceptions view | [E38](../epics/m5-client-ready-reporting-epics.md#e38-the-exceptions-view) | Not started |  |
+| "What changed" view | [E39](../epics/m5-client-ready-reporting-epics.md#e39-what-changed) | Not started |  |
+| Professional presentation | [E40](../epics/m5-client-ready-reporting-epics.md#e40-presentation-and-the-firms-own-words) | Not started |  |
+| Firm-specific branding and labels | [E40](../epics/m5-client-ready-reporting-epics.md#e40-presentation-and-the-firms-own-words) | Not started |  |
+| Reproducible reports | [E36](../epics/m5-client-ready-reporting-epics.md#e36-the-household-summary-workbook) | Not started |  |
+| Clear status of the data | [E37](../epics/m5-client-ready-reporting-epics.md#e37-what-a-first-client-conversation-needs) | Not started |  |
 
 ## M6: Operating at scale and sharing the story
 

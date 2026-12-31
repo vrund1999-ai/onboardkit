@@ -68,8 +68,20 @@ Stories: [M2 story progress](stories/m2.md). Epic definitions: [M2 epics](../epi
 | [E32](../epics/m4-reconciliation-and-exceptions-epics.md#e32-finding-disagreements) | Finding disagreements | 3 / 3 | Done |  |
 | [E33](../epics/m4-reconciliation-and-exceptions-epics.md#e33-working-the-exceptions) | Working the exceptions | 2 / 2 | Done |  |
 | [E34](../epics/m4-reconciliation-and-exceptions-epics.md#e34-source-rules-and-health) | Source rules and health | 2 / 2 | Done |  |
-| [E35](../epics/m4-reconciliation-and-exceptions-epics.md#e35-the-rest-of-the-comparisons) | The rest of the comparisons | 3 / 4 | In progress |  |
+| [E35](../epics/m4-reconciliation-and-exceptions-epics.md#e35-the-rest-of-the-comparisons) | The rest of the comparisons | 4 / 4 | Done |  |
 
-## M5 and M6
+## M5: Client-ready reporting
+
+Stories: [M5 story progress](stories/m5.md). Epic definitions: [M5 epics](../epics/m5-client-ready-reporting-epics.md).
+
+| Epic | Title | Stories done | Status | Notes |
+|---|---|---|---|---|
+| [E36](../epics/m5-client-ready-reporting-epics.md#e36-the-household-summary-workbook) | The household summary workbook | 0 / 3 | Not started |  |
+| [E37](../epics/m5-client-ready-reporting-epics.md#e37-what-a-first-client-conversation-needs) | What a first client conversation needs | 0 / 0 | Not started | Stories not written yet |
+| [E38](../epics/m5-client-ready-reporting-epics.md#e38-the-exceptions-view) | The exceptions view | 0 / 0 | Not started | Stories not written yet |
+| [E39](../epics/m5-client-ready-reporting-epics.md#e39-what-changed) | What changed | 0 / 0 | Not started | Stories not written yet |
+| [E40](../epics/m5-client-ready-reporting-epics.md#e40-presentation-and-the-firms-own-words) | Presentation and the firm's own words | 0 / 0 | Not started | Stories not written yet |
+
+## M6
 
 Epics have not been defined yet. Add a section here, a `docs/epics/mN-*.md` file, and a `stories/mN.md` progress file when a milestone is broken down.
