@@ -76,7 +76,7 @@ Stories: [M5 story progress](stories/m5.md). Epic definitions: [M5 epics](../epi
 
 | Epic | Title | Stories done | Status | Notes |
 |---|---|---|---|---|
-| [E36](../epics/m5-client-ready-reporting-epics.md#e36-the-household-summary-workbook) | The household summary workbook | 0 / 3 | Not started |  |
+| [E36](../epics/m5-client-ready-reporting-epics.md#e36-the-household-summary-workbook) | The household summary workbook | 0 / 3 | In progress |  |
 | [E37](../epics/m5-client-ready-reporting-epics.md#e37-what-a-first-client-conversation-needs) | What a first client conversation needs | 0 / 0 | Not started | Stories not written yet |
 | [E38](../epics/m5-client-ready-reporting-epics.md#e38-the-exceptions-view) | The exceptions view | 0 / 0 | Not started | Stories not written yet |
 | [E39](../epics/m5-client-ready-reporting-epics.md#e39-what-changed) | What changed | 0 / 0 | Not started | Stories not written yet |

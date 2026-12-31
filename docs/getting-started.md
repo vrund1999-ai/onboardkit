@@ -235,6 +235,8 @@ The list is ordered by severity and names each exception, for example `MC143753:
 
 A firm can change whom it believes with `reconcile rules set --order crm,custodian,book_of_business` (`default` restores it). This changes the list, not the values the model holds. `reconcile health` shows, for each submission the model was built from, how many accounts agree and what stands against each source.
 
+`workbook write --firm ... --out summary.xlsx` writes the household summary: an overview with totals and a sheet for each household, with each balance taken from the source the firm believes. It is not yet client-ready: it does not say what still waits for review.
+
 ```console
 uv run onboardkit reconcile show --firm "Lantern Ridge Wealth Partners"
 uv run onboardkit score-exceptions data/generated/typical-sample-s42-937ab0dd --firm "Lantern Ridge Wealth Partners"

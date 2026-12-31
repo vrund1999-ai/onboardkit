@@ -57,6 +57,7 @@ Under `src/onboardkit/`, beside the generator.
 | `review/` | What waits for a person, what matters most first, and what they need to decide it |
 | `screen/` | The review screen (Streamlit); it does everything through the API |
 | `standardize/` | Converters from source text to clean values, and applying them to a submission; see [standardization](standardization.md) |
+| `workbook/` | The client-ready Excel workbook |
 | `cli.py` | The `onboardkit` command line (`db`, `ingest`, `submissions`, `standardize`, `trace`, `firms`, `report`, `score`) |
 
 ## Core types

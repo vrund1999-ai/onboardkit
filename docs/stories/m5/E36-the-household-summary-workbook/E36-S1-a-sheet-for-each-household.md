@@ -14,6 +14,7 @@ As an advisor, I want each household on its own sheet, so that I can see who is 
 - A household's sheet lists its members, and its accounts with number, type, owners, status, balance, the source of that balance and its date.
 - The balance is the one from the source first in the firm's order of belief (E34) that states one.
 - Closed accounts are listed apart and left out of totals.
+- An account whose owners are in two households is listed once, under the first by name, so that it counts once.
 - Accounts that belong to no household are listed on their own sheet, so that nothing is silently left out.
 
 ## Acceptance criteria
