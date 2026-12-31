@@ -53,6 +53,7 @@ def test_health_counts_what_stands_against_each_source() -> None:
     ]
 
 
+@pytest.mark.db
 def test_a_new_rule_changes_the_list_and_is_recorded(
     engine: Engine, sample_dataset: DatasetResult
 ) -> None:
