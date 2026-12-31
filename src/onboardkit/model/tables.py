@@ -516,7 +516,9 @@ column_mapping = Table(
     _referable(),
     _reference("submission_file_id", "submission_file"),
     CheckConstraint("origin IN ('hand', 'service', 'remembered')", name="origin"),
-    CheckConstraint("status IN ('proposed', 'approved', 'rejected', 'superseded')", name="status"),
+    CheckConstraint(
+        "status IN ('proposed', 'approved', 'rejected', 'superseded', 'withdrawn')", name="status"
+    ),
     Index(None, "firm_id", "submission_file_id"),
 )
 

@@ -7,6 +7,7 @@ kept apart by strong evidence. A pair with nothing in its favor is not a candida
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from sqlalchemy import Connection, Engine, delete, func, insert, select
@@ -72,6 +73,21 @@ def _remove(connection: Connection, firm_id: int, submission_id: int) -> None:
         )
     )
     connection.execute(delete(t.match_candidate).where(*of_submission))
+
+
+def forget_records(connection: Connection, firm_id: int, records: Sequence[int]) -> None:
+    """Drop the candidates that name any of these rows: what they said no longer stands."""
+    c, e, said = t.match_candidate.c, t.match_evidence.c, t.match_suggestion.c
+    touched = select(c.id).where(
+        c.firm_id == firm_id, c.left_record_id.in_(records) | c.right_record_id.in_(records)
+    )
+    connection.execute(
+        delete(t.match_evidence).where(e.firm_id == firm_id, e.candidate_id.in_(touched))
+    )
+    connection.execute(
+        delete(t.match_suggestion).where(said.firm_id == firm_id, said.candidate_id.in_(touched))
+    )
+    connection.execute(delete(t.match_candidate).where(c.id.in_(touched)))
 
 
 def run_match(engine: Engine, firm: str, submission_id: int) -> Stored:

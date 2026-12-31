@@ -395,6 +395,26 @@ def mapping_approve_command(
     _with_schema(run)
 
 
+@mapping_app.command("withdraw")
+def mapping_withdraw_command(
+    submission_id: SubmissionArgument,
+    file: MappedFile,
+    firm: Firm,
+    who: Who = None,
+    why: Why = None,
+) -> None:
+    """Take back an approved mapping: the file waits for one again."""
+
+    def run(engine: Engine) -> None:
+        rebuilt = mapping_store.withdraw(engine, firm, submission_id, file, who, why)
+        typer.echo(f"withdrew the mapping of {file}; its rows are no longer used")
+        if rebuilt:
+            typer.echo("the model was built again without it")
+        typer.echo(f"run `onboardkit match {submission_id}` to compare the rows that are left")
+
+    _with_schema(run)
+
+
 @mapping_app.command("reject")
 def mapping_reject_command(
     submission_id: SubmissionArgument,

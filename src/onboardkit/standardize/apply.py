@@ -411,6 +411,28 @@ def _build(connection: Connection, firm_id: int, submission_id: int, files: list
     return model
 
 
+def build_if_held(connection: Connection, firm_id: int, submission_id: int) -> bool:
+    """Build the model again if it holds this submission, in the caller's transaction."""
+    s, files = t.submission.c, t.submission_file.c
+    held = connection.execute(
+        select(s.in_model).where(s.firm_id == firm_id, s.id == submission_id)
+    ).scalar_one()
+    if not held:
+        return False
+    found = connection.execute(
+        select(files.id, files.path, files.layout, files.source_system_id)
+        .where(
+            files.firm_id == firm_id,
+            files.submission_id == submission_id,
+            files.outcome == "loaded",
+            files.layout.in_(column_map()),
+        )
+        .order_by(files.path)
+    ).all()
+    _build(connection, firm_id, submission_id, list(found))
+    return True
+
+
 def rebuild(engine: Engine, firm: str, submission_id: int | None = None) -> tuple[int, Model]:
     """Build the model again from stored values, so that decisions take effect (E22-S2).
 

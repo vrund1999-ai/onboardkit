@@ -167,6 +167,6 @@ def suggest_submission(
     waiting = [
         f
         for f in store.overview(engine, firm, submission_id)
-        if f.state in ("unmapped", "rejected")
+        if f.state in ("unmapped", "rejected", "withdrawn")
     ]
     return [suggest_file(engine, firm, submission_id, f.path, client, remember) for f in waiting]
