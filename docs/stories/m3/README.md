@@ -2,7 +2,7 @@
 
 Implementation-ready stories for the epics in [M3: Human review and audit trail](../../epics/m3-review-and-audit-epics.md). Each story is its own file and carries the technical detail needed to build it.
 
-Stories are written per epic when work on it is about to start. Written so far: E25 to E28.
+Stories are written per epic when work on it is about to start. Written so far: E25 to E29.
 
 ## Story index
 
@@ -21,6 +21,10 @@ Stories are written per epic when work on it is about to start. Written so far: 
 | [E27-S4](E27-correcting-and-undo/E27-S4-split-a-record-from-its-group.md) | Split a record from its group | M | E27-S1 |
 | **E28: Conflicting decisions** | | | |
 | [E28-S1](E28-conflicting-decisions/E28-S1-flag-disagreements.md) | Flag disagreements for a lead | S | E25 |
+| **E29: The backend API** | | | |
+| [E29-S1](E29-backend-api/E29-S1-read-through-the-api.md) | Read the queue, evidence and record through the API | M | E26, E28 |
+| [E29-S2](E29-backend-api/E29-S2-decide-on-matches.md) | Decide on matches through the API | M | E29-S1, E27 |
+| [E29-S3](E29-backend-api/E29-S3-decide-on-mappings.md) | Decide on mappings through the API | M | E29-S2 |
 
 ## Technical conventions
 
