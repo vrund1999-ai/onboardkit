@@ -59,7 +59,7 @@ Stories: [M2 story progress](stories/m2.md). Epic definitions: [M2 epics](../epi
 | [E28](../epics/m3-review-and-audit-epics.md#e28-conflicting-decisions) | Conflicting decisions | 1 / 1 | Done |  |
 | [E29](../epics/m3-review-and-audit-epics.md#e29-the-backend-api) | The backend API | 3 / 3 | Done |  |
 | [E30](../epics/m3-review-and-audit-epics.md#e30-the-review-screen) | The review screen | 0 / 0 | Not started | Stories not written yet |
-| [E31](../epics/m3-review-and-audit-epics.md#e31-progress-and-tracing) | Progress and tracing | 0 / 2 | In progress |  |
+| [E31](../epics/m3-review-and-audit-epics.md#e31-progress-and-tracing) | Progress and tracing | 2 / 2 | Done |  |
 
 ## M4 to M6
 
