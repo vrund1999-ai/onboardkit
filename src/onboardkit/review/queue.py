@@ -20,14 +20,14 @@ from onboardkit.matching.store import Pair
 from onboardkit.model import tables as t
 
 DEFAULT_LIMIT = 20
-NEEDS_MAPPING = ("proposed", "unmapped", "rejected")
+NEEDS_MAPPING = ("proposed", "unmapped", "rejected", "withdrawn")
 
 
 @dataclass(frozen=True)
 class FileItem:
     submission_id: int
     path: str
-    state: str  # "proposed", "unmapped" or "rejected"
+    state: str  # "proposed", "unmapped", "rejected" or "withdrawn"
     rows: int
 
 

@@ -20,9 +20,10 @@ from onboardkit.ingest.read import Row
 from onboardkit.ingest.recognize import Layout, layout_named
 from onboardkit.ingest.submit import firm_and_submission
 from onboardkit.mapping import table
+from onboardkit.matching.store import forget_records
 from onboardkit.model import log
 from onboardkit.model import tables as t
-from onboardkit.standardize.apply import column_map
+from onboardkit.standardize.apply import build_if_held, column_map
 
 
 @dataclass(frozen=True)
@@ -39,7 +40,7 @@ class Mapped:
 
     path: str
     source: str | None
-    state: str  # "unmapped", "proposed", "approved", "rejected" or "not stored"
+    state: str  # "unmapped", "proposed", "approved", "rejected", "withdrawn" or "not stored"
     layout: str | None = None
 
 
@@ -156,8 +157,7 @@ def remembered(
             select(c.layout, c.columns).where(
                 c.firm_id == found.firm_id,
                 c.submission_file_id == found.file_id,
-                c.origin == "remembered",
-                c.status == "rejected",
+                ((c.origin == "remembered") & (c.status == "rejected")) | (c.status == "withdrawn"),
             )
         )
     ]
@@ -271,6 +271,68 @@ def approve(
     for role in roles:
         counted[role.role] = counted.get(role.role, 0) + 1
     return counted
+
+
+def withdraw(
+    engine: Engine,
+    firm: str,
+    submission_id: int,
+    path: str,
+    who: str | None = None,
+    why: str | None = None,
+) -> bool:
+    """Take back an approved mapping: the file is unmapped again (E27-S2).
+
+    Returns whether the model was built again without it.
+    """
+    with engine.begin() as connection:
+        found = table.stored_file(connection, firm, submission_id, path)
+        # One change of a firm at a time, as when its model is rebuilt (E14-S1).
+        connection.execute(
+            select(t.firm.c.id).where(t.firm.c.id == found.firm_id).with_for_update(key_share=True)
+        )
+        c = t.column_mapping.c
+        layout = connection.execute(
+            update(t.column_mapping)
+            .where(
+                c.firm_id == found.firm_id,
+                c.submission_file_id == found.file_id,
+                c.status == "approved",
+            )
+            .values(status="withdrawn", decided_at=func.now())
+            .returning(c.layout)
+        ).scalar_one_or_none()
+        if layout is None:
+            raise SubmissionError(f"no mapping of {path!r} is approved")
+        # The rows go back to how intake stores a file no layout matched.
+        r = t.source_record.c
+        records = list(
+            connection.execute(
+                update(t.source_record)
+                .where(r.firm_id == found.firm_id, r.submission_file_id == found.file_id)
+                .values(
+                    role=None,
+                    role_reason=None,
+                    filled=None,
+                    standardized=None,
+                    unused_reason=None,
+                    repeat_of_id=None,
+                )
+                .returning(r.id)
+            ).scalars()
+        )
+        connection.execute(
+            update(t.submission_file)
+            .where(
+                t.submission_file.c.firm_id == found.firm_id,
+                t.submission_file.c.id == found.file_id,
+            )
+            .values(layout=None)
+        )
+        forget_records(connection, found.firm_id, records)
+        rebuilt = build_if_held(connection, found.firm_id, submission_id)
+        _log(connection, found, submission_id, "mapping withdrawn", layout, who, why)
+    return rebuilt
 
 
 def reject(

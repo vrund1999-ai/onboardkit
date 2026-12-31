@@ -292,6 +292,7 @@ def decisions(engine: Engine, firm: str, submission_id: int | None = None) -> li
         (
             Decided(named[a].kind, reference(named[a]), reference(named[b]), decision)
             for (a, b), decision in found.items()
+            if a in named and b in named  # a withdrawn mapping takes its mentions with it
         ),
         key=lambda d: (d.decision, d.kind, d.left, d.right),
     )
