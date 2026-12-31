@@ -55,6 +55,7 @@ from onboardkit.model.thresholds import Thresholds, change, shown
 from onboardkit.report.attention import MEANINGS, Attention, report_attention
 from onboardkit.report.page import render
 from onboardkit.report.rows import RowReport, by_source, counts, report_rows, row_ranges
+from onboardkit.review.conflicts import confirm, conflicts
 from onboardkit.review.evidence import show
 from onboardkit.review.patterns import decide_all, patterns, select
 from onboardkit.review.queue import DEFAULT_LIMIT as QUEUE_LIMIT
@@ -717,6 +718,8 @@ def review_list_command(
 
     def run(engine: Engine) -> None:
         queue = review_queue(engine, firm, limit)
+        if flagged := conflicts(engine, firm):
+            typer.echo(f"{_disagreements(len(flagged))}; see `onboardkit review conflicts`")
         if not (queue.files or queue.total_pairs):
             typer.echo("nothing is waiting")
             return
@@ -859,6 +862,43 @@ def review_split_command(
         for left, right in found.joined:
             typer.echo(f"  approved, to keep them together: {left} = {right}")
         typer.echo(APPLY_NEXT)
+
+    _with_schema(run)
+
+
+def _disagreements(count: int) -> str:
+    noun = "disagreement waits" if count == 1 else "disagreements wait"
+    return f"{count} {noun} for a lead"
+
+
+@review_app.command("conflicts")
+def review_conflicts_command(firm: Firm) -> None:
+    """Where one reviewer's decision differs from another's, until a lead confirms."""
+
+    def run(engine: Engine) -> None:
+        found = conflicts(engine, firm)
+        typer.echo(_disagreements(len(found)))
+        for conflict in found:
+            typer.echo(f"  #{conflict.latest.number}  {conflict.latest.subject}")
+            for label, entry in (("was", conflict.earlier), ("now", conflict.latest)):
+                why = f": {entry.why}" if entry.why else ""
+                typer.echo(f"      {label}: {entry.who}, {entry.action}{why}")
+
+    _with_schema(run)
+
+
+@review_app.command("confirm")
+def review_confirm_command(
+    number: Annotated[int, typer.Argument(help="As `review conflicts` shows it.")],
+    firm: Firm,
+    who: Who = None,
+    why: Why = None,
+) -> None:
+    """Confirm that the latest decision stands, and clear the flag."""
+
+    def run(engine: Engine) -> None:
+        found = confirm(engine, firm, number, who, why)
+        typer.echo(f"confirmed: {found.latest.action} by {found.latest.who} stands")
 
     _with_schema(run)
 

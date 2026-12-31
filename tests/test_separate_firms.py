@@ -277,6 +277,7 @@ def test_nothing_of_one_firm_reaches_the_other(url: str, tmp_path: Path) -> None
         ("mapping", "reject", theirs, "--file", contacts_file),
         ("mapping", "withdraw", theirs, "--file", contacts_file),
         ("review", "show", "1"),
+        ("review", "confirm", "1"),
         ("review", "split", "a:2:contact", "--submission", theirs),
         ("review", "patterns", "--submission", theirs),
         ("review", "approve-all", "--rule", "name_alone", "--submission", theirs),
@@ -285,6 +286,7 @@ def test_nothing_of_one_firm_reaches_the_other(url: str, tmp_path: Path) -> None
         ("merge", "undo-pair", "a:2:contact", "b:2:contact", "--submission", theirs),
     ):
         cli(*command, "--firm", SECOND, code=1)
+    assert cli("review", "conflicts", "--firm", SECOND) == "0 disagreements wait for a lead\n"
     cli("settings", "set", "--mapping", "0.9", "--firm", SECOND)
     assert every_stored_row(url, FIRST) == first_stored
     assert "thresholds set" in cli("history", "--firm", SECOND)
