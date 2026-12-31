@@ -8,6 +8,7 @@ from sqlalchemy import Engine, select
 from onboardkit.datagen.pipeline import DatasetResult
 from onboardkit.mapping import store, suggest, table
 from onboardkit.model import tables as t
+from onboardkit.model.log import history
 from onboardkit.model.thresholds import change
 from onboardkit.standardize.apply import standardize
 from tests.mapping.test_mapping import datasets, engine, mappings_from_keys, submitted
@@ -126,3 +127,34 @@ def test_the_newest_answer_wins_and_a_rejected_one_is_not_offered_again(
     store.approve(engine, "Second", second, path)
     third = submitted(engine, datasets[1], "Third")
     assert suggest.suggest_file(engine, "Third", third, path).proposed
+
+
+def test_mapping_decisions_are_recorded(
+    engine: Engine, datasets: tuple[DatasetResult, DatasetResult]
+) -> None:
+    known, unfamiliar = datasets
+    number = submitted(engine, unfamiliar, "Recorded")
+    path, (layout, entries) = next(iter(mappings_from_keys(known.path, unfamiliar.path).items()))
+
+    store.propose(engine, "Recorded", number, path, layout, entries, who="Priya")
+    store.reject(engine, "Recorded", number, path, who="Sam", why="wrong balance column")
+    store.propose(engine, "Recorded", number, path, layout, entries, who="Priya")
+    store.approve(engine, "Recorded", number, path, who="Sam")
+
+    found = history(engine, "Recorded")
+    assert [(e.who, e.action, e.why) for e in found] == [
+        ("Priya", "mapping proposed", None),
+        ("Sam", "mapping rejected", "wrong balance column"),
+        ("Priya", "mapping proposed", None),
+        ("Sam", "mapping approved", None),
+    ]
+    assert {e.subject for e in found} == {f"mapping of {path} as {layout}"}
+
+    # A threshold's approval is its own, and what is offered from memory is nobody's decision.
+    second = submitted(engine, unfamiliar, "By Threshold")
+    change(engine, "By Threshold", mapping="1", who="Lee")
+    suggest.suggest_file(engine, "By Threshold", second, path)
+    assert [(e.who, e.action) for e in history(engine, "By Threshold")] == [
+        ("Lee", "thresholds set"),
+        ("threshold", "mapping approved"),
+    ]
