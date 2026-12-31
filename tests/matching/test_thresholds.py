@@ -15,8 +15,9 @@ from onboardkit.ingest.files import SubmissionError
 from onboardkit.matching.decide import decide, decisions, waiting
 from onboardkit.matching.store import listed
 from onboardkit.model import tables as t
+from onboardkit.model.log import history
 from onboardkit.model.thresholds import Thresholds, change, shown
-from onboardkit.standardize.apply import rebuild
+from onboardkit.standardize.apply import rebuild, standardize
 from tests.mapping.test_mapping import engine
 from tests.matching.test_apply import snapshot
 from tests.matching.test_judge import matched
@@ -114,3 +115,30 @@ def test_a_merge_threshold_is_never_below_the_mapping_one(
     assert "mapping: 0.90 or above" in result.output and "merge: off" in result.output
     result = cli.invoke(app, ["settings", "set", "--firm", "Firm", "--merge", "0.5"])
     assert result.exit_code == 1, result.output
+
+
+def test_what_a_threshold_applies_and_takes_back_is_recorded_once(
+    engine: Engine, sample_dataset: DatasetResult
+) -> None:
+    number = matched(engine, sample_dataset)
+    change(engine, "Firm", mapping="0.9", merge="0.95")
+
+    def merges() -> list[Any]:
+        return [e for e in history(engine, "Firm") if e.action.startswith("match ")]
+
+    done = rebuild(engine, "Firm")[1].applied
+    first = merges()
+    assert len(first) == len(done.by_threshold) > 0
+    assert {(e.who, e.action) for e in first} == {("threshold", "match applied by threshold")}
+    assert {e.why for e in first} <= {"confidence 0.95", "confidence 0.98"}
+    assert all(e.subject.startswith("person ") and " = " in e.subject for e in first)
+
+    rebuild(engine, "Firm")
+    standardize(engine, "Firm", number)
+    assert merges() == first
+
+    change(engine, "Firm", merge="off")
+    rebuild(engine, "Firm")
+    taken = merges()[len(first) :]
+    assert {e.action for e in taken} == {"match no longer applied by threshold"}
+    assert sorted(e.subject for e in taken) == sorted(e.subject for e in first)

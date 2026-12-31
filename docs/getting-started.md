@@ -243,7 +243,7 @@ Every decision is kept, with who made it, when and why. Give your name with `--b
 uv run onboardkit history --firm "Lantern Ridge Wealth Partners"
 ```
 
-`--about` narrows it to entries naming a file or a mention. An entry can never be changed or deleted.
+What a merge threshold applies, and what it later takes back, is on the record too, as `threshold`. `--about` narrows it to entries naming a file or a mention. An entry can never be changed or deleted.
 
 A file whose headers intake does not know is mapped by hand. Submit it saying whose export it is, then print its mapping, edit it, and approve it:
 

@@ -22,6 +22,8 @@ from sqlalchemy import Connection, Engine, bindparam, delete, insert, select, up
 from onboardkit.ingest.files import SubmissionError
 from onboardkit.ingest.records import DataRow, data_rows
 from onboardkit.ingest.submit import find_firm, firm_and_submission
+from onboardkit.matching.mentions import mentions, reference
+from onboardkit.model import log
 from onboardkit.model import tables as t
 from onboardkit.model.thresholds import of_firm
 from onboardkit.standardize.amounts import parse_money, parse_quantity
@@ -308,27 +310,87 @@ def _confident(
 def _record_automatic(
     connection: Connection, firm_id: int, submission_id: int, model: Model
 ) -> None:
-    """Keep which pairs a threshold applied, in place of what an earlier build kept."""
+    """Keep which pairs a threshold applied, in place of what an earlier build kept.
+
+    What it applies for the first time, and what it no longer applies, goes on the record.
+    """
     m = t.threshold_merge.c
+    before = {
+        (
+            row.submission_id,
+            (row.left_record_id, row.left_slot),
+            (row.right_record_id, row.right_slot),
+        ): row.confidence
+        for row in connection.execute(select(t.threshold_merge).where(m.firm_id == firm_id))
+    }
+    confidence = (
+        _confident(connection, firm_id, submission_id) if model.applied.by_threshold else {}
+    )
+    after = {
+        (submission_id, left, right): confidence[left, right]
+        for left, right in model.applied.by_threshold
+    }
+    _log_changes(connection, firm_id, before, after)
     connection.execute(delete(t.threshold_merge).where(m.firm_id == firm_id))
-    if not model.applied.by_threshold:
+    if not after:
         return
-    confidence = _confident(connection, firm_id, submission_id)
     connection.execute(
         insert(t.threshold_merge),
         [
             {
                 "firm_id": firm_id,
-                "submission_id": submission_id,
+                "submission_id": submission,
                 "left_record_id": left[0],
                 "left_slot": left[1],
                 "right_record_id": right[0],
                 "right_slot": right[1],
-                "confidence": confidence[left, right],
+                "confidence": sure,
             }
-            for left, right in model.applied.by_threshold
+            for (submission, left, right), sure in after.items()
         ],
     )
+
+
+_Applied = dict[tuple[int, tuple[int, str], tuple[int, str]], Decimal]
+
+
+def _log_changes(connection: Connection, firm_id: int, before: _Applied, after: _Applied) -> None:
+    """Record the pairs that differ, named as a person would name them (E25-S2).
+
+    Names, not record ids, so that the same files submitted again change nothing.
+    """
+    if not before and not after:
+        return
+    firm = connection.execute(select(t.firm.c.name).where(t.firm.c.id == firm_id)).scalar_one()
+    numbers = {submission for submission, _, _ in [*before, *after]}
+    names = {
+        (number, (found.record_id, found.slot)): reference(found)
+        for number in numbers
+        for found in mentions(connection, firm, number)
+    }
+
+    def named(applied: _Applied) -> dict[str, tuple[int, Decimal]]:
+        found = {}
+        for (number, left, right), sure in applied.items():
+            sides = sorted(names.get((number, s), f"record {s[0]}:{s[1]}") for s in (left, right))
+            found[f"person {' = '.join(sides)}"] = (number, sure)
+        return found
+
+    was, now = named(before), named(after)
+    changes = (
+        ("match applied by threshold", now, now.keys() - was.keys()),
+        ("match no longer applied by threshold", was, was.keys() - now.keys()),
+    )
+    for action, applied, subjects in changes:
+        for sure in sorted({applied[s][1] for s in subjects}, reverse=True):
+            log.record(
+                connection,
+                firm_id,
+                action,
+                [(s, applied[s][0], None) for s in sorted(subjects) if applied[s][1] == sure],
+                log.THRESHOLD,
+                f"confidence {sure:.2f}",
+            )
 
 
 def _build(connection: Connection, firm_id: int, submission_id: int, files: list[Any]) -> Model:
