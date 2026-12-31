@@ -57,9 +57,11 @@ from onboardkit.model.thresholds import Thresholds, change, shown
 from onboardkit.report.attention import MEANINGS, Attention, report_attention
 from onboardkit.report.page import render
 from onboardkit.report.rows import RowReport, by_source, counts, report_rows, row_ranges
+from onboardkit.review.behind import decisions_behind
 from onboardkit.review.conflicts import confirm, conflicts
 from onboardkit.review.evidence import show
 from onboardkit.review.patterns import decide_all, patterns, select
+from onboardkit.review.progress import progress
 from onboardkit.review.queue import DEFAULT_LIMIT as QUEUE_LIMIT
 from onboardkit.review.queue import review_queue
 from onboardkit.review.split import split
@@ -917,6 +919,27 @@ def serve_command(
     _with_schema(run)
 
 
+@review_app.command("progress")
+def review_progress_command(firm: Firm) -> None:
+    """What is resolved, what remains and what blocks completion."""
+
+    def run(engine: Engine) -> None:
+        found = progress(engine, firm)
+        typer.echo(
+            f"submission {found.submission_id}: {found.resolved} person pairs resolved "
+            f"({found.approved} approved, {found.rejected} rejected, "
+            f"{found.by_threshold} by threshold), {found.waiting} waiting"
+        )
+        if not found.blockers:
+            typer.echo("the review is complete")
+            return
+        typer.echo("not complete:")
+        for blocker in found.blockers:
+            typer.echo(f"  {blocker}")
+
+    _with_schema(run)
+
+
 @app.command(name="history")
 def history_command(
     firm: Firm,
@@ -1051,7 +1074,14 @@ def value_command(
     """Show the cell behind every value of one account, client, household or security."""
 
     def run(engine: Engine) -> None:
-        _print_trace(trace_value(engine, firm, kind, key, fact))
+        found = trace_value(engine, firm, kind, key, fact)
+        _print_trace(found)
+        if decided := decisions_behind(engine, firm, found):
+            typer.echo("decided about these rows")
+            for entry in decided:
+                why = f": {entry.why}" if entry.why else ""
+                typer.echo(f"  {entry.who}, {entry.action}{why}")
+                typer.echo(f"      {entry.subject}")
 
     _with_schema(run)
 

@@ -17,12 +17,15 @@ from onboardkit.assist.errors import ServiceError
 from onboardkit.assist.record import MissingRecordingError
 from onboardkit.ingest.files import SubmissionError
 from onboardkit.ingest.submit import list_firms
+from onboardkit.lineage.values import trace_value
 from onboardkit.matching.decide import decisions, waiting
 from onboardkit.matching.store import listed
 from onboardkit.model.log import history
+from onboardkit.review.behind import decisions_behind
 from onboardkit.review.conflicts import conflicts
 from onboardkit.review.evidence import show
 from onboardkit.review.patterns import patterns
+from onboardkit.review.progress import progress
 from onboardkit.review.queue import DEFAULT_LIMIT, review_queue
 
 # A page in a browser cannot reach the server under a name of its own.
@@ -80,6 +83,16 @@ def create_app(engine: Engine) -> FastAPI:
     @app.get("/firms/{firm}/history")
     def record(firm: str, about: str | None = None) -> Any:
         return history(engine, firm, about)
+
+    @app.get("/firms/{firm}/progress")
+    def state(firm: str) -> Any:
+        return progress(engine, firm)
+
+    @app.get("/firms/{firm}/trace/{kind}/{key}")
+    def traced(firm: str, kind: str, key: str, fact: str | None = None) -> Any:
+        found = trace_value(engine, firm, kind, key, fact)
+        behind = decisions_behind(engine, firm, found)
+        return {"kind": found.kind, "origins": found.origins, "decisions": behind}
 
     app.include_router(matches.routes(engine))
     app.include_router(mappings.routes(engine))

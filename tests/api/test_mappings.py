@@ -43,6 +43,7 @@ ROUTES = {
     ("mapping", "withdraw"): ("post", FILE + "/mapping/withdraw"),
     ("matches",): ("get", FIRM + "/pairs"),
     ("history",): ("get", FIRM + "/history"),
+    ("review", "progress"): ("get", FIRM + "/progress"),
 }
 
 

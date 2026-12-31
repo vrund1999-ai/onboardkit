@@ -287,6 +287,7 @@ def test_nothing_of_one_firm_reaches_the_other(url: str, tmp_path: Path) -> None
     ):
         cli(*command, "--firm", SECOND, code=1)
     assert cli("review", "conflicts", "--firm", SECOND) == "0 disagreements wait for a lead\n"
+    assert "submission" in cli("review", "progress", "--firm", SECOND)
     cli("settings", "set", "--mapping", "0.9", "--firm", SECOND)
     assert every_stored_row(url, FIRST) == first_stored
     assert "thresholds set" in cli("history", "--firm", SECOND)
