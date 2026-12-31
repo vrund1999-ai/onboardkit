@@ -49,11 +49,21 @@ class Level:
         return self.expected - self.found
 
 
+@dataclass
+class Made:
+    """The rules' grouped matches of one confidence: what a threshold lets through."""
+
+    pairs: int = 0
+    wrong: int = 0
+    unjudged: int = 0
+
+
 @dataclass(frozen=True)
 class KindScores:
     levels: dict[str, Level]
     unjudged: int
     wrong_pairs: tuple[str, ...]
+    by_confidence: dict[str, Made]  # "0.95" to its counts, surest first
 
 
 @dataclass(frozen=True)
@@ -61,6 +71,21 @@ class MatchScores:
     firm: str
     submission_id: int
     kinds: dict[str, KindScores]  # person, household
+
+
+def at_or_above(by_confidence: dict[str, Made]) -> dict[str, Made]:
+    """What a threshold of each confidence lets through: its matches and every surer one."""
+    total = Made()
+    found = {}
+    for confidence in sorted(by_confidence, reverse=True):
+        counted = by_confidence[confidence]
+        total = Made(
+            total.pairs + counted.pairs,
+            total.wrong + counted.wrong,
+            total.unjudged + counted.unjudged,
+        )
+        found[confidence] = total
+    return found
 
 
 def _why_missed(sides: list[Mention]) -> str:
@@ -131,7 +156,14 @@ def score_matches(
             )
         }
         joined = connection.execute(
-            select(c.kind, c.left_record_id, c.left_slot, c.right_record_id, c.right_slot).where(
+            select(
+                c.kind,
+                c.left_record_id,
+                c.left_slot,
+                c.right_record_id,
+                c.right_slot,
+                c.confidence,
+            ).where(
                 c.firm_id == firm_id,
                 c.submission_id == submission_id,
                 c.verdict == "match",
@@ -148,7 +180,7 @@ def score_matches(
             node = parent[node]
         return node
 
-    for kind, left, left_slot, right, right_slot in joined:
+    for kind, left, left_slot, right, right_slot, _ in joined:
         parent[root((kind, (left, left_slot)))] = root((kind, (right, right_slot)))
 
     truth = _truth_of(dataset, answers, found, at)
@@ -224,9 +256,21 @@ def score_matches(
                     wrong[a, b] = max(levels_said, key=LEVELS.index)
         for name, count in Counter(wrong.values()).items():
             levels[name].wrong = count
+        made: dict[str, Made] = defaultdict(Made)
+        for of_kind, left, left_slot, right, right_slot, confidence in joined:
+            if of_kind != kind:
+                continue
+            counted = made[f"{confidence:.2f}"]
+            counted.pairs += 1
+            two = truth.get((kind, (left, left_slot))), truth.get((kind, (right, right_slot)))
+            if None in two:
+                counted.unjudged += 1
+            elif two[0] != two[1]:
+                counted.wrong += 1
         lines = tuple(
             f"{place(a[0], a[1] or None, a[2])} and {place(b[0], b[1] or None, b[2])}"
             for a, b in sorted(wrong)
         )
-        kinds[kind] = KindScores(levels, unjudged, lines)
+        surest = dict(sorted(made.items(), reverse=True))
+        kinds[kind] = KindScores(levels, unjudged, lines, surest)
     return MatchScores(firm, submission_id, kinds)

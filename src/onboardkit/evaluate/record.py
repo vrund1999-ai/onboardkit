@@ -14,8 +14,10 @@ from sqlalchemy import Engine
 from onboardkit.datagen.config import resolve_config
 from onboardkit.datagen.pipeline import generate_dataset
 from onboardkit.evaluate.check import check_rows_and_lineage
+from onboardkit.evaluate.matches import LEVELS, Made, at_or_above, score_matches
 from onboardkit.evaluate.values import OUTCOMES, score_values
 from onboardkit.ingest.submit import submit
+from onboardkit.matching.store import run_match
 from onboardkit.standardize.apply import standardize
 
 # Name to preset, size and seed: every mess level at sample size, and the demo dataset.
@@ -42,7 +44,24 @@ def measure(engine: Engine, name: str, root: Path) -> Score:
     found = check_rows_and_lineage(engine, name, submission.id, dataset)
     values = score_values(engine, name, submission.id, dataset)
     totals = values.totals
+    run_match(engine, name, submission.id)
+    matched = score_matches(engine, name, dataset, submission.id).kinds
     return {
+        "matches": {
+            kind: {
+                level: {
+                    "expected": counted.levels[level].expected,
+                    "found": counted.levels[level].found,
+                    "wrong": counted.levels[level].wrong,
+                }
+                for level in LEVELS
+            }
+            for kind, counted in matched.items()
+        },
+        "merges by confidence": {
+            confidence: {"pairs": made.pairs, "wrong": made.wrong, "unjudged": made.unjudged}
+            for confidence, made in matched["person"].by_confidence.items()
+        },
         "rows": {
             "expected": found.rows_expected,
             "lost": len(found.lost),
@@ -102,6 +121,34 @@ def page(scores: dict[str, Score], version: str) -> str:
         name: [sum(score["values"][o] for o in OUTCOMES)] + [score["values"][o] for o in OUTCOMES]
         for name, score in named.items()
     }
+    matched = {
+        (name, kind): [
+            sum(score["matches"][kind][level][count] for level in LEVELS)
+            for count in ("expected", "found", "wrong")
+        ]
+        for name, score in named.items()
+        for kind in ("person", "household")
+    }
+    pairs = [
+        row(
+            [
+                name,
+                kind,
+                f"{expected:,}",
+                f"{found:,}",
+                f"{expected - found:,}",
+                f"{wrong:,}",
+            ]
+        )
+        for (name, kind), (expected, found, wrong) in matched.items()
+    ]
+    thresholds = [
+        row([name, confidence, f"{made.pairs:,}", f"{made.wrong:,}", f"{made.unjudged:,}"])
+        for name, score in named.items()
+        for confidence, made in at_or_above(
+            {c: Made(**counts) for c, counts in score["merges by confidence"].items()}
+        ).items()
+    ]
     lines = [
         "# Scores against the answer key",
         "",
@@ -133,6 +180,24 @@ def page(scores: dict[str, Score], version: str) -> str:
         "- **Source differs:** read faithfully from a source that says something else, such as a "
         "typo or a stale balance.",
         "- **Wrong:** onboardkit's own mistake.",
+        "",
+        "## Did matching find the right pairs?",
+        "",
+        "Pairs of rows about one person or household, matched by rules alone.",
+        "",
+        row(["Dataset", "Kind", "Expected", "Found", "Missed", "Wrong"]),
+        row(["---", "---"] + ["---:"] * 4),
+        *pairs,
+        "",
+        "## What would a merge threshold let through?",
+        "",
+        "The person matches at or above each value, which a firm's merge threshold would no longer "
+        "ask about. Not every one changes the model: an adult named on a household line, say, "
+        "has nothing there to merge.",
+        "",
+        row(["Dataset", "Threshold", "Matches", "Wrong", "Cannot be judged"]),
+        row(["---"] + ["---:"] * 4),
+        *thresholds,
         "",
         "`onboardkit score` shows the same for one submission, column by column; see "
         "[getting started](getting-started.md).",

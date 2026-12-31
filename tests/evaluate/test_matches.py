@@ -2,6 +2,7 @@
 
 import shutil
 from collections.abc import Iterator
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -13,7 +14,7 @@ from onboardkit.datagen.config import resolve_config
 from onboardkit.datagen.pipeline import generate_dataset
 from onboardkit.db import migrate
 from onboardkit.db.engine import make_engine
-from onboardkit.evaluate.matches import score_matches
+from onboardkit.evaluate.matches import at_or_above, score_matches
 from onboardkit.ingest.files import SubmissionError
 from onboardkit.ingest.submit import submit
 from onboardkit.matching.store import listed, run_match
@@ -108,6 +109,25 @@ def test_the_typical_sample_has_no_easy_miss_and_no_wrong_match(
         assert easy.missed == easy.nameless
 
 
+def test_a_threshold_would_let_through_every_grouped_match_at_or_above_it(
+    engine: Engine, typical: Path
+) -> None:
+    run_match(engine, "First", load(engine, typical, "First"))
+    made = score_matches(engine, "First", typical).kinds["person"].by_confidence
+    c = t.match_candidate.c
+    with engine.connect() as connection:
+        grouped = list(
+            connection.execute(
+                select(c.confidence).where(c.kind == "person", c.verdict == "match", c.same_group)
+            ).scalars()
+        )
+    cumulative = at_or_above(made)
+    assert list(cumulative) == sorted(made, reverse=True) and len(cumulative) > 1
+    for confidence, applied in cumulative.items():
+        assert applied.pairs == sum(found >= Decimal(confidence) for found in grouped)
+        assert applied.wrong == 0 and applied.unjudged == 0
+
+
 def test_a_wrong_match_is_counted_apart_from_a_missed_one(
     engine: Engine, typical: Path, tmp_path: Path
 ) -> None:
@@ -141,6 +161,7 @@ def test_a_wrong_match_is_counted_apart_from_a_missed_one(
     altered = score_matches(engine, "First", dataset).kinds["person"]
     assert sum(level.wrong for level in altered.levels.values()) > 0
     assert altered.wrong_pairs
+    assert sum(made.wrong for made in altered.by_confidence.values()) > 0
     assert sum(level.missed for level in altered.levels.values()) > sum(
         level.missed for level in honest.levels.values()
     )
@@ -162,6 +183,7 @@ def test_the_commands(engine: Engine, typical: Path) -> None:
     assert code == 0 and "for: " in output and " row " in output
     code, output = run("score-matches", str(typical))
     assert code == 0 and "wrongly matched" in output
+    assert "a merge threshold of each value would let through" in output
 
 
 def test_a_submission_must_be_standardized_first(engine: Engine, typical: Path) -> None:

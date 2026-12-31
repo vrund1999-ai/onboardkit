@@ -1359,6 +1359,59 @@
         "misplaced": 0,
         "uncited": 0
       },
+      "matches": {
+        "household": {
+          "easy": {
+            "expected": 142,
+            "found": 142,
+            "wrong": 0
+          },
+          "hard": {
+            "expected": 0,
+            "found": 0,
+            "wrong": 0
+          },
+          "moderate": {
+            "expected": 0,
+            "found": 0,
+            "wrong": 0
+          }
+        },
+        "person": {
+          "easy": {
+            "expected": 663,
+            "found": 663,
+            "wrong": 0
+          },
+          "hard": {
+            "expected": 0,
+            "found": 0,
+            "wrong": 0
+          },
+          "moderate": {
+            "expected": 0,
+            "found": 0,
+            "wrong": 0
+          }
+        }
+      },
+      "merges by confidence": {
+        "0.90": {
+          "pairs": 99,
+          "unjudged": 0,
+          "wrong": 0
+        },
+        "0.95": {
+          "pairs": 17,
+          "unjudged": 0,
+          "wrong": 0
+        },
+        "0.98": {
+          "pairs": 168,
+          "unjudged": 0,
+          "wrong": 0
+        }
+      },
       "rows": {
         "expected": 498,
         "lost": 0,
@@ -1632,6 +1685,64 @@
         "facts": 44482,
         "misplaced": 0,
         "uncited": 0
+      },
+      "matches": {
+        "household": {
+          "easy": {
+            "expected": 889,
+            "found": 880,
+            "wrong": 0
+          },
+          "hard": {
+            "expected": 99,
+            "found": 83,
+            "wrong": 0
+          },
+          "moderate": {
+            "expected": 746,
+            "found": 743,
+            "wrong": 0
+          }
+        },
+        "person": {
+          "easy": {
+            "expected": 4054,
+            "found": 3976,
+            "wrong": 0
+          },
+          "hard": {
+            "expected": 348,
+            "found": 149,
+            "wrong": 0
+          },
+          "moderate": {
+            "expected": 4119,
+            "found": 3420,
+            "wrong": 0
+          }
+        }
+      },
+      "merges by confidence": {
+        "0.85": {
+          "pairs": 120,
+          "unjudged": 0,
+          "wrong": 0
+        },
+        "0.90": {
+          "pairs": 806,
+          "unjudged": 9,
+          "wrong": 0
+        },
+        "0.95": {
+          "pairs": 246,
+          "unjudged": 0,
+          "wrong": 0
+        },
+        "0.98": {
+          "pairs": 1873,
+          "unjudged": 6,
+          "wrong": 0
+        }
       },
       "rows": {
         "expected": 8533,
@@ -1907,6 +2018,64 @@
         "misplaced": 0,
         "uncited": 0
       },
+      "matches": {
+        "household": {
+          "easy": {
+            "expected": 9,
+            "found": 9,
+            "wrong": 0
+          },
+          "hard": {
+            "expected": 25,
+            "found": 9,
+            "wrong": 0
+          },
+          "moderate": {
+            "expected": 47,
+            "found": 45,
+            "wrong": 0
+          }
+        },
+        "person": {
+          "easy": {
+            "expected": 70,
+            "found": 66,
+            "wrong": 0
+          },
+          "hard": {
+            "expected": 25,
+            "found": 9,
+            "wrong": 0
+          },
+          "moderate": {
+            "expected": 277,
+            "found": 245,
+            "wrong": 0
+          }
+        }
+      },
+      "merges by confidence": {
+        "0.85": {
+          "pairs": 18,
+          "unjudged": 0,
+          "wrong": 0
+        },
+        "0.90": {
+          "pairs": 29,
+          "unjudged": 0,
+          "wrong": 0
+        },
+        "0.95": {
+          "pairs": 17,
+          "unjudged": 0,
+          "wrong": 0
+        },
+        "0.98": {
+          "pairs": 67,
+          "unjudged": 0,
+          "wrong": 0
+        }
+      },
       "rows": {
         "expected": 461,
         "lost": 0,
@@ -2180,6 +2349,64 @@
         "facts": 2590,
         "misplaced": 0,
         "uncited": 0
+      },
+      "matches": {
+        "household": {
+          "easy": {
+            "expected": 63,
+            "found": 63,
+            "wrong": 0
+          },
+          "hard": {
+            "expected": 3,
+            "found": 3,
+            "wrong": 0
+          },
+          "moderate": {
+            "expected": 40,
+            "found": 39,
+            "wrong": 0
+          }
+        },
+        "person": {
+          "easy": {
+            "expected": 219,
+            "found": 214,
+            "wrong": 0
+          },
+          "hard": {
+            "expected": 17,
+            "found": 8,
+            "wrong": 0
+          },
+          "moderate": {
+            "expected": 311,
+            "found": 223,
+            "wrong": 0
+          }
+        }
+      },
+      "merges by confidence": {
+        "0.85": {
+          "pairs": 7,
+          "unjudged": 0,
+          "wrong": 0
+        },
+        "0.90": {
+          "pairs": 70,
+          "unjudged": 0,
+          "wrong": 0
+        },
+        "0.95": {
+          "pairs": 21,
+          "unjudged": 0,
+          "wrong": 0
+        },
+        "0.98": {
+          "pairs": 98,
+          "unjudged": 0,
+          "wrong": 0
+        }
       },
       "rows": {
         "expected": 482,

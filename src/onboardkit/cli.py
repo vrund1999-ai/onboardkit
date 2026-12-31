@@ -20,7 +20,7 @@ from onboardkit.db import migrate
 from onboardkit.db.engine import make_engine
 from onboardkit.db.settings import DATABASE_URL_VARIABLE, database_url, safe_url
 from onboardkit.evaluate.check import RowsAndLineage, check_rows_and_lineage
-from onboardkit.evaluate.matches import MatchScores, score_matches
+from onboardkit.evaluate.matches import MatchScores, at_or_above, score_matches
 from onboardkit.evaluate.values import OUTCOMES, Values, score_values
 from onboardkit.ingest.files import SubmissionError
 from onboardkit.ingest.read import FALLBACK_ENCODING
@@ -622,6 +622,13 @@ def _print_match_scores(scores: MatchScores) -> None:
             )
         for line in counted.wrong_pairs:
             typer.echo(f"  wrong: {line}")
+        if kind == "person":
+            typer.echo("  a merge threshold of each value would let through:")
+            for confidence, made in at_or_above(counted.by_confidence).items():
+                unjudged = f", {made.unjudged} not judged" if made.unjudged else ""
+                typer.echo(
+                    f"    {confidence}  {made.pairs:>6} matches  {made.wrong:>4} wrong{unjudged}"
+                )
 
 
 @app.command(name="score-matches")
