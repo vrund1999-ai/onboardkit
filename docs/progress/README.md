@@ -64,4 +64,6 @@ docs/progress/
   stories/
     m0.md            every M0 story
     m1.md            every written M1 story
+    m2.md            every written M2 story
+    m3.md            every written M3 story
 ```

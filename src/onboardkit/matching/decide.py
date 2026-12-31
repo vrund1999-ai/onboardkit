@@ -16,6 +16,7 @@ from onboardkit.ingest.submit import find_firm, firm_and_submission, latest_matc
 from onboardkit.matching.mentions import Mention, mentions
 from onboardkit.matching.rules import Key, key
 from onboardkit.matching.store import Listed, applied_of, decisions_of, listed, pair_key
+from onboardkit.model import log
 from onboardkit.model import tables as t
 
 APPROVED, REJECTED = "approved", "rejected"
@@ -60,8 +61,30 @@ def _keep(
     kind: str,
     pair: tuple[Key, Key],
     decision: str,
+    named: dict[Key, Mention],
+    who: str | None,
+    why: str | None,
 ) -> None:
     left, right = pair_key(*pair)
+    c = t.match_decision.c
+    previous = connection.execute(
+        select(c.decision).where(
+            c.firm_id == firm_id,
+            c.left_record_id == left[0],
+            c.left_slot == left[1],
+            c.right_record_id == right[0],
+            c.right_slot == right[1],
+        )
+    ).scalar_one_or_none()
+    subject = " = ".join(sorted(reference(named[side]) for side in (left, right)))
+    log.record(
+        connection,
+        firm_id,
+        f"match {decision}",
+        [(f"{kind} {subject}", submission_id, previous)],
+        who,
+        why,
+    )
     statement = insert(t.match_decision).values(
         firm_id=firm_id,
         submission_id=submission_id,
@@ -80,7 +103,14 @@ def _keep(
     )
 
 
-def decide(engine: Engine, firm: str, numbers: Sequence[int], decision: str) -> int:
+def decide(
+    engine: Engine,
+    firm: str,
+    numbers: Sequence[int],
+    decision: str,
+    who: str | None = None,
+    why: str | None = None,
+) -> int:
     """Decide on candidates by number: all of them, or none when one is not the firm's."""
     c = t.match_candidate.c
     with engine.begin() as connection:
@@ -93,9 +123,23 @@ def decide(engine: Engine, firm: str, numbers: Sequence[int], decision: str) -> 
                 f"firm {firm!r} has no candidate {', '.join(map(str, missing))}; "
                 "`onboardkit matches` shows their numbers"
             )
-        for row in found.values():
+        named = {
+            number: {key(m): m for m in mentions(connection, firm, number)}
+            for number in {row.submission_id for row in found.values()}
+        }
+        for _, row in sorted(found.items()):
             pair = ((row.left_record_id, row.left_slot), (row.right_record_id, row.right_slot))
-            _keep(connection, firm_id, row.submission_id, row.kind, pair, decision)
+            _keep(
+                connection,
+                firm_id,
+                row.submission_id,
+                row.kind,
+                pair,
+                decision,
+                named[row.submission_id],
+                who,
+                why,
+            )
     return len(found)
 
 
@@ -106,6 +150,8 @@ def decide_by_hand(
     right: str,
     decision: str,
     submission_id: int | None = None,
+    who: str | None = None,
+    why: str | None = None,
 ) -> None:
     """Decide on any two mentions of one kind, whether or not matching paired them."""
     with engine.begin() as connection:
@@ -125,7 +171,17 @@ def decide_by_hand(
             raise SubmissionError("a decision needs two different mentions")
         if first.kind != second.kind:
             raise SubmissionError(f"a {first.kind} cannot be matched with a {second.kind}")
-        _keep(connection, firm_id, submission_id, first.kind, (key(first), key(second)), decision)
+        _keep(
+            connection,
+            firm_id,
+            submission_id,
+            first.kind,
+            (key(first), key(second)),
+            decision,
+            {key(first): first, key(second): second},
+            who,
+            why,
+        )
 
 
 def decisions(engine: Engine, firm: str, submission_id: int | None = None) -> list[Decided]:

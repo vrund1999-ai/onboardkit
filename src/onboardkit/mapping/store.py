@@ -20,6 +20,7 @@ from onboardkit.ingest.read import Row
 from onboardkit.ingest.recognize import Layout, layout_named
 from onboardkit.ingest.submit import firm_and_submission
 from onboardkit.mapping import table
+from onboardkit.model import log
 from onboardkit.model import tables as t
 from onboardkit.standardize.apply import column_map
 
@@ -79,6 +80,8 @@ def propose(
     layout: str,
     entries: list[Entry],
     origin: str = "hand",
+    who: str | None = None,
+    why: str | None = None,
 ) -> None:
     """Store a mapping to be approved. It changes nothing else."""
     with engine.begin() as connection:
@@ -105,6 +108,21 @@ def propose(
                 status="proposed",
             )
         )
+        if origin == "hand":  # what the service or memory offers is not anyone's decision
+            _log(connection, found, submission_id, "mapping proposed", layout, who, why)
+
+
+def _log(
+    connection: Connection,
+    found: table.StoredFile,
+    submission_id: int,
+    action: str,
+    layout: str,
+    who: str | None,
+    why: str | None,
+) -> None:
+    subject = f"mapping of {found.path} as {layout}"
+    log.record(connection, found.firm_id, action, [(subject, submission_id, None)], who, why)
 
 
 def latest(connection: Connection, found: table.StoredFile) -> Any:
@@ -181,7 +199,13 @@ def _header_rows(rows: list[Row], names: Mapping[str, str]) -> list[Row]:
 
 
 def approve(
-    engine: Engine, firm: str, submission_id: int, path: str, by: str = "person"
+    engine: Engine,
+    firm: str,
+    submission_id: int,
+    path: str,
+    by: str = "person",
+    who: str | None = None,
+    why: str | None = None,
 ) -> dict[str, int]:
     """Apply the waiting mapping of a file. Returns the number of rows of each role."""
     with engine.begin() as connection:
@@ -241,13 +265,22 @@ def approve(
             )
             .values(layout=layout.name)
         )
+        decided_by = log.THRESHOLD if by == "threshold" else who
+        _log(connection, found, submission_id, "mapping approved", layout.name, decided_by, why)
     counted: dict[str, int] = {}
     for role in roles:
         counted[role.role] = counted.get(role.role, 0) + 1
     return counted
 
 
-def reject(engine: Engine, firm: str, submission_id: int, path: str) -> None:
+def reject(
+    engine: Engine,
+    firm: str,
+    submission_id: int,
+    path: str,
+    who: str | None = None,
+    why: str | None = None,
+) -> None:
     with engine.begin() as connection:
         found = table.stored_file(connection, firm, submission_id, path)
         proposal = _proposed(connection, found)
@@ -259,6 +292,7 @@ def reject(engine: Engine, firm: str, submission_id: int, path: str) -> None:
             )
             .values(status="rejected", decided_at=func.now())
         )
+        _log(connection, found, submission_id, "mapping rejected", proposal.layout, who, why)
 
 
 def overview(engine: Engine, firm: str, submission_id: int) -> list[Mapped]:
