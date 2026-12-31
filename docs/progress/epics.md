@@ -54,7 +54,7 @@ Stories: [M2 story progress](stories/m2.md). Epic definitions: [M2 epics](../epi
 | Epic | Title | Stories done | Status | Notes |
 |---|---|---|---|---|
 | [E25](../epics/m3-review-and-audit-epics.md#e25-the-record-of-decisions) | The record of decisions | 2 / 2 | Done |  |
-| [E26](../epics/m3-review-and-audit-epics.md#e26-the-review-queue-and-its-evidence) | The review queue and its evidence | 0 / 2 | In progress |  |
+| [E26](../epics/m3-review-and-audit-epics.md#e26-the-review-queue-and-its-evidence) | The review queue and its evidence | 1 / 2 | In progress |  |
 | [E27](../epics/m3-review-and-audit-epics.md#e27-correcting-bulk-decisions-and-undo) | Correcting, bulk decisions and undo | 0 / 0 | Not started | Stories not written yet |
 | [E28](../epics/m3-review-and-audit-epics.md#e28-conflicting-decisions) | Conflicting decisions | 0 / 0 | Not started | Stories not written yet |
 | [E29](../epics/m3-review-and-audit-epics.md#e29-the-backend-api) | The backend API | 0 / 0 | Not started | Stories not written yet |
