@@ -2,7 +2,7 @@
 
 Implementation-ready stories for the epics in [M2: AI-assisted mapping and entity matching](../../epics/m2-mapping-and-matching-epics.md). Each story is its own file and carries the technical detail needed to build it.
 
-Stories are written per epic when work on it is about to start. Written so far: E17, E18 and E20, the three epics that can start together, then E19, E21 and E22.
+Stories are written per epic when work on it is about to start. Written so far: E17, E18 and E20, the three epics that can start together, then E19, E21, E22 and E23.
 
 ## Story index
 
@@ -29,6 +29,8 @@ Stories are written per epic when work on it is about to start. Written so far: 
 | [E22-S1](E22-approval-and-applying/E22-S1-decide-on-matches.md) | Approve or reject a match | M | E20 |
 | [E22-S2](E22-approval-and-applying/E22-S2-apply-approved-matches.md) | Apply approved matches to the model | L | E22-S1 |
 | [E22-S3](E22-approval-and-applying/E22-S3-thresholds-per-firm.md) | Set what may be applied without asking | M | E22-S2, E19 |
+| **E23: Remembering confirmed mappings** | | | |
+| [E23-S1](E23-remembering-mappings/E23-S1-offer-a-confirmed-mapping-again.md) | Offer a confirmed mapping again | M | E19, E22-S3 |
 
 Sizes are relative: S is roughly half a day, M one to two days, L three days or more.
 
@@ -39,6 +41,7 @@ Sizes are relative: S is roughly half a day, M one to two days, L three days or 
 3. E20-S3.
 4. E19-S1, then E19-S2 and E21-S1.
 5. E22-S1, E22-S2, E22-S3.
+6. E23-S1.
 
 ## Technical conventions
 
