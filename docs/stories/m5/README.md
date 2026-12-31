@@ -2,7 +2,7 @@
 
 Implementation-ready stories for the epics in [M5: Client-ready reporting](../../epics/m5-client-ready-reporting-epics.md). Each story is its own file and carries the technical detail needed to build it.
 
-Stories are written per epic when work on it is about to start. Written so far: E36 and E37.
+Stories are written per epic when work on it is about to start. Written so far: E36 to E38.
 
 ## Story index
 
@@ -15,6 +15,8 @@ Stories are written per epic when work on it is about to start. Written so far: 
 | **E37: What a first client conversation needs** | | | |
 | [E37-S1](E37-what-a-first-client-conversation-needs/E37-S1-say-whether-it-is-final.md) | Say whether it is final | S | E36, E31 |
 | [E37-S2](E37-what-a-first-client-conversation-needs/E37-S2-high-severity-exceptions.md) | Show high-severity exceptions with their household | M | E36-S1, E33 |
+| **E38: The exceptions view** | | | |
+| [E38-S1](E38-the-exceptions-view/E38-S1-every-exception-for-internal-use.md) | Every exception, for internal use | M | E36, E33 |
 
 ## Technical conventions
 
