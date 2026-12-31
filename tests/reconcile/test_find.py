@@ -92,7 +92,7 @@ def test_the_sample_dataset_is_reconciled_as_its_answer_key_says(
 
     monkeypatch.setenv("ONBOARDKIT_DATABASE_URL", test_database_url)
     shown = CliRunner().invoke(app, ["reconcile", "show", "--firm", "Firm"])
-    assert shown.output.startswith(f"{len(find(engine, 'Firm'))} exceptions"), shown.output
+    assert shown.output.startswith(f"{len(find(engine, 'Firm'))} open exceptions"), shown.output
     scored = CliRunner().invoke(
         app, ["score-exceptions", str(sample_dataset.path), "--firm", "Firm"]
     )
