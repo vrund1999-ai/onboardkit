@@ -13,8 +13,10 @@ from sqlalchemy import Engine
 
 from onboardkit.assist.payload import ColumnsPayload, column_samples
 from onboardkit.assist.record import suggest
+from onboardkit.ingest.files import SubmissionError
 from onboardkit.ingest.recognize import layout_named
 from onboardkit.mapping import store, table
+from onboardkit.model.thresholds import shown
 from onboardkit.standardize.apply import column_map
 
 # Fixed wording: the product's own vocabulary, nothing from any file.
@@ -78,11 +80,12 @@ def entries_of(answer: SuggestedMapping, headers: list[str]) -> list[store.Entry
             entries[position] = store.Entry(header, None, 0.0, "the answer did not mention it")
             continue
         to, reason = column.column, column.reason
+        confidence = min(max(column.confidence, 0.0), 1.0)
         if to is not None and (to not in allowed or to in taken):
             what = "taken by a surer column" if to in taken else "not a column of the layout"
-            to, reason = None, f"suggested {to!r}, {what}"
+            # What was suggested cannot be, so nothing sure is known about the column.
+            to, reason, confidence = None, f"suggested {to!r}, {what}", 0.0
         taken.update([to] if to else [])
-        confidence = min(max(column.confidence, 0.0), 1.0)
         entries[position] = store.Entry(header, to, confidence, reason[:200])
     return [entries[position] for position in range(len(headers))]
 
@@ -107,7 +110,22 @@ def suggest_file(
     entries = entries_of(said.answer, [c.header for c in columns])
     store.propose(engine, firm, submission_id, path, layout, entries, origin="service")
     carried = sum(e.to is not None for e in entries)
-    return Asked(path, True, f"{layout}, {carried} of {len(entries)} columns carried over")
+    note = f"{layout}, {carried} of {len(entries)} columns carried over"
+    return Asked(path, True, note + _approved(engine, firm, submission_id, path, entries))
+
+
+def _approved(
+    engine: Engine, firm: str, submission_id: int, path: str, entries: list[store.Entry]
+) -> str:
+    """Approve the proposal if every column reaches the firm's threshold; say what happened."""
+    threshold = shown(engine, firm).mapping
+    if threshold is None or any((e.confidence or 0.0) < float(threshold) for e in entries):
+        return ""
+    try:
+        store.approve(engine, firm, submission_id, path, by="threshold")
+    except SubmissionError as error:
+        return f"; not approved: {error}"
+    return f"; approved, every column at {threshold} or above"
 
 
 def suggest_submission(

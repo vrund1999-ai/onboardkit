@@ -24,6 +24,8 @@ SUPPORTING = {
     "column_mapping",
     "match_suggestion",
     "match_decision",
+    "firm_setting",
+    "threshold_merge",
 }
 # Columns that tie rows together and are not facts of their own.
 STRUCTURAL = {"id", "firm_id", "household_id", "account_id", "submission_file_id"}

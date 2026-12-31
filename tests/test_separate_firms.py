@@ -170,6 +170,7 @@ def everything_shown(
     commands.append(("matches",))
     commands.append(("merge", "waiting"))
     commands.append(("merge", "decisions"))
+    commands.append(("settings", "show"))
     commands.append(("score-matches", str(exports.parent)))
     for kind, wanted in asked.items():
         commands += [("trace", "value", kind, key) for key in wanted]
@@ -274,6 +275,7 @@ def test_nothing_of_one_firm_reaches_the_other(url: str, tmp_path: Path) -> None
         ("mapping", "reject", theirs, "--file", contacts_file),
     ):
         cli(*command, "--firm", SECOND, code=1)
+    cli("settings", "set", "--mapping", "0.9", "--firm", SECOND)
     assert every_stored_row(url, FIRST) == first_stored
 
     # The list of firms is the one thing that shows them all: each with only its own count.

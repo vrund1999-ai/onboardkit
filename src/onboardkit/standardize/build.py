@@ -75,6 +75,8 @@ class Decisions:
 
     approved: Sequence[tuple[Mention, Mention]] = ()
     rejected: Sequence[tuple[Mention, Mention]] = ()
+    # Matches at or above the firm's threshold, surest first. Joined after every approval.
+    automatic: Sequence[tuple[Mention, Mention]] = ()
 
 
 @dataclass(frozen=True)
@@ -82,6 +84,7 @@ class Applied:
     contacts_combined: int = 0  # clients that went into another
     owners_added: int = 0
     left: int = 0  # approved pairs that changed nothing and could not
+    by_threshold: tuple[tuple[Mention, Mention], ...] = ()  # automatic pairs acted on
 
 
 @dataclass(frozen=True)
@@ -369,7 +372,7 @@ class _Builder:
         return None  # a household, or a row that gave no account
 
     def apply(self, decisions: Decisions) -> Applied:
-        """Act on the approved pairs: one client for one person, and the accounts they own.
+        """Act on the approved and automatic pairs: one client for one person, and their accounts.
 
         Approvals are joined in the order given. Two groups are not joined when a person
         rejected any pair across them.
@@ -378,7 +381,8 @@ class _Builder:
             frozenset((self._node(left), self._node(right))) for left, right in decisions.rejected
         }
         groups: dict[Hashable, list[Any]] = {}  # node to the group it shares with others
-        pairs = [(self._node(left), self._node(right)) for left, right in decisions.approved]
+        given = [*decisions.approved, *decisions.automatic]
+        pairs = [(self._node(left), self._node(right)) for left, right in given]
         for left, right in pairs:
             if left is None or right is None:
                 continue
@@ -425,11 +429,18 @@ class _Builder:
         for target, key, system, text in aliases:
             kept = into.get(str(key), key) if target == "client" else key
             self.aliases[target, kept, system, text] = None
-        left_over = sum(
-            a is None or b is None or groups[a] is not groups[b] or id(groups[a]) not in acted
+        done = [
+            a is not None and b is not None and groups[a] is groups[b] and id(groups[a]) in acted
             for a, b in pairs
+        ]
+        approvals = len(decisions.approved)
+        automatic = zip(given[approvals:], done[approvals:], strict=True)
+        return Applied(
+            len(into),
+            added,
+            done[:approvals].count(False),
+            tuple(pair for pair, did in automatic if did),
         )
-        return Applied(len(into), added, left_over)
 
 
 def _insert(

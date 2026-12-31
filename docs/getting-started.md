@@ -227,6 +227,16 @@ uv run onboardkit merge apply --firm "Lantern Ridge Wealth Partners"
 
 Two CRM contacts approved as one person become one client that answers to both ids, and an approved custodian owner makes the client an owner of that account (a book adult adds no ownership: being named on a household line does not say they own the account). To take a merge apart, reject the pair and apply again. `standardize` applies the decisions too. Household decisions are not applied.
 
+Nothing is applied without a person until you set a threshold for the firm. The merge threshold may not be lower than the mapping one:
+
+```console
+uv run onboardkit settings set --mapping 0.95 --merge 0.95 --firm "Lantern Ridge Wealth Partners"
+uv run onboardkit merge apply --firm "Lantern Ridge Wealth Partners"
+uv run onboardkit settings show --firm "Lantern Ridge Wealth Partners"
+```
+
+`merge apply` then also applies the rules' person matches at or above it, never one the rules kept apart because another record conflicts, and never one you rejected. `merge decisions` shows which pairs were applied by the threshold, and `settings set --merge off` followed by `merge apply` takes them back. A suggested mapping whose every column reaches the mapping threshold is approved as it is suggested. The AI service's opinion on a pair never applies anything.
+
 A file whose headers intake does not know is mapped by hand. Submit it saying whose export it is, then print its mapping, edit it, and approve it:
 
 ```console

@@ -155,6 +155,7 @@ class Pair:
     note: str = ""  # what the AI service said about it
     number: int = field(default=0, compare=False)  # the candidate's; a re-match changes it
     decision: str = ""  # what a person said: approved, rejected or nothing yet
+    by_threshold: bool = False  # the model holds it because it was sure enough
 
 
 @dataclass(frozen=True)
@@ -183,6 +184,20 @@ def decisions_of(
     query = select(t.match_decision).where(d.firm_id == firm_id, d.submission_id == submission_id)
     return {
         ((row.left_record_id, row.left_slot), (row.right_record_id, row.right_slot)): row.decision
+        for row in connection.execute(query)
+    }
+
+
+def applied_of(
+    connection: Connection, firm_id: int, submission_id: int
+) -> dict[tuple[Key, Key], float]:
+    """The pairs the model holds because of a threshold, with their confidence."""
+    m = t.threshold_merge.c
+    query = select(t.threshold_merge).where(m.firm_id == firm_id, m.submission_id == submission_id)
+    return {
+        pair_key((row.left_record_id, row.left_slot), (row.right_record_id, row.right_slot)): float(
+            row.confidence
+        )
         for row in connection.execute(query)
     }
 
@@ -227,6 +242,7 @@ def listed(
             for row in connection.execute(select(t.match_suggestion).where(said.firm_id == firm_id))
         }
         decided = decisions_of(connection, firm_id, submission_id)
+        automatic = applied_of(connection, firm_id, submission_id)
     pairs = [
         Pair(
             row.kind,
@@ -245,6 +261,8 @@ def listed(
                 ),
                 "",
             ),
+            pair_key((row.left_record_id, row.left_slot), (row.right_record_id, row.right_slot))
+            in automatic,
         )
         for row in found
     ]

@@ -45,7 +45,7 @@ Stories: [M2 story progress](stories/m2.md). Epic definitions: [M2 epics](../epi
 | [E19](../epics/m2-mapping-and-matching-epics.md#e19-column-mapping-suggestions) | Column mapping suggestions | 1 / 2 | In progress |  |
 | [E20](../epics/m2-mapping-and-matching-epics.md#e20-matching-by-rules) | Matching by rules | 3 / 3 | Done |  |
 | [E21](../epics/m2-mapping-and-matching-epics.md#e21-judgment-for-uncertain-matches) | Judgment for uncertain matches | 0 / 1 | In progress |  |
-| [E22](../epics/m2-mapping-and-matching-epics.md#e22-confidence-approval-and-applying) | Confidence, approval and applying | 1 / 3 | In progress |  |
+| [E22](../epics/m2-mapping-and-matching-epics.md#e22-confidence-approval-and-applying) | Confidence, approval and applying | 2 / 3 | In progress |  |
 | [E23](../epics/m2-mapping-and-matching-epics.md#e23-remembering-confirmed-mappings) | Remembering confirmed mappings | 0 / 0 | Not started | Stories not written yet |
 | [E24](../epics/m2-mapping-and-matching-epics.md#e24-measuring-suggestion-quality) | Measuring suggestion quality | 0 / 0 | Not started | Stories not written yet |
 

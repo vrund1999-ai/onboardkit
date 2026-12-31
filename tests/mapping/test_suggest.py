@@ -17,6 +17,7 @@ from onboardkit.datagen.pipeline import DatasetResult
 from onboardkit.mapping import store, suggest
 from onboardkit.mapping.document import write
 from onboardkit.model import tables as t
+from onboardkit.model.thresholds import change
 from tests.assist.test_client import block
 from tests.mapping.test_mapping import datasets, engine, mappings_from_keys, submitted
 
@@ -89,6 +90,25 @@ def test_every_unmapped_file_gets_a_proposal_and_nothing_is_applied(
         store.approve(engine, "New", number, file.path)
 
 
+@pytest.mark.parametrize(
+    ("threshold", "state"), [("0.9", "approved by threshold"), ("0.91", "proposed")]
+)
+def test_a_suggestion_is_approved_only_when_every_column_reaches_the_threshold(
+    engine: Engine,
+    datasets: tuple[DatasetResult, DatasetResult],
+    live: None,
+    threshold: str,
+    state: str,
+) -> None:
+    known, unfamiliar = datasets
+    number = submitted(engine, unfamiliar, "New")
+    change(engine, "New", mapping=threshold)
+
+    asked = suggest.suggest_submission(engine, "New", number, Service(known.path, unfamiliar.path))
+    assert {f.state for f in store.overview(engine, "New", number)} == {state}
+    assert all(("; approved" in a.note) is (state != "proposed") for a in asked)
+
+
 def test_with_the_service_off_or_away_the_command_says_so_and_finishes(
     engine: Engine,
     datasets: tuple[DatasetResult, DatasetResult],
@@ -130,5 +150,5 @@ def test_what_cannot_be_is_left_out_of_a_suggestion() -> None:
     entries = suggest.entries_of(answer, ["A", "B", "C", "D"])
     assert [e.to for e in entries] == [None, "contact_id", None, None]
     assert "taken by a surer column" in str(entries[0].reason)
-    assert "not a column" in str(entries[2].reason) and entries[2].confidence == 1.0
+    assert "not a column" in str(entries[2].reason) and entries[2].confidence == 0.0
     assert entries[3].confidence == 0.0

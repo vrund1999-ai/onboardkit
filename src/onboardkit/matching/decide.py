@@ -15,7 +15,7 @@ from onboardkit.ingest.files import SubmissionError
 from onboardkit.ingest.submit import find_firm, firm_and_submission, latest_matched
 from onboardkit.matching.mentions import Mention, mentions
 from onboardkit.matching.rules import Key, key
-from onboardkit.matching.store import Listed, decisions_of, listed, pair_key
+from onboardkit.matching.store import Listed, applied_of, decisions_of, listed, pair_key
 from onboardkit.model import tables as t
 
 APPROVED, REJECTED = "approved", "rejected"
@@ -40,7 +40,9 @@ def waiting(
 ) -> Listed:
     """The matches and uncertain pairs of a submission that nobody has decided on."""
     found = listed(engine, firm, submission_id, kind=kind)
-    pairs = tuple(p for p in found.pairs if p.verdict != "different" and not p.decision)
+    pairs = tuple(
+        p for p in found.pairs if p.verdict != "different" and not (p.decision or p.by_threshold)
+    )
     return replace(found, pairs=pairs)
 
 
@@ -127,13 +129,16 @@ def decide_by_hand(
 
 
 def decisions(engine: Engine, firm: str, submission_id: int | None = None) -> list[Decided]:
-    """What was decided for a submission, by the mentions' names."""
+    """What was decided for a submission, and what a threshold applied, by the mentions' names."""
     with engine.connect() as connection:
         if submission_id is None:
             submission_id = latest_matched(connection, firm)
         firm_id = firm_and_submission(connection, firm, submission_id)
         named = {key(m): m for m in mentions(connection, firm, submission_id)}
-        found = decisions_of(connection, firm_id, submission_id)
+        found = {
+            pair: f"by threshold {confidence:.2f}"
+            for pair, confidence in applied_of(connection, firm_id, submission_id).items()
+        } | decisions_of(connection, firm_id, submission_id)
     return sorted(
         (
             Decided(named[a].kind, reference(named[a]), reference(named[b]), decision)
