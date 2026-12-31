@@ -315,7 +315,7 @@ def mapping_show_command(
 
 @mapping_app.command("suggest")
 def mapping_suggest_command(submission_id: SubmissionArgument, firm: Firm) -> None:
-    """Ask the AI service about each unmapped file; off unless ONBOARDKIT_AI says otherwise."""
+    """Offer a confirmed mapping for each unmapped file, or else ask the AI service."""
 
     def run(engine: Engine) -> None:
         try:

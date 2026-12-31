@@ -497,7 +497,7 @@ column_mapping = Table(
     Column("approved_by", Text),  # "person" or "threshold", once approved
     _referable(),
     _reference("submission_file_id", "submission_file"),
-    CheckConstraint("origin IN ('hand', 'service')", name="origin"),
+    CheckConstraint("origin IN ('hand', 'service', 'remembered')", name="origin"),
     CheckConstraint("status IN ('proposed', 'approved', 'rejected', 'superseded')", name="status"),
     Index(None, "firm_id", "submission_file_id"),
 )

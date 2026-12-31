@@ -122,6 +122,44 @@ def latest(connection: Connection, found: table.StoredFile) -> Any:
     ).one_or_none()
 
 
+def remembered(
+    connection: Connection, found: table.StoredFile, headers: Sequence[str]
+) -> tuple[str, list[Entry]] | None:
+    """The newest mapping a person approved, for any firm, of a file with these headers (E23-S1).
+
+    The one read across firms. It takes the layout and what each header stands for, nothing else.
+    A mapping already rejected for this file is passed over.
+    """
+    c = t.column_mapping.c
+    layouts = table.source_layouts(found.source)
+    turned_down = [
+        (row.layout, _meanings(row.columns))
+        for row in connection.execute(
+            select(c.layout, c.columns).where(
+                c.firm_id == found.firm_id,
+                c.submission_file_id == found.file_id,
+                c.origin == "remembered",
+                c.status == "rejected",
+            )
+        )
+    ]
+    confirmed = connection.execute(
+        select(c.layout, c.columns)
+        .where(c.status == "approved", c.approved_by == "person", c.layout.in_(layouts))
+        .order_by(c.decided_at.desc(), c.id.desc())
+    )
+    for row in confirmed:
+        meanings = _meanings(row.columns)
+        if set(meanings) != set(headers) or (row.layout, meanings) in turned_down:
+            continue
+        return row.layout, [Entry(h, meanings[h], 1.0, "confirmed before") for h in headers]
+    return None
+
+
+def _meanings(columns: list[dict[str, Any]]) -> dict[str, str | None]:
+    return {e["header"]: e["to"] for e in columns}
+
+
 def _proposed(connection: Connection, found: table.StoredFile) -> Any:
     newest = latest(connection, found)
     if newest is None or newest.status != "proposed":

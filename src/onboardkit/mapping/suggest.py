@@ -1,6 +1,7 @@
-"""Ask the AI service what the columns of an unmatched file stand for (E19-S2).
+"""Propose what the columns of an unmatched file stand for.
 
-An answer is only ever stored as a proposal; a person approves it as they would their own.
+A mapping confirmed before is offered first (E23-S1); otherwise the AI service is asked (E19-S2).
+Either is stored as a proposal; a person approves it as they would their own.
 """
 
 from __future__ import annotations
@@ -93,9 +94,13 @@ def entries_of(answer: SuggestedMapping, headers: list[str]) -> list[store.Entry
 def suggest_file(
     engine: Engine, firm: str, submission_id: int, path: str, client: Any = None
 ) -> Asked:
+    """Offer a mapping confirmed before, and otherwise ask the service."""
     with engine.connect() as connection:
         found = table.stored_file(connection, firm, submission_id, path)
         columns = table.columns(found, table.stored_rows(connection, found))
+        known = store.remembered(connection, found, [c.header for c in columns])
+    if known is not None:
+        return _offer(engine, firm, submission_id, path, *known, origin="remembered")
     payload = ColumnsPayload(
         columns=tuple(column_samples(i, c.header, c.values) for i, c in enumerate(columns))
     )
@@ -108,9 +113,23 @@ def suggest_file(
     if layout not in table.source_layouts(found.source):
         return Asked(path, False, f"the suggestion named {layout!r}, not a {found.source} layout")
     entries = entries_of(said.answer, [c.header for c in columns])
-    store.propose(engine, firm, submission_id, path, layout, entries, origin="service")
+    return _offer(engine, firm, submission_id, path, layout, entries, origin="service")
+
+
+def _offer(
+    engine: Engine,
+    firm: str,
+    submission_id: int,
+    path: str,
+    layout: str,
+    entries: list[store.Entry],
+    origin: str,
+) -> Asked:
+    store.propose(engine, firm, submission_id, path, layout, entries, origin=origin)
     carried = sum(e.to is not None for e in entries)
     note = f"{layout}, {carried} of {len(entries)} columns carried over"
+    if origin == "remembered":
+        note += ", as confirmed before"
     return Asked(path, True, note + _approved(engine, firm, submission_id, path, entries))
 
 
@@ -131,7 +150,7 @@ def _approved(
 def suggest_submission(
     engine: Engine, firm: str, submission_id: int, client: Any = None
 ) -> list[Asked]:
-    """Ask about every unmatched file that has no mapping yet, or whose mapping was rejected."""
+    """Offer or ask for each unmatched file with no mapping yet, or with a rejected one."""
     waiting = [
         f
         for f in store.overview(engine, firm, submission_id)
