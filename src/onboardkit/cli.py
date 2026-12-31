@@ -56,7 +56,7 @@ from onboardkit.matching.store import Listed, Stored, listed, run_match
 from onboardkit.model.log import history
 from onboardkit.model.tables import MATCH_KINDS, ROW_ROLES, VERDICTS
 from onboardkit.model.thresholds import Thresholds, change, shown
-from onboardkit.reconcile.find import MISSING, Finding
+from onboardkit.reconcile.find import MISSING, STALE, Finding
 from onboardkit.reconcile.health import measure_current, trend
 from onboardkit.reconcile.rules import change as change_order
 from onboardkit.reconcile.rules import shown as shown_order
@@ -1047,6 +1047,8 @@ def _described(finding: Finding) -> str:
     source = finding.source.replace("_", " ")
     if finding.kind == MISSING:
         return f"not in {source}; {believed} has it at {finding.where}"
+    if finding.kind == STALE:
+        return f"no custodian has it; {source} lists it at {finding.where}"
     note = "" if finding.material else "  (within tolerance)"
     return (
         f"{finding.field}: {believed} {finding.believed_value}, "
@@ -1146,6 +1148,7 @@ def reconcile_health_command(firm: Firm) -> None:
                 typer.echo(
                     f"  {source['source']:<17} lacks {source['lacks']}, "
                     f"differs {source['differs']}, within rounding {source['rounding']}"
+                    + (f", stale {source['stale']}" if source.get("stale") else "")
                 )
 
     _with_schema(run)

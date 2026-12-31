@@ -67,8 +67,8 @@ Stories: [M2 story progress](stories/m2.md). Epic definitions: [M2 epics](../epi
 |---|---|---|---|---|
 | [E32](../epics/m4-reconciliation-and-exceptions-epics.md#e32-finding-disagreements) | Finding disagreements | 3 / 3 | Done |  |
 | [E33](../epics/m4-reconciliation-and-exceptions-epics.md#e33-working-the-exceptions) | Working the exceptions | 2 / 2 | Done |  |
-| [E34](../epics/m4-reconciliation-and-exceptions-epics.md#e34-source-rules-and-health) | Source rules and health | 0 / 2 | In progress |  |
-| [E35](../epics/m4-reconciliation-and-exceptions-epics.md#e35-the-rest-of-the-comparisons) | The rest of the comparisons | 0 / 0 | Not started | Stories not written yet |
+| [E34](../epics/m4-reconciliation-and-exceptions-epics.md#e34-source-rules-and-health) | Source rules and health | 2 / 2 | Done |  |
+| [E35](../epics/m4-reconciliation-and-exceptions-epics.md#e35-the-rest-of-the-comparisons) | The rest of the comparisons | 0 / 4 | In progress |  |
 
 ## M5 and M6
 

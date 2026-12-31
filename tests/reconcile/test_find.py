@@ -14,11 +14,13 @@ from onboardkit.ingest.submit import submit
 from onboardkit.reconcile.find import (
     DIFFERS,
     MISSING,
+    STALE,
     Stated,
     compare,
     find,
     is_material,
 )
+from onboardkit.reconcile.sheets import book_status
 from onboardkit.standardize.apply import standardize
 from tests.review.test_queue import engine
 
@@ -97,3 +99,40 @@ def test_the_sample_dataset_is_reconciled_as_its_answer_key_says(
         app, ["score-exceptions", str(sample_dataset.path), "--firm", "Firm"]
     )
     assert "not looked for" in scored.output, scored.output
+
+
+def test_status_registration_and_ownership_are_compared_and_a_book_only_account_is_stale() -> None:
+    delivered = frozenset({"custodian", "crm", "book_of_business"})
+    everywhere = {source: source for source in delivered}
+    stated = {
+        name: {"custodian": Stated(ours, ours, "c"), source: Stated(theirs, theirs, "b")}
+        for name, source, ours, theirs in (
+            ("status", "book_of_business", "open", "closed"),
+            ("registration", "book_of_business", "A & B", "A"),
+            ("ownership", "crm", "2 owners", "1 of 2 linked"),
+        )
+    }
+    found = compare("A1", delivered, everywhere, stated)
+    assert [f.field for f in found] == ["status", "registration", "ownership"]
+    assert all(f.material for f in found)
+
+    held = {"book_of_business": "Archive row 6"}
+    closed = {"status": {"book_of_business": Stated("closed", "", "b")}}
+    [stale] = compare("A2", delivered, held, closed)
+    assert (stale.kind, stale.source, stale.where) == (STALE, "book_of_business", "Archive row 6")
+    still_open = compare("A2", delivered, held, {})
+    assert [f.source for f in still_open] == ["custodian", "crm"]
+
+
+def test_a_closed_account_is_missed_in_a_book_only_when_its_archive_was_read() -> None:
+    delivered = frozenset({"custodian", "book_of_business"})
+    held = {"custodian": "c"}
+    assert compare("A1", delivered, held, {}, closed=True) == []
+    assert [f.source for f in compare("A1", delivered, held, {})] == ["book_of_business"]
+
+
+def test_a_book_says_an_account_is_closed_by_its_note_or_its_sheet() -> None:
+    assert book_status("Closed per client", archived=False) == "closed"
+    assert book_status("Active - do not close", archived=True) == "open"
+    assert book_status("", archived=True) == "closed"
+    assert book_status("Sole owner: A", archived=False) == "open"

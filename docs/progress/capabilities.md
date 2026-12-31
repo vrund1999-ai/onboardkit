@@ -12,7 +12,7 @@ Status of every capability in the [roadmap](../../ROADMAP.md), rolled up into mi
 | M1 | Ingestion and a single clean data model | 7 / 7 | Done | Epics and stories defined. Measured against the answer key (E16): see [scores](../scores.md) |
 | M2 | AI-assisted mapping and entity matching | 3 / 8 | In progress | Stories written for E17 to E24 |
 | M3 | Human review and audit trail | 9 / 9 | Done | Epics and stories defined |
-| M4 | Reconciliation and exceptions | 4 / 8 | In progress | Disagreements are found (E32); worked (E33) |
+| M4 | Reconciliation and exceptions | 6 / 8 | In progress | The rest of the comparisons (E35) remain |
 | M5 | Client-ready reporting | 0 / 8 | Not started | Not broken down yet |
 | M6 | Operating at scale and sharing the story | 0 / 6 | Not started | Not broken down yet |
 
@@ -80,13 +80,13 @@ Status of every capability in the [roadmap](../../ROADMAP.md), rolled up into mi
 
 | Capability | Delivered by | Status | Notes |
 |---|---|---|---|
-| Detect missing records across systems | [E32](../epics/m4-reconciliation-and-exceptions-epics.md#e32-finding-disagreements), [E35](../epics/m4-reconciliation-and-exceptions-epics.md#e35-the-rest-of-the-comparisons) | In progress | Accounts only so far |
-| Detect value disagreements | [E32](../epics/m4-reconciliation-and-exceptions-epics.md#e32-finding-disagreements), [E35](../epics/m4-reconciliation-and-exceptions-epics.md#e35-the-rest-of-the-comparisons) | In progress | Balance and type so far |
+| Detect missing records across systems | [E32](../epics/m4-reconciliation-and-exceptions-epics.md#e32-finding-disagreements), [E35](../epics/m4-reconciliation-and-exceptions-epics.md#e35-the-rest-of-the-comparisons) | In progress | Accounts only; people and households are E35-S4 |
+| Detect value disagreements | [E32](../epics/m4-reconciliation-and-exceptions-epics.md#e32-finding-disagreements), [E35](../epics/m4-reconciliation-and-exceptions-epics.md#e35-the-rest-of-the-comparisons) | In progress | Status, registration and ownership are in review |
 | Apply tolerances sensibly | [E32](../epics/m4-reconciliation-and-exceptions-epics.md#e32-finding-disagreements) | Done | Balance rounding; dates of the figures are not compared |
 | Classify and prioritize exceptions | [E33](../epics/m4-reconciliation-and-exceptions-epics.md#e33-working-the-exceptions) | Done |  |
 | Manage exception resolution | [E33](../epics/m4-reconciliation-and-exceptions-epics.md#e33-working-the-exceptions) | Done |  |
-| Define which source wins | [E34](../epics/m4-reconciliation-and-exceptions-epics.md#e34-source-rules-and-health) | In progress | Account figures only; people data is not compared yet |
-| Summarize reconciliation health | [E34](../epics/m4-reconciliation-and-exceptions-epics.md#e34-source-rules-and-health) | In progress |  |
+| Define which source wins | [E34](../epics/m4-reconciliation-and-exceptions-epics.md#e34-source-rules-and-health) | Done | Account figures only; people data is not compared yet |
+| Summarize reconciliation health | [E34](../epics/m4-reconciliation-and-exceptions-epics.md#e34-source-rules-and-health) | Done |  |
 | Re-run after corrections | [E33](../epics/m4-reconciliation-and-exceptions-epics.md#e33-working-the-exceptions) | Done |  |
 
 ## M5: Client-ready reporting

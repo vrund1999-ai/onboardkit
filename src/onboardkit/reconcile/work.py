@@ -18,7 +18,7 @@ from sqlalchemy import Engine, insert, select
 from onboardkit.ingest.files import SubmissionError
 from onboardkit.ingest.submit import find_firm
 from onboardkit.model import tables as t
-from onboardkit.reconcile.find import MISSING, Finding, find, latest_built
+from onboardkit.reconcile.find import MISSING, STALE, Finding, find, latest_built
 
 ASSIGNED, NOTED, ACCEPTED, FIXED, REOPENED = "assigned", "noted", "accepted", "fixed", "reopened"
 CLOSING = (ACCEPTED, FIXED, REOPENED)
@@ -55,7 +55,7 @@ class Item:
 
 
 def key_of(finding: Finding) -> str:
-    field = "missing" if finding.kind == MISSING else finding.field
+    field = {MISSING: "missing", STALE: "stale"}.get(finding.kind, finding.field)
     return f"{finding.account_number}:{field}:{finding.source}"
 
 
@@ -68,10 +68,13 @@ def _gap(finding: Finding) -> Decimal:
 def severity(finding: Finding) -> str:
     """How much an exception matters.
 
-    An account the custodian lacks is high, one the CRM lacks medium, one the book lacks low. A
-    different type is medium. A balance is high when it is $10,000 or 2 percent out, low when
+    An account the custodian lacks is high, one the CRM lacks medium, one the book lacks low, as
+    is one only the book still lists. A different type, status, registration or ownership is
+    medium. A balance is high when it is $10,000 or 2 percent out, low when
     within tolerance, and medium otherwise.
     """
+    if finding.kind == STALE:
+        return LOW
     if finding.kind == MISSING:
         return {"custodian": HIGH, "crm": MEDIUM}.get(finding.source, LOW)
     if finding.field != "balance":
