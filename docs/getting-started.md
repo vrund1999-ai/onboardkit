@@ -208,7 +208,7 @@ uv run onboardkit matches --firm "Lantern Ridge Wealth Partners" --verdict uncer
 uv run onboardkit score-matches data/generated/typical-sample-s42-937ab0dd --firm "Lantern Ridge Wealth Partners"
 ```
 
-Matching uses rules only and changes nothing in the model. Initials and nicknames are left `uncertain`; with `ONBOARDKIT_AI=live` (billed), `uv run onboardkit judge --firm "Lantern Ridge Wealth Partners"` asks the AI service about them and `matches` shows its answer beside the pair. The last command counts, against a synthetic dataset's answer key, the pairs of rows found, missed and wrongly matched.
+Matching uses rules only and changes nothing in the model. Initials and nicknames are left `uncertain`; with `ONBOARDKIT_AI=live` (billed), `uv run onboardkit judge --firm "Lantern Ridge Wealth Partners"` asks the AI service about them and `matches` shows its answer beside the pair. The last command counts, against a synthetic dataset's answer key, the pairs of rows found, missed and wrongly matched, and how many matches each merge threshold would let through and how many of those are wrong.
 
 Say which matches are right. `merge waiting` lists what nobody has decided on, each with a number:
 

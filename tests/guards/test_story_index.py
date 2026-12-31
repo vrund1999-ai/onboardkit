@@ -9,7 +9,7 @@ import pytest
 from tests.guards.markdown import REPO_ROOT
 
 MILESTONES = ("m0", "m1", "m2")
-MINIMUM_STORIES = {"m0": 35, "m1": 8, "m2": 16}
+MINIMUM_STORIES = {"m0": 35, "m1": 8, "m2": 19}
 EPICS = REPO_ROOT / "docs" / "progress" / "epics.md"
 STATUSES = ("Not started", "In progress", "Blocked", "Done", "Dropped")
 ID = r"E\d+-S\d+"
