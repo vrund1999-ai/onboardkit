@@ -82,6 +82,7 @@ from onboardkit.review.progress import progress
 from onboardkit.review.queue import DEFAULT_LIMIT as QUEUE_LIMIT
 from onboardkit.review.queue import review_queue
 from onboardkit.review.split import split
+from onboardkit.screen.run import run as run_screen
 from onboardkit.standardize.apply import Outcome, rebuild, standardize
 from onboardkit.standardize.contact import Address
 from onboardkit.standardize.names import Name
@@ -956,6 +957,19 @@ def review_progress_command(firm: Firm) -> None:
         typer.echo("not complete:")
         for blocker in found.blockers:
             typer.echo(f"  {blocker}")
+
+    _with_schema(run)
+
+
+@app.command(name="screen")
+def screen_command(
+    port: Annotated[int, typer.Option(help="The screen's port on this machine.")] = 8501,
+) -> None:
+    """Open the review screen, for this machine only, at http://127.0.0.1:PORT."""
+
+    def run(engine: Engine) -> None:
+        typer.echo(f"the review screen is at http://127.0.0.1:{port} (Ctrl+C stops it)")
+        raise typer.Exit(run_screen(engine, port))
 
     _with_schema(run)
 

@@ -34,7 +34,7 @@ The four steps below are the product direction. Today the first works, as does t
 
 ## Stack
 
-In use: Python, PostgreSQL, SQLAlchemy, Alembic, Typer, openpyxl, Docker, GitHub Actions. Planned: FastAPI, Streamlit (review screens) and the Claude API.
+In use: Python, PostgreSQL, SQLAlchemy, Alembic, Typer, openpyxl, Docker, GitHub Actions. FastAPI and Streamlit (the review API and screen) and the Claude API.
 
 ## Quick start
 

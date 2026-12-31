@@ -2,7 +2,7 @@
 
 Implementation-ready stories for the epics in [M3: Human review and audit trail](../../epics/m3-review-and-audit-epics.md). Each story is its own file and carries the technical detail needed to build it.
 
-Stories are written per epic when work on it is about to start. Written so far: E25 to E29 and E31.
+Stories are written per epic when work on it is about to start. Written so far: E25 to E31.
 
 ## Story index
 
@@ -25,6 +25,9 @@ Stories are written per epic when work on it is about to start. Written so far: 
 | [E29-S1](E29-backend-api/E29-S1-read-through-the-api.md) | Read the queue, evidence and record through the API | M | E26, E28 |
 | [E29-S2](E29-backend-api/E29-S2-decide-on-matches.md) | Decide on matches through the API | M | E29-S1, E27 |
 | [E29-S3](E29-backend-api/E29-S3-decide-on-mappings.md) | Decide on mappings through the API | M | E29-S2 |
+| **E30: The review screen** | | | |
+| [E30-S1](E30-review-screen/E30-S1-work-the-queue.md) | Work the queue on screens | M | E29 |
+| [E30-S2](E30-review-screen/E30-S2-map-files-on-screen.md) | Map an unfamiliar file on screen | S | E30-S1 |
 | **E31: Progress and tracing** | | | |
 | [E31-S1](E31-progress-and-tracing/E31-S1-review-progress.md) | See how far a firm's review is | S | E26, E28 |
 | [E31-S2](E31-progress-and-tracing/E31-S2-decisions-behind-a-value.md) | From a value to the decisions that shaped it | S | E13-S2, E25, E29-S1 |
