@@ -224,6 +224,12 @@ def _rows(connection: Connection, firm_id: int, submission_id: int) -> list[tupl
     return rows
 
 
+def reference(mention: Mention) -> str:
+    """How a person names a mention: ``file:row:slot``, with ``[sheet]`` after the file."""
+    sheet = f"[{mention.sheet}]" if mention.sheet else ""
+    return f"{mention.file}{sheet}:{mention.row_number}:{mention.slot}"
+
+
 def mentions(connection: Connection, firm: str, submission_id: int) -> list[Mention]:
     """Every person and household mentioned by a standardized submission, in file order."""
     firm_id = firm_and_submission(connection, firm, submission_id)

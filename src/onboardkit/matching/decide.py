@@ -13,7 +13,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from onboardkit.ingest.files import SubmissionError
 from onboardkit.ingest.submit import find_firm, firm_and_submission, latest_matched
-from onboardkit.matching.mentions import Mention, mentions
+from onboardkit.matching.mentions import Mention, mentions, reference
 from onboardkit.matching.rules import Key, key
 from onboardkit.matching.store import Listed, applied_of, decisions_of, listed, pair_key
 from onboardkit.model import log
@@ -28,12 +28,6 @@ class Decided:
     left: str  # "file:row:slot"
     right: str
     decision: str
-
-
-def reference(mention: Mention) -> str:
-    """How a person names a mention: ``file:row:slot``, with ``[sheet]`` after the file."""
-    sheet = f"[{mention.sheet}]" if mention.sheet else ""
-    return f"{mention.file}{sheet}:{mention.row_number}:{mention.slot}"
 
 
 def waiting(
