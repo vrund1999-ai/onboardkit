@@ -407,6 +407,31 @@ decision_log = Table(
 )
 
 
+# What was done about an exception, only ever added to (E33-S2).
+exception_log = Table(
+    "exception_log",
+    metadata,
+    _id(),
+    _firm_id(),
+    Column("submission_id", BigInteger, nullable=False),
+    Column("made_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    Column("reviewer", Text, nullable=False),
+    Column("action", Text, nullable=False),
+    Column("account_number", Text, nullable=False),
+    Column("field", Text, nullable=False),
+    Column("source", Text, nullable=False),
+    Column("detail", Text),
+    Column("believed_value", Text, nullable=False),
+    Column("value", Text, nullable=False),
+    CheckConstraint(
+        "action IN ('assigned', 'noted', 'accepted', 'fixed', 'reopened')", name="action"
+    ),
+    _referable(),
+    _reference("submission_id", "submission"),
+    Index(None, "firm_id", "id"),
+)
+
+
 match_decision = Table(
     "match_decision",
     metadata,

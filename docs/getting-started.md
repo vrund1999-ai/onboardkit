@@ -231,6 +231,8 @@ Two CRM contacts approved as one person become one client that answers to both i
 
 `reconcile show` lists where the sources disagree: accounts one of them lacks, and balances and account types stated differently, with the custodian believed first, then the CRM, then the book. A balance within $1 or 0.1 percent is marked, and `--material` leaves it out. On a synthetic dataset, `score-exceptions` compares the list with the answer key:
 
+The list is ordered by severity and names each exception, for example `MC143753:balance:book_of_business`. `reconcile assign`, `note`, `accept`, `fixed` and `reopen` take that name and `--by`, and `reconcile history` lists what was done. The record is kept through a rebuild; a changed value reopens what was accepted, and a later submission that still shows what was marked fixed reopens it.
+
 ```console
 uv run onboardkit reconcile show --firm "Lantern Ridge Wealth Partners"
 uv run onboardkit score-exceptions data/generated/typical-sample-s42-937ab0dd --firm "Lantern Ridge Wealth Partners"
