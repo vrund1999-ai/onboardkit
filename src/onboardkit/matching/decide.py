@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
-from sqlalchemy import Connection, Engine, func, select
+from sqlalchemy import Connection, Engine, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 
 from onboardkit.ingest.files import SubmissionError
@@ -176,6 +176,105 @@ def decide_by_hand(
             who,
             why,
         )
+
+
+def _withdraw(
+    connection: Connection,
+    firm_id: int,
+    submission_id: int,
+    kind: str,
+    pair: tuple[Key, Key],
+    named: dict[Key, Mention],
+    who: str | None,
+    why: str | None,
+) -> None:
+    left, right = pair_key(*pair)
+    c = t.match_decision.c
+    previous = connection.execute(
+        delete(t.match_decision)
+        .where(
+            c.firm_id == firm_id,
+            c.left_record_id == left[0],
+            c.left_slot == left[1],
+            c.right_record_id == right[0],
+            c.right_slot == right[1],
+        )
+        .returning(c.decision)
+    ).scalar_one_or_none()
+    subject = " = ".join(sorted(reference(named[side]) for side in (left, right)))
+    if previous is None:
+        raise SubmissionError(f"nothing was decided about {subject}")
+    log.record(
+        connection,
+        firm_id,
+        "match decision withdrawn",
+        [(f"{kind} {subject}", submission_id, previous)],
+        who,
+        why,
+    )
+
+
+def undo(
+    engine: Engine,
+    firm: str,
+    numbers: Sequence[int],
+    who: str | None = None,
+    why: str | None = None,
+) -> int:
+    """Withdraw the decision on each candidate: all of them, or none (E27-S1)."""
+    c = t.match_candidate.c
+    with engine.begin() as connection:
+        firm_id = find_firm(connection, firm)
+        _lock(connection, firm_id)
+        query = select(t.match_candidate).where(c.firm_id == firm_id, c.id.in_(numbers))
+        found = {row.id: row for row in connection.execute(query)}
+        if missing := sorted(set(numbers) - found.keys()):
+            raise SubmissionError(
+                f"firm {firm!r} has no candidate {', '.join(map(str, missing))}; "
+                "`onboardkit matches` shows their numbers"
+            )
+        named = {
+            number: {key(m): m for m in mentions(connection, firm, number)}
+            for number in {row.submission_id for row in found.values()}
+        }
+        for _, row in sorted(found.items()):
+            pair = ((row.left_record_id, row.left_slot), (row.right_record_id, row.right_slot))
+            _withdraw(
+                connection,
+                firm_id,
+                row.submission_id,
+                row.kind,
+                pair,
+                named[row.submission_id],
+                who,
+                why,
+            )
+    return len(found)
+
+
+def undo_by_hand(
+    engine: Engine,
+    firm: str,
+    left: str,
+    right: str,
+    submission_id: int | None = None,
+    who: str | None = None,
+    why: str | None = None,
+) -> None:
+    """Withdraw the decision on two mentions, named as they were decided on."""
+    with engine.begin() as connection:
+        if submission_id is None:
+            submission_id = latest_matched(connection, firm)
+        firm_id = firm_and_submission(connection, firm, submission_id)
+        _lock(connection, firm_id)
+        by_name = {reference(m): m for m in mentions(connection, firm, submission_id)}
+        for name in (left, right):
+            if name not in by_name:
+                raise SubmissionError(f"submission {submission_id} has no mention {name!r}")
+        first, second = by_name[left], by_name[right]
+        named = {key(first): first, key(second): second}
+        pair = (key(first), key(second))
+        _withdraw(connection, firm_id, submission_id, first.kind, pair, named, who, why)
 
 
 def decisions(engine: Engine, firm: str, submission_id: int | None = None) -> list[Decided]:

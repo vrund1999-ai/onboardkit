@@ -2,7 +2,7 @@
 
 Implementation-ready stories for the epics in [M3: Human review and audit trail](../../epics/m3-review-and-audit-epics.md). Each story is its own file and carries the technical detail needed to build it.
 
-Stories are written per epic when work on it is about to start. Written so far: E25 and E26.
+Stories are written per epic when work on it is about to start. Written so far: E25, E26 and E27.
 
 ## Story index
 
@@ -14,6 +14,11 @@ Stories are written per epic when work on it is about to start. Written so far: 
 | **E26: The review queue and its evidence** | | | |
 | [E26-S1](E26-review-queue/E26-S1-one-queue-most-important-first.md) | One queue, the most important first | M | E22 |
 | [E26-S2](E26-review-queue/E26-S2-the-rows-side-by-side.md) | See the rows behind a pair side by side | M | E26-S1 |
+| **E27: Correcting, bulk decisions and undo** | | | |
+| [E27-S1](E27-correcting-and-undo/E27-S1-undo-a-match-decision.md) | Undo a match decision | S | E25 |
+| [E27-S2](E27-correcting-and-undo/E27-S2-withdraw-an-approved-mapping.md) | Withdraw an approved mapping | M | E19-S1, E25 |
+| [E27-S3](E27-correcting-and-undo/E27-S3-decide-one-pattern-at-once.md) | Decide one pattern at once | M | E26-S1 |
+| [E27-S4](E27-correcting-and-undo/E27-S4-split-a-record-from-its-group.md) | Split a record from its group | M | E27-S1 |
 
 ## Technical conventions
 

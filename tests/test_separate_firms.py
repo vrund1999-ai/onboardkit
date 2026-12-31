@@ -276,6 +276,8 @@ def test_nothing_of_one_firm_reaches_the_other(url: str, tmp_path: Path) -> None
         ("mapping", "approve", theirs, "--file", contacts_file),
         ("mapping", "reject", theirs, "--file", contacts_file),
         ("review", "show", "1"),
+        ("merge", "undo", "1"),
+        ("merge", "undo-pair", "a:2:contact", "b:2:contact", "--submission", theirs),
     ):
         cli(*command, "--firm", SECOND, code=1)
     cli("settings", "set", "--mapping", "0.9", "--firm", SECOND)
