@@ -9,9 +9,11 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
+import uvicorn
 from sqlalchemy import Engine
 from sqlalchemy.exc import ArgumentError, OperationalError
 
+from onboardkit.api.app import create_app
 from onboardkit.assist.client import check as check_service
 from onboardkit.assist.errors import ServiceError
 from onboardkit.assist.record import MissingRecordingError
@@ -899,6 +901,18 @@ def review_confirm_command(
     def run(engine: Engine) -> None:
         found = confirm(engine, firm, number, who, why)
         typer.echo(f"confirmed: {found.latest.action} by {found.latest.who} stands")
+
+    _with_schema(run)
+
+
+@app.command(name="serve")
+def serve_command(
+    port: Annotated[int, typer.Option(help="The port on this machine.")] = 8000,
+) -> None:
+    """Serve the review API to this machine only; its pages are described at /docs."""
+
+    def run(engine: Engine) -> None:
+        uvicorn.run(create_app(engine), host="127.0.0.1", port=port)
 
     _with_schema(run)
 

@@ -24,7 +24,7 @@ AS_OF = "2025-12-31"
 # Enough for every kind of file and flag, and much quicker than the sample size.
 HOUSEHOLDS = 5
 # Commands that show no firm's data.
-NO_FIRM_DATA = {("db", "upgrade"), ("db", "current"), ("ai", "check")}
+NO_FIRM_DATA = {("db", "upgrade"), ("db", "current"), ("ai", "check"), ("serve",)}
 
 Snapshot = dict[str, list[str]]
 

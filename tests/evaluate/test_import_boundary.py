@@ -7,6 +7,7 @@ import onboardkit
 
 PACKAGE = Path(onboardkit.__file__).parent
 PIPELINE = (
+    "api",
     "assist",
     "db",
     "ingest",
