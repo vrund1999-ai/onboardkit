@@ -176,6 +176,7 @@ def everything_shown(
     commands.append(("reconcile", "show"))
     commands.append(("reconcile", "rules", "show"))
     commands.append(("reconcile", "health"))
+    commands.append(("workbook", "write", "--out", str(exports.parent / "summary.xlsx")))
     commands.append(("score-exceptions", str(exports.parent)))
     commands.append(("score-matches", str(exports.parent)))
     for kind, wanted in asked.items():
@@ -185,7 +186,11 @@ def everything_shown(
         commands.append(("trace", "row", file, str(row), *extra))
     shown = {}
     for command in commands:
-        parts = [part for part in command if part not in (str(exports), str(exports.parent))]
+        parts = [
+            part
+            for part in command
+            if part not in (str(exports), str(exports.parent)) and not part.endswith(".xlsx")
+        ]
         for at in (2, 1):  # where "submissions show", "report" and "score" take a submission number
             if (
                 parts[0] in (("report", "score") if at == 1 else ("submissions",))

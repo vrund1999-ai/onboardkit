@@ -86,6 +86,8 @@ from onboardkit.screen.run import run as run_screen
 from onboardkit.standardize.apply import Outcome, rebuild, standardize
 from onboardkit.standardize.contact import Address
 from onboardkit.standardize.names import Name
+from onboardkit.workbook.content import summarize
+from onboardkit.workbook.write import write as write_workbook
 
 EXIT_ERROR = 1
 EXIT_INCOMPLETE = 3  # stored, but some file was not loaded (2 is Typer's usage error)
@@ -121,6 +123,9 @@ reconcile_app = typer.Typer(no_args_is_help=True, help="Where a firm's sources d
 app.add_typer(reconcile_app, name="reconcile")
 
 Firm = Annotated[str, typer.Option("--firm", help="The firm the files belong to.")]
+
+workbook_app = typer.Typer(no_args_is_help=True, help="The client-ready Excel workbook.")
+app.add_typer(workbook_app, name="workbook")
 
 
 def _with_database(action: Callable[[str], None]) -> None:
@@ -1253,6 +1258,26 @@ def score_exceptions_command(
 
     def run(engine: Engine) -> None:
         _print_exception_scores(score_exceptions(engine, firm, dataset))
+
+    _with_schema(run)
+
+
+@workbook_app.command("write")
+def workbook_write_command(
+    firm: Firm,
+    out: Annotated[Path, typer.Option("--out", help="The .xlsx file to write.")],
+) -> None:
+    """Write the household summary of the firm's model."""
+
+    def run(engine: Engine) -> None:
+        summary = summarize(engine, firm)
+        write_workbook(summary, out)
+        unassigned = len(summary.unassigned.accounts)
+        typer.echo(
+            f"wrote {out.name}: {len(summary.households)} households, total {summary.total:,.2f}"
+        )
+        if unassigned:
+            typer.echo(f"{unassigned} open accounts belong to no household")
 
     _with_schema(run)
 
