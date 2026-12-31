@@ -43,6 +43,8 @@ from onboardkit.matching.decide import (
     decide,
     decide_by_hand,
     decisions,
+    undo,
+    undo_by_hand,
     waiting,
 )
 from onboardkit.matching.judge import DEFAULT_LIMIT, judge
@@ -572,6 +574,36 @@ def merge_different_command(
 ) -> None:
     """Say that two mentions are different."""
     _by_hand(firm, left, right, submission, REJECTED, who, why)
+
+
+@merge_app.command("undo")
+def merge_undo_command(numbers: Numbers, firm: Firm, who: Who = None, why: Why = None) -> None:
+    """Take back the decision on each candidate; it waits again."""
+
+    def run(engine: Engine) -> None:
+        count = undo(engine, firm, numbers, who, why)
+        noun = "decision" if count == 1 else "decisions"
+        typer.echo(f"withdrew {count} {noun}; {APPLY_NEXT}")
+
+    _with_schema(run)
+
+
+@merge_app.command("undo-pair")
+def merge_undo_pair_command(
+    left: Mentioned,
+    right: Mentioned,
+    firm: Firm,
+    submission: SubmissionOption = None,
+    who: Who = None,
+    why: Why = None,
+) -> None:
+    """Take back a decision on two mentions, named as `merge decisions` names them."""
+
+    def run(engine: Engine) -> None:
+        undo_by_hand(engine, firm, left, right, submission, who, why)
+        typer.echo(f"withdrew the decision on {left} and {right}; {APPLY_NEXT}")
+
+    _with_schema(run)
 
 
 @merge_app.command("apply")
