@@ -27,6 +27,8 @@ class Entry:
     subject: str
     why: str | None
     was: str | None  # what the decision replaced, when it replaced one
+    number: int = 0  # the entry's own, in the order made
+    submission: int | None = None
 
 
 def reviewer(who: str | None) -> str:
@@ -78,5 +80,15 @@ def history(engine: Engine, firm: str, about: str | None = None) -> list[Entry]:
             query = query.where(c.subject.contains(about, autoescape=True))
         rows: Any = connection.execute(query.order_by(c.id))
         return [
-            Entry(r.decided_at, r.reviewer, r.action, r.subject, r.reason, r.previous) for r in rows
+            Entry(
+                r.decided_at,
+                r.reviewer,
+                r.action,
+                r.subject,
+                r.reason,
+                r.previous,
+                r.id,
+                r.submission_id,
+            )
+            for r in rows
         ]
