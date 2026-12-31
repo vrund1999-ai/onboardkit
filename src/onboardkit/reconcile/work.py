@@ -55,7 +55,7 @@ class Item:
 
 
 def key_of(finding: Finding) -> str:
-    field = {MISSING: "missing", STALE: "stale"}.get(finding.kind, finding.field)
+    field = finding.field or {MISSING: "missing", STALE: "stale"}[finding.kind]
     return f"{finding.account_number}:{field}:{finding.source}"
 
 
@@ -70,11 +70,14 @@ def severity(finding: Finding) -> str:
 
     An account the custodian lacks is high, one the CRM lacks medium, one the book lacks low, as
     is one only the book still lists. A different type, status, registration or ownership is
-    medium. A balance is high when it is $10,000 or 2 percent out, low when
-    within tolerance, and medium otherwise.
+    medium, as is a person or household the CRM lacks; a household the book lacks is low. A
+    balance is high when it is $10,000 or 2 percent out, low when within tolerance, and medium
+    otherwise.
     """
     if finding.kind == STALE:
         return LOW
+    if finding.field in ("person", "household"):
+        return LOW if finding.source == "book_of_business" else MEDIUM
     if finding.kind == MISSING:
         return {"custodian": HIGH, "crm": MEDIUM}.get(finding.source, LOW)
     if finding.field != "balance":

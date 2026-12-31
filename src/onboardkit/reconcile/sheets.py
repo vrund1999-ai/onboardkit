@@ -10,6 +10,7 @@ import json
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from typing import NamedTuple
 
 from sqlalchemy import Connection, select
 
@@ -34,6 +35,20 @@ class Stated:
     where: str  # file, sheet and row
 
 
+class Person(NamedTuple):
+    first: str
+    last: str
+
+
+class Contact(NamedTuple):
+    first: str
+    last: str
+    street: str
+    household: str  # the CRM's id for it
+    household_name: str
+    where: str
+
+
 @dataclass
 class Sheets:
     """By account number."""
@@ -45,6 +60,9 @@ class Sheets:
     archived: dict[str, dict[str, Stated]] = field(default_factory=dict)  # fact to what it says
     listed: dict[str, str] = field(default_factory=dict)  # every account the book lists
     has_archive: bool = False
+    named: dict[str, tuple[list[Person], str]] = field(default_factory=dict)  # custodian's owners
+    streets: dict[str, str] = field(default_factory=dict)  # the custodian's mailing address
+    contacts: dict[str, Contact] = field(default_factory=dict)  # by the CRM's contact id
 
 
 def _where(path: str, sheet: str | None, row: int) -> str:
@@ -99,7 +117,7 @@ def read(connection: Connection, firm_id: int, submission_id: int) -> Sheets:
     found = Sheets()
     custodian_numbers = []
     for file in files:
-        if file.layout not in ("custodian_accounts", "crm_linked_accounts", BOOK):
+        if file.layout not in ("custodian_accounts", "crm_contacts", "crm_linked_accounts", BOOK):
             continue
         for row in data_rows(connection, firm_id, file.id):
             values = clean.get(row.record_id) or {}
@@ -114,6 +132,27 @@ def read(connection: Connection, firm_id: int, submission_id: int) -> Sheets:
                     found.status.setdefault(number, {})["custodian"] = said
                 named = [row.values.get(c, "").strip() for c in ("Owner 1", "Owner 2")]
                 found.owners[number] = ([name for name in named if name], where)
+                people = [
+                    Person(name["first"], name["last"])
+                    for c in ("Owner 1", "Owner 2")
+                    if (name := values.get(c, {}).get("value"))
+                ]
+                found.named[number] = (people, where)
+                found.streets[number] = row.values.get("Mail Addr", "")
+            elif file.layout == "crm_contacts":
+                told = {c: values.get(c, {}).get("value") or "" for c in values}
+                if (key := told.get("contact_id")) and told.get("last_name"):
+                    found.contacts.setdefault(
+                        key,
+                        Contact(
+                            told.get("first_name", ""),
+                            told["last_name"],
+                            row.values.get("street", ""),
+                            told.get("household_id", ""),
+                            told.get("household_name", ""),
+                            where,
+                        ),
+                    )
             elif file.layout == "crm_linked_accounts":
                 number = values.get("account_number", {}).get("value")
                 contact = values.get("contact_id", {}).get("value")
