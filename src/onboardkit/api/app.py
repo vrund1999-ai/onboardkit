@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import Engine
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from onboardkit.api import matches
 from onboardkit.ingest.files import SubmissionError
 from onboardkit.ingest.submit import list_firms
 from onboardkit.matching.decide import decisions, waiting
@@ -73,4 +74,5 @@ def create_app(engine: Engine) -> FastAPI:
     def record(firm: str, about: str | None = None) -> Any:
         return history(engine, firm, about)
 
+    app.include_router(matches.routes(engine))
     return app
