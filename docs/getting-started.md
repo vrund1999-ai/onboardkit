@@ -229,6 +229,13 @@ uv run onboardkit merge apply --firm "Lantern Ridge Wealth Partners"
 
 Two CRM contacts approved as one person become one client that answers to both ids, and an approved custodian owner makes the client an owner of that account (a book adult adds no ownership: being named on a household line does not say they own the account). To take a merge apart, reject the pair and apply again. `standardize` applies the decisions too. Household decisions are not applied.
 
+`reconcile show` lists where the sources disagree: accounts one of them lacks, and balances and account types stated differently, with the custodian believed first, then the CRM, then the book. A balance within $1 or 0.1 percent is marked, and `--material` leaves it out. On a synthetic dataset, `score-exceptions` compares the list with the answer key:
+
+```console
+uv run onboardkit reconcile show --firm "Lantern Ridge Wealth Partners"
+uv run onboardkit score-exceptions data/generated/typical-sample-s42-937ab0dd --firm "Lantern Ridge Wealth Partners"
+```
+
 Nothing is applied without a person until you set a threshold for the firm. The merge threshold may not be lower than the mapping one:
 
 ```console

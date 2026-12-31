@@ -22,6 +22,7 @@ from onboardkit.db import migrate
 from onboardkit.db.engine import make_engine
 from onboardkit.db.settings import DATABASE_URL_VARIABLE, database_url, safe_url
 from onboardkit.evaluate.check import RowsAndLineage, check_rows_and_lineage
+from onboardkit.evaluate.exceptions import ExceptionScores, score_exceptions
 from onboardkit.evaluate.matches import MatchScores, at_or_above, score_matches
 from onboardkit.evaluate.values import OUTCOMES, Values, score_values
 from onboardkit.ingest.files import SubmissionError
@@ -54,6 +55,7 @@ from onboardkit.matching.store import Listed, Stored, listed, run_match
 from onboardkit.model.log import history
 from onboardkit.model.tables import MATCH_KINDS, ROW_ROLES, VERDICTS
 from onboardkit.model.thresholds import Thresholds, change, shown
+from onboardkit.reconcile.find import MISSING, Finding, find
 from onboardkit.report.attention import MEANINGS, Attention, report_attention
 from onboardkit.report.page import render
 from onboardkit.report.rows import RowReport, by_source, counts, report_rows, row_ranges
@@ -98,6 +100,9 @@ app.add_typer(settings_app, name="settings")
 
 review_app = typer.Typer(no_args_is_help=True, help="Work through what waits for a person.")
 app.add_typer(review_app, name="review")
+
+reconcile_app = typer.Typer(no_args_is_help=True, help="Where a firm's sources disagree.")
+app.add_typer(reconcile_app, name="reconcile")
 
 Firm = Annotated[str, typer.Option("--firm", help="The firm the files belong to.")]
 
@@ -1004,6 +1009,64 @@ def score_matches_command(
 
     def run(engine: Engine) -> None:
         _print_match_scores(score_matches(engine, firm, dataset, submission))
+
+    _with_schema(run)
+
+
+def _described(finding: Finding) -> str:
+    believed = finding.believed.replace("_", " ")
+    source = finding.source.replace("_", " ")
+    if finding.kind == MISSING:
+        return f"{finding.account_number}  not in {source}; {believed} has it at {finding.where}"
+    note = "" if finding.material else "  (within tolerance)"
+    return (
+        f"{finding.account_number}  {finding.field}: {believed} {finding.believed_value}, "
+        f"{source} {finding.value}{note}  {finding.where}"
+    )
+
+
+@reconcile_app.command("show")
+def reconcile_show_command(
+    firm: Firm,
+    material: Annotated[
+        bool, typer.Option("--material", help="Leave out what is within tolerance.")
+    ] = False,
+) -> None:
+    """List the accounts a source lacks and the facts two sources state differently."""
+
+    def run(engine: Engine) -> None:
+        found = [f for f in find(engine, firm) if f.material or not material]
+        typer.echo(f"{len(found)} exception{'' if len(found) == 1 else 's'}")
+        for finding in found:
+            typer.echo(_described(finding))
+
+    _with_schema(run)
+
+
+def _print_exception_scores(scores: ExceptionScores) -> None:
+    for kind in scores.kinds:
+        typer.echo(
+            f"{kind.name}: {kind.found} of {kind.expected} found, "
+            f"{len(kind.extra)} not in the answer key"
+        )
+        for account, _, source in kind.missed:
+            typer.echo(f"  missed: {account} {source}")
+        for account, _, source in kind.extra:
+            typer.echo(f"  extra: {account} {source}")
+    typer.echo(f"{scores.not_looked_for} entries of the answer key are not looked for")
+
+
+@app.command(name="score-exceptions")
+def score_exceptions_command(
+    dataset: Annotated[
+        Path, typer.Argument(help="The generated dataset whose exports/ was submitted.")
+    ],
+    firm: Firm,
+) -> None:
+    """Count the dataset's discrepancies that reconciliation found and missed."""
+
+    def run(engine: Engine) -> None:
+        _print_exception_scores(score_exceptions(engine, firm, dataset))
 
     _with_schema(run)
 
