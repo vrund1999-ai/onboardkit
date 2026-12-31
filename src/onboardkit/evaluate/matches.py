@@ -96,7 +96,7 @@ def _why_missed(sides: list[Mention]) -> str:
     return "initial" if any(f and len(plain(f.value)) == 1 for f in said) else ""
 
 
-def _truth_of(
+def truth_of(
     dataset: Path, key_: AnswerKey, found: list[Mention], at: dict[int, Place]
 ) -> dict[tuple[str, Key], str]:
     """(kind, mention) to the true person or household, where the key can say."""
@@ -129,7 +129,7 @@ def _truth_of(
     return truth
 
 
-def _difficulties(dataset: Path) -> dict[tuple[str, str, Place], str]:
+def difficulties(dataset: Path) -> dict[tuple[str, str, Place], str]:
     return {
         (r["entity_type"], r["truth_id"], (r["file"], r["sheet"], int(r["row_number"]))): r[
             "difficulty"
@@ -183,8 +183,8 @@ def score_matches(
     for kind, left, left_slot, right, right_slot, _ in joined:
         parent[root((kind, (left, left_slot)))] = root((kind, (right, right_slot)))
 
-    truth = _truth_of(dataset, answers, found, at)
-    difficulty = _difficulties(dataset)
+    truth = truth_of(dataset, answers, found, at)
+    difficulty = difficulties(dataset)
     kinds = {}
     for kind in t.MATCH_KINDS:
         # Each mention of this kind with the rows it speaks on.

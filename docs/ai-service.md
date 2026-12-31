@@ -50,6 +50,8 @@ There is one way to it, [`assist/client.py`](../src/onboardkit/assist/client.py)
 
 Every exchange of a firm (`live`, `record` or `replay`) is stored in the database with what was sent, the answer or the reason there is none, the model, the time and the tokens. A recording is named by the hash of the model, instructions, answer shape and payload, so a changed prompt has no recording. The folder is `tests/assist/recordings`, or `ONBOARDKIT_AI_RECORDINGS`.
 
+To measure how often suggestions are right, run `python scripts/record_ai_answers.py` from the repository root with `ONBOARDKIT_AI=record`. It is billed: 10 requests about columns and up to 40 about pairs, on synthetic data. Commit the recordings and `tests/evaluate/expected/suggestions.json` it writes; tests replay them from then on.
+
 `onboardkit ai check` alone asks the service directly, whatever the value. With `--firm NAME` it asks the way a step does.
 
 ## Which steps ask

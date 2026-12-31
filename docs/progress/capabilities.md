@@ -55,7 +55,7 @@ Status of every capability in the [roadmap](../../ROADMAP.md), rolled up into mi
 | Never silently merge uncertain records | [E22](../epics/m2-mapping-and-matching-epics.md#e22-confidence-approval-and-applying) | Done |  |
 | Reuse what has been learned | [E23](../epics/m2-mapping-and-matching-epics.md#e23-remembering-confirmed-mappings) | Done |  |
 | Keep numeric work out of the model | [E18](../epics/m2-mapping-and-matching-epics.md#e18-a-safe-way-to-ask-the-ai-service), [E20](../epics/m2-mapping-and-matching-epics.md#e20-matching-by-rules) | In progress |  |
-| Measure suggestion quality | [E24](../epics/m2-mapping-and-matching-epics.md#e24-measuring-suggestion-quality) | In progress |  |
+| Measure suggestion quality | [E24](../epics/m2-mapping-and-matching-epics.md#e24-measuring-suggestion-quality) | Blocked | Needs one billed recording run |
 | Degrade gracefully | [E18](../epics/m2-mapping-and-matching-epics.md#e18-a-safe-way-to-ask-the-ai-service), [E22](../epics/m2-mapping-and-matching-epics.md#e22-confidence-approval-and-applying) | In progress |  |
 
 ## M3: Human review and audit trail
