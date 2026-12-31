@@ -47,7 +47,7 @@ Stories: [M2 story progress](stories/m2.md). Epic definitions: [M2 epics](../epi
 | [E21](../epics/m2-mapping-and-matching-epics.md#e21-judgment-for-uncertain-matches) | Judgment for uncertain matches | 0 / 1 | In progress |  |
 | [E22](../epics/m2-mapping-and-matching-epics.md#e22-confidence-approval-and-applying) | Confidence, approval and applying | 3 / 3 | Done |  |
 | [E23](../epics/m2-mapping-and-matching-epics.md#e23-remembering-confirmed-mappings) | Remembering confirmed mappings | 1 / 1 | Done |  |
-| [E24](../epics/m2-mapping-and-matching-epics.md#e24-measuring-suggestion-quality) | Measuring suggestion quality | 0 / 3 | In progress |  |
+| [E24](../epics/m2-mapping-and-matching-epics.md#e24-measuring-suggestion-quality) | Measuring suggestion quality | 1 / 3 | Blocked | Recording the AI service's answers is a billed run by a person |
 
 ## M3 to M6
 

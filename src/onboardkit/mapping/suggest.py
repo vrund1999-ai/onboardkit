@@ -92,13 +92,22 @@ def entries_of(answer: SuggestedMapping, headers: list[str]) -> list[store.Entry
 
 
 def suggest_file(
-    engine: Engine, firm: str, submission_id: int, path: str, client: Any = None
+    engine: Engine,
+    firm: str,
+    submission_id: int,
+    path: str,
+    client: Any = None,
+    remember: bool = True,
 ) -> Asked:
-    """Offer a mapping confirmed before, and otherwise ask the service."""
+    """Offer a mapping confirmed before, and otherwise ask the service.
+
+    ``remember=False`` asks the service whatever was confirmed, to measure it (E24-S2).
+    """
     with engine.connect() as connection:
         found = table.stored_file(connection, firm, submission_id, path)
         columns = table.columns(found, table.stored_rows(connection, found))
-        known = store.remembered(connection, found, [c.header for c in columns])
+        headers = [c.header for c in columns]
+        known = store.remembered(connection, found, headers) if remember else None
     if known is not None:
         return _offer(engine, firm, submission_id, path, *known, origin="remembered")
     payload = ColumnsPayload(
@@ -148,7 +157,11 @@ def _approved(
 
 
 def suggest_submission(
-    engine: Engine, firm: str, submission_id: int, client: Any = None
+    engine: Engine,
+    firm: str,
+    submission_id: int,
+    client: Any = None,
+    remember: bool = True,
 ) -> list[Asked]:
     """Offer or ask for each unmatched file with no mapping yet, or with a rejected one."""
     waiting = [
@@ -156,4 +169,4 @@ def suggest_submission(
         for f in store.overview(engine, firm, submission_id)
         if f.state in ("unmapped", "rejected")
     ]
-    return [suggest_file(engine, firm, submission_id, f.path, client) for f in waiting]
+    return [suggest_file(engine, firm, submission_id, f.path, client, remember) for f in waiting]
