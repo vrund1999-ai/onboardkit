@@ -53,6 +53,8 @@ from onboardkit.model.thresholds import Thresholds, change, shown
 from onboardkit.report.attention import MEANINGS, Attention, report_attention
 from onboardkit.report.page import render
 from onboardkit.report.rows import RowReport, by_source, counts, report_rows, row_ranges
+from onboardkit.review.queue import DEFAULT_LIMIT as QUEUE_LIMIT
+from onboardkit.review.queue import review_queue
 from onboardkit.standardize.apply import Outcome, rebuild, standardize
 from onboardkit.standardize.contact import Address
 from onboardkit.standardize.names import Name
@@ -83,6 +85,9 @@ app.add_typer(merge_app, name="merge")
 
 settings_app = typer.Typer(no_args_is_help=True, help="What a firm lets happen without a person.")
 app.add_typer(settings_app, name="settings")
+
+review_app = typer.Typer(no_args_is_help=True, help="Work through what waits for a person.")
+app.add_typer(review_app, name="review")
 
 Firm = Annotated[str, typer.Option("--firm", help="The firm the files belong to.")]
 
@@ -644,6 +649,39 @@ def settings_set_command(
     def run(engine: Engine) -> None:
         _print_thresholds(change(engine, firm, mapping, merge, who, why))
         typer.echo("merges follow at the next `onboardkit merge apply`")
+
+    _with_schema(run)
+
+
+@review_app.command("list")
+def review_list_command(
+    firm: Firm,
+    limit: Annotated[int, typer.Option(min=1, help="How many pairs to show.")] = QUEUE_LIMIT,
+) -> None:
+    """List what waits for a person, what matters most first."""
+
+    def run(engine: Engine) -> None:
+        queue = review_queue(engine, firm, limit)
+        if not (queue.files or queue.total_pairs):
+            typer.echo("nothing is waiting")
+            return
+        if queue.files:
+            typer.echo(f"{len(queue.files)} files waiting for a mapping")
+            for file in queue.files:
+                typer.echo(
+                    f"  {file.path}  {file.state}, {file.rows} rows, "
+                    f"submission {file.submission_id}"
+                )
+        if queue.total_pairs:
+            typer.echo(f"{queue.total_pairs} person pairs waiting; the first {len(queue.pairs)}")
+            for item in queue.pairs:
+                pair = item.pair
+                typer.echo(
+                    f"  #{pair.number}  {item.at_stake:,.2f} at stake  "
+                    f"{pair.verdict} {pair.confidence:.2f}"
+                )
+                for side in (pair.left, pair.right):
+                    typer.echo(f"      {side.where}, {side.slot}: {side.name}")
 
     _with_schema(run)
 

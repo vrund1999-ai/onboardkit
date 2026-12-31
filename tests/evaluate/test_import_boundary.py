@@ -15,6 +15,7 @@ PIPELINE = (
     "matching",
     "model",
     "report",
+    "review",
     "standardize",
 )
 FORBIDDEN = {"evaluate", "answer_keys", "datagen"}

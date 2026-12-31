@@ -172,6 +172,7 @@ def everything_shown(
     commands.append(("merge", "decisions"))
     commands.append(("settings", "show"))
     commands.append(("history",))
+    commands.append(("review", "list"))
     commands.append(("score-matches", str(exports.parent)))
     for kind, wanted in asked.items():
         commands += [("trace", "value", kind, key) for key in wanted]
