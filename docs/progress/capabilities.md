@@ -11,7 +11,7 @@ Status of every capability in the [roadmap](../../ROADMAP.md), rolled up into mi
 | M0 | Foundation and realistic test data | 6 / 6 | Done | Epics and stories defined |
 | M1 | Ingestion and a single clean data model | 7 / 7 | Done | Epics and stories defined. Measured against the answer key (E16): see [scores](../scores.md) |
 | M2 | AI-assisted mapping and entity matching | 3 / 8 | In progress | Stories written for E17 to E24 |
-| M3 | Human review and audit trail | 5 / 9 | In progress | Stories written for E25 to E29 |
+| M3 | Human review and audit trail | 5 / 9 | In progress | Stories written for E25 to E29 and E31; E30 to come |
 | M4 | Reconciliation and exceptions | 0 / 8 | Not started | Not broken down yet |
 | M5 | Client-ready reporting | 0 / 8 | Not started | Not broken down yet |
 | M6 | Operating at scale and sharing the story | 0 / 6 | Not started | Not broken down yet |
@@ -71,8 +71,8 @@ Status of every capability in the [roadmap](../../ROADMAP.md), rolled up into mi
 | Record every decision | [E25](../epics/m3-review-and-audit-epics.md#e25-the-record-of-decisions) | Done |  |
 | Undo and revisit decisions | [E27](../epics/m3-review-and-audit-epics.md#e27-correcting-bulk-decisions-and-undo) | Done |  |
 | Handle conflicting decisions | [E28](../epics/m3-review-and-audit-epics.md#e28-conflicting-decisions) | Done |  |
-| Track review progress | [E31](../epics/m3-review-and-audit-epics.md#e31-progress-and-tracing) | Not started |  |
-| Trace any output back to source | [E31](../epics/m3-review-and-audit-epics.md#e31-progress-and-tracing) | Not started |  |
+| Track review progress | [E31](../epics/m3-review-and-audit-epics.md#e31-progress-and-tracing) | In progress |  |
+| Trace any output back to source | [E31](../epics/m3-review-and-audit-epics.md#e31-progress-and-tracing) | In progress |  |
 
 ## M4: Reconciliation and exceptions
 
