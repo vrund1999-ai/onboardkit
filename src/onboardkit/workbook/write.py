@@ -46,7 +46,7 @@ def _words(code: str) -> str:
     return code.replace("_", " ").capitalize().replace("ira", "IRA")
 
 
-def _row(sheet: Worksheet, values: Sequence[object], bold: bool = False) -> None:
+def row(sheet: Worksheet, values: Sequence[object], bold: bool = False) -> None:
     number = sheet.max_row + 1 if sheet.cell(1, 1).value is not None else 1
     for column, value in enumerate(values, 1):
         cell = sheet.cell(number, column)
@@ -63,7 +63,7 @@ def _row(sheet: Worksheet, values: Sequence[object], bold: bool = False) -> None
             cell.font = Font(bold=True)
 
 
-def _fit(sheet: Worksheet, skip: int) -> None:
+def fit(sheet: Worksheet, skip: int) -> None:
     """Widths from the cells below the status lines, which run across the columns."""
     for number, column in enumerate(sheet.iter_cols(min_row=skip + 1), 1):
         longest = max(
@@ -83,16 +83,19 @@ def status_lines(summary: Summary) -> tuple[str, ...]:
     return (f"Nothing waits for review (submission {summary.submission})",)
 
 
-def _banner(sheet: Worksheet, summary: Summary) -> None:
-    """The status, above everything, and in the header of each printed page."""
-    for line in status_lines(summary):
-        _row(sheet, (line,), bold=True)
-        if summary.pending:
+def banner(sheet: Worksheet, summary: Summary, first: str = "") -> None:
+    """The status, above everything, and in the header of each printed page. ``first`` is a
+    line to put before it."""
+    lines = status_lines(summary)
+    for line in (first, *lines) if first else lines:
+        row(sheet, (line,), bold=True)
+        if summary.pending or line == first:
             sheet.cell(sheet.max_row, 1).fill = WARNING
-    _row(sheet, (None,))
+    row(sheet, (None,))
     header = sheet.oddHeader
     assert header is not None and header.center is not None
-    header.center.text = "DRAFT - NOT FINAL" if summary.pending else ""
+    draft = "DRAFT - NOT FINAL" if summary.pending else ""
+    header.center.text = " - ".join(said for said in (first, draft) if said)
 
 
 def sheet_names(names: Sequence[str]) -> list[str]:
@@ -113,9 +116,9 @@ def sheet_names(names: Sequence[str]) -> list[str]:
 
 
 def _accounts(sheet: Worksheet, accounts: Sequence[Account]) -> None:
-    _row(sheet, ACCOUNT_HEADINGS, bold=True)
+    row(sheet, ACCOUNT_HEADINGS, bold=True)
     for a in accounts:
-        _row(
+        row(
             sheet,
             (
                 a.number,
@@ -130,35 +133,35 @@ def _accounts(sheet: Worksheet, accounts: Sequence[Account]) -> None:
 
 
 def _household(sheet: Worksheet, household: Household) -> None:
-    _row(sheet, (household.name,), bold=True)
+    row(sheet, (household.name,), bold=True)
     if household.advisor:
-        _row(sheet, ("Advisor", household.advisor))
+        row(sheet, ("Advisor", household.advisor))
     if household.members:
-        _row(sheet, ())
-        _row(sheet, ("Member", "Role"), bold=True)
+        row(sheet, ())
+        row(sheet, ("Member", "Role"), bold=True)
         for member in household.members:
-            _row(sheet, (member.name, _words(member.role)))
-    _row(sheet, (None,))
+            row(sheet, (member.name, _words(member.role)))
+    row(sheet, (None,))
     _accounts(sheet, household.accounts)
-    _row(sheet, ("Total", None, None, None, household.total), bold=True)
+    row(sheet, ("Total", None, None, None, household.total), bold=True)
     if household.without_balance:
-        _row(sheet, (f"No balance for: {', '.join(household.without_balance)}",))
+        row(sheet, (f"No balance for: {', '.join(household.without_balance)}",))
     if household.concerns:
-        _row(sheet, (None,))
-        _row(sheet, ("Open high-severity exceptions",), bold=True)
-        _row(sheet, ("Account", "What disagrees"), bold=True)
+        row(sheet, (None,))
+        row(sheet, ("Open high-severity exceptions",), bold=True)
+        row(sheet, ("Account", "What disagrees"), bold=True)
         for concern in household.concerns:
-            _row(sheet, (concern.account, concern.said))
+            row(sheet, (concern.account, concern.said))
     if household.closed:
-        _row(sheet, (None,))
-        _row(sheet, ("Closed accounts, not in the total",), bold=True)
+        row(sheet, (None,))
+        row(sheet, ("Closed accounts, not in the total",), bold=True)
         _accounts(sheet, household.closed)
 
 
 def _overview(sheet: Worksheet, summary: Summary, names: Sequence[str]) -> None:
-    _banner(sheet, summary)
-    _row(sheet, (summary.firm,), bold=True)
-    _row(sheet, (None,))
+    banner(sheet, summary)
+    row(sheet, (summary.firm,), bold=True)
+    row(sheet, (None,))
     headings = (
         "Household",
         "Sheet",
@@ -168,12 +171,12 @@ def _overview(sheet: Worksheet, summary: Summary, names: Sequence[str]) -> None:
         "Total",
         "High-severity exceptions",
     )
-    _row(sheet, headings, bold=True)
+    row(sheet, headings, bold=True)
     homes = [*summary.households]
     if summary.unassigned.accounts or summary.unassigned.closed:
         homes.append(summary.unassigned)
     for home, name in zip(homes, names, strict=True):
-        _row(
+        row(
             sheet,
             (
                 home.name,
@@ -185,7 +188,7 @@ def _overview(sheet: Worksheet, summary: Summary, names: Sequence[str]) -> None:
                 len(home.concerns),
             ),
         )
-    _row(
+    row(
         sheet,
         (
             "Firm total",
@@ -225,23 +228,32 @@ def render(summary: Summary) -> bytes:
     first.title = OVERVIEW
     _overview(first, summary, names)
     skip = len(status_lines(summary))
-    _fit(first, skip)
+    fit(first, skip)
     for home, name in zip(homes, names, strict=True):
         sheet = book.create_sheet(name)
-        _banner(sheet, summary)
+        banner(sheet, summary)
         _household(sheet, home)
-        _fit(sheet, skip)
+        fit(sheet, skip)
+    return save(book)
+
+
+def save(book: Workbook) -> bytes:
+    """The workbook's bytes, the same whenever it is saved."""
     book.properties.created = FIXED
     buffer = io.BytesIO()
     book.save(buffer)
     return _without_time(buffer.getvalue())
 
 
-def write(summary: Summary, out: Path) -> None:
+def write_file(out: Path, data: bytes) -> None:
     if out.suffix.lower() != ".xlsx":
         raise SubmissionError(f"the workbook is an .xlsx file, not {out.name!r}")
     try:
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_bytes(render(summary))
+        out.write_bytes(data)
     except OSError as error:
         raise SubmissionError(f"could not write {out.name}: {error.strerror}") from None
+
+
+def write(summary: Summary, out: Path) -> None:
+    write_file(out, render(summary))

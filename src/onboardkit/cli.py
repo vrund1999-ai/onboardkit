@@ -87,6 +87,8 @@ from onboardkit.standardize.apply import Outcome, rebuild, standardize
 from onboardkit.standardize.contact import Address
 from onboardkit.standardize.names import Name
 from onboardkit.workbook.content import summarize
+from onboardkit.workbook.exceptions import view as exceptions_view
+from onboardkit.workbook.exceptions import write as write_exceptions
 from onboardkit.workbook.write import write as write_workbook
 
 EXIT_ERROR = 1
@@ -1278,6 +1280,22 @@ def workbook_write_command(
         )
         if unassigned:
             typer.echo(f"{unassigned} open accounts belong to no household")
+
+    _with_schema(run)
+
+
+@workbook_app.command("exceptions")
+def workbook_exceptions_command(
+    firm: Firm,
+    out: Annotated[Path, typer.Option("--out", help="The .xlsx file to write.")],
+) -> None:
+    """Write every exception, for the firm's own people."""
+
+    def run(engine: Engine) -> None:
+        made = exceptions_view(engine, firm)
+        write_exceptions(made, out)
+        still = sum(i.status == "open" for i in made.items)
+        typer.echo(f"wrote {out.name}: {still} open, {len(made.items) - still} closed")
 
     _with_schema(run)
 
