@@ -178,6 +178,7 @@ def everything_shown(
     commands.append(("reconcile", "health"))
     commands.append(("workbook", "write", "--out", str(exports.parent / "summary.xlsx")))
     commands.append(("workbook", "exceptions", "--out", str(exports.parent / "open.xlsx")))
+    commands.append(("workbook", "changes", "--out", str(exports.parent / "changes.xlsx")))
     commands.append(("score-exceptions", str(exports.parent)))
     commands.append(("score-matches", str(exports.parent)))
     for kind, wanted in asked.items():

@@ -78,8 +78,8 @@ Stories: [M5 story progress](stories/m5.md). Epic definitions: [M5 epics](../epi
 |---|---|---|---|---|
 | [E36](../epics/m5-client-ready-reporting-epics.md#e36-the-household-summary-workbook) | The household summary workbook | 3 / 3 | Done |  |
 | [E37](../epics/m5-client-ready-reporting-epics.md#e37-what-a-first-client-conversation-needs) | What a first client conversation needs | 2 / 2 | Done |  |
-| [E38](../epics/m5-client-ready-reporting-epics.md#e38-the-exceptions-view) | The exceptions view | 0 / 1 | In progress |  |
-| [E39](../epics/m5-client-ready-reporting-epics.md#e39-what-changed) | What changed | 0 / 0 | Not started | Stories not written yet |
+| [E38](../epics/m5-client-ready-reporting-epics.md#e38-the-exceptions-view) | The exceptions view | 1 / 1 | Done |  |
+| [E39](../epics/m5-client-ready-reporting-epics.md#e39-what-changed) | What changed | 0 / 1 | In progress |  |
 | [E40](../epics/m5-client-ready-reporting-epics.md#e40-presentation-and-the-firms-own-words) | Presentation and the firm's own words | 0 / 0 | Not started | Stories not written yet |
 
 ## M6

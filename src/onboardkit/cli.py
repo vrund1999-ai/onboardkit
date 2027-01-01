@@ -86,6 +86,8 @@ from onboardkit.screen.run import run as run_screen
 from onboardkit.standardize.apply import Outcome, rebuild, standardize
 from onboardkit.standardize.contact import Address
 from onboardkit.standardize.names import Name
+from onboardkit.workbook.changes import changes as what_changed
+from onboardkit.workbook.changes import write as write_changes
 from onboardkit.workbook.content import summarize
 from onboardkit.workbook.exceptions import view as exceptions_view
 from onboardkit.workbook.exceptions import write as write_exceptions
@@ -1296,6 +1298,24 @@ def workbook_exceptions_command(
         write_exceptions(made, out)
         still = sum(i.status == "open" for i in made.items)
         typer.echo(f"wrote {out.name}: {still} open, {len(made.items) - still} closed")
+
+    _with_schema(run)
+
+
+@workbook_app.command("changes")
+def workbook_changes_command(
+    firm: Firm,
+    out: Annotated[Path, typer.Option("--out", help="The .xlsx file to write.")],
+) -> None:
+    """Write how the result differs from the files as sent."""
+
+    def run(engine: Engine) -> None:
+        made = what_changed(engine, firm)
+        write_changes(made, out)
+        typer.echo(
+            f"wrote {out.name}: {len(made.figures)} accounts, {len(made.cleaned)} values cleaned, "
+            f"{len(made.decided)} decisions"
+        )
 
     _with_schema(run)
 
